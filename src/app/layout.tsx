@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { ThemeProvider } from "@/components/theme-provider";
+import { GameProvider } from "@/components/game-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +15,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <Script id="appearance-bootstrap" src="/appearance-bootstrap.js" strategy="beforeInteractive" />
       </head>
-      <body><ThemeProvider>{children}</ThemeProvider></body>
+      <body><ThemeProvider><GameProvider>{children}</GameProvider></ThemeProvider></body>
     </html>
   );
 }

@@ -15,3 +15,7 @@ Notable changes to Mind Olympiad are recorded here.
 - Added the shared responsive shell, laurel wordmark, main menu, canonical category browsing routes, History and About placeholders, and a styled not-found page.
 - Added Light, Dark, and System appearance selection with system preference tracking and a narrowly scoped localStorage preference.
 - Expanded Chromium coverage for route navigation, catalog order, themes, storage failure, keyboard focus, and five responsive viewport widths.
+- Added setup screens for all catalog routes, with only the General Science ordinary bank enabled from its 36-question native pilot (12 per difficulty).
+- Added in-memory session coordination, `/play` and `/result`, four ordinary modes, engine-backed feedback/scoring, absolute-deadline Time Crunch, manual progression, resume/quit flows, and a dismissible five-repeat expansion suggestion.
+- Added native-pack validation and integrity tests while preserving the separate personal-pack validator. No persistence or import/expansion workflow was added.
+- Added M5 browser coverage for setup, mode interactions, answer feedback, typed answers, timer expiry after client-side navigation, duplicate submissions, results, resume/abandon, repeat suggestions, accessibility, themes, and responsive gameplay.

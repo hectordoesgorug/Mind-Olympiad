@@ -16,12 +16,16 @@ Pure ordinary game selection, four mode definitions, scoring, typed and multiple
 
 The responsive shared shell, main menu, static category routes, History and About placeholders, not-found page, and Light/Dark/System appearance control are implemented. The appearance choice is localStorage-only and separate from gameplay data. Category pages browse the canonical registry without launching games.
 
+## M5 — Gameplay, feedback, results, and repeat suggestions (implemented for review)
+
+The static-compatible setup, `/play`, and `/result` routes connect the game engine to a client-memory coordinator. The native General Science pilot contains 36 of the 1,296-question target (1,260 remain). Sessions and encounter history survive client-side navigation only; refresh/close loses them. There is no question-pack import or guided expansion workflow. Native records have structural validation and recorded editorial/source review, not independent subject-matter fact-checking.
+
 ## Later milestones
 
-- M5 — Gameplay, feedback, results, and saved-game history interfaces.
+- M7 — IndexedDB persistence, saved sessions and history interfaces.
 - Tournament rules and allocation remain a later domain milestone.
 - IndexedDB persistence, history, backup/restore, and scoped reset.
-- Independently authored and validated question corpus.
+- Remaining independently authored and validated question corpus (1,260 questions).
 - External-AI-assisted question-pack prompt and personal import/export workflow, only through the approved spoiler-reduction requirements.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

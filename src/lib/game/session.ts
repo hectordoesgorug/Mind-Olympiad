@@ -126,6 +126,9 @@ export function abandonSession(session: GameSession, at: string): SessionResult<
 
 export function setExpansionSuggestion(session: GameSession, action: "presented" | "dismissed", at: string): SessionResult<GameSession> {
   if (!validTimestamp(at)) return { ok: false, error: "INVALID_TIMESTAMP" };
-  if (!(["feedback", "results"].includes(session.phase)) || session.repeatTracking.suggestionStatus !== "available") return { ok: false, error: "SUGGESTION_NOT_AVAILABLE" };
+  const statusAllowsAction = action === "presented"
+    ? session.repeatTracking.suggestionStatus === "available"
+    : ["available", "presented"].includes(session.repeatTracking.suggestionStatus);
+  if (!(["feedback", "results"].includes(session.phase)) || !statusAllowsAction) return { ok: false, error: "SUGGESTION_NOT_AVAILABLE" };
   return { ok: true, value: { ...session, updatedAt: at, repeatTracking: { ...session.repeatTracking, suggestionStatus: action } } };
 }

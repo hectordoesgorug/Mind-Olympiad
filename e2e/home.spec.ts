@@ -38,7 +38,7 @@ test("main menu branding and all four destinations are real", async ({ page }) =
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await page.getByRole("link", { name: /About/ }).click();
   await expect(page.getByRole("heading", { name: "About Mind Olympiad" })).toBeVisible();
-  await expect(page.getByText(/does not yet offer playable sessions or saved results/)).toBeVisible();
+  await expect(page.getByText(/36-question General Science pilot/)).toBeVisible();
 });
 
 test("ten canonical categories and all ordered child collections are directly navigable", async ({ page }) => {
@@ -50,12 +50,12 @@ test("ten canonical categories and all ordered child collections are directly na
 
   for (const [slug, children] of categoryRoutes) {
     await page.goto(`/categories/${slug}`);
-    const childCards = page.getByRole("region", { name: `${mainCategories[categoryRoutes.findIndex(([item]) => item === slug)]} collections` }).locator("article");
-    await expect(childCards).toHaveCount(5);
+    const childCards = page.getByRole("radiogroup", { name: "Ordinary question bank" });
+    await expect(childCards.getByRole("radio")).toHaveCount(5);
     const childLabels = await childCards.locator(".subcategory-copy strong").allTextContents();
     expect(childLabels).toEqual(children);
-    await expect(page.getByText("No game session is started from this page.")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Begin|Start game/i })).toHaveCount(0);
+    await expect(page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio")).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Begin Game" })).toBeVisible();
   }
 
   await page.goto("/categories/science");

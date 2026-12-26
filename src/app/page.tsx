@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, History, Info, Settings, Sparkles, Trophy } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { ResumeCard } from "@/components/resume-card";
 
 const menuItems = [
   { href: "/categories", label: "New Game", description: "Choose a category and explore the challenge ahead.", icon: Trophy, tone: "gold" },
-  { href: "/history", label: "History", description: "Your completed games will appear here when play is available.", icon: History, tone: "blue" },
+  { href: "/history", label: "History", description: "Saved game history is planned for a later milestone.", icon: History, tone: "blue" },
   { href: "/settings", label: "Settings", description: "Choose the appearance that feels right for you.", icon: Settings, tone: "green" },
   { href: "/about", label: "About", description: "Learn about Mind Olympiad and its planned gameplay.", icon: Info, tone: "plum" },
 ] as const;
@@ -27,6 +28,7 @@ export default function HomePage() {
           </Link>
         ))}
       </nav>
+      <ResumeCard />
     </AppShell>
   );
 }

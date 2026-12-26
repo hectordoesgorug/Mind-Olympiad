@@ -143,4 +143,33 @@ describe("session transitions, timing, and repeats", () => {
     const dismissed = setExpansionSuggestion(session, "dismissed", at);
     expect(dismissed.ok && dismissed.value.repeatTracking.suggestionStatus).toBe("dismissed");
   });
+
+  it("allows a presented suggestion to be dismissed and prevents presenting it again", () => {
+    const prior = coverage.filter((q) => q.subcategoryId === "sci-general" && q.difficulty === "easy").slice(0, 5).map((q) => ({ questionId: q.id, encounterCount: 1, lastEncounterAt: at }));
+    const selection = selectOrdinaryQuestions(coverage, "sci-general", "standard", prior, fixedRandom);
+    if (!selection.ok) throw new Error("selection failed");
+    const startedSession = startSession("presented-suggestion", "sci-general", "standard", selection.questions, prior, at);
+    if (!startedSession.ok) throw new Error("session failed");
+    const session = startedSession.value;
+    let completedQuestion = session;
+    let history: readonly QuestionEncounter[] = prior;
+    for (let index = 0; index < 10; index += 1) {
+      const item = completedQuestion.questions[index];
+      const answer = submitAnswer(completedQuestion, history, item.question.id, index, { kind: "choice", displayedChoiceIndex: 0 }, at);
+      if (!answer.ok) throw new Error("answer failed");
+      completedQuestion = answer.value.session;
+      history = answer.value.history;
+      if (completedQuestion.repeatTracking.suggestionStatus === "available") break;
+      const next = advanceSession(completedQuestion, at);
+      if (!next.ok) throw new Error("advance failed");
+      completedQuestion = next.value;
+    }
+    expect(completedQuestion.repeatTracking.suggestionStatus).toBe("available");
+    const presented = setExpansionSuggestion(completedQuestion, "presented", at);
+    expect(presented.ok && presented.value.repeatTracking.suggestionStatus).toBe("presented");
+    if (!presented.ok) return;
+    expect(setExpansionSuggestion(presented.value, "presented", at)).toMatchObject({ ok: false, error: "SUGGESTION_NOT_AVAILABLE" });
+    const dismissed = setExpansionSuggestion(presented.value, "dismissed", at);
+    expect(dismissed.ok && dismissed.value.repeatTracking.suggestionStatus).toBe("dismissed");
+  });
 });

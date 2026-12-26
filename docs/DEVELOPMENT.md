@@ -34,10 +34,10 @@ git diff --check
 - `src/lib/game/` owns pure ordinary game selection, answer evaluation, scoring, serializable sessions, absolute deadline transitions, encounter history updates, and repeat tracking.
 - `src/components/app-shell.tsx` owns shared route chrome. The theme provider and selector in `src/components/` handle appearance only.
 - `src/lib/category-presentation.ts` maps canonical main-category IDs to visual metadata; keep category identifiers and labels in `src/lib/catalog/`.
-- `src/app/categories/[mainSlug]/page.tsx` statically generates one child-browsing route for each main category in the registry.
+- `src/app/categories/[mainSlug]/page.tsx` statically generates one setup route for each main category in the registry. Only the validated General Science pilot is currently playable.
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
-- Game tests use deterministic random sources and explicit timestamps; no browser timer or persistence integration is provided by this module.
-- `src/data/question-packs/native/` is reserved for independently authored native JSON packs. It is empty of production question records in M2.
+- Game tests use deterministic random sources and explicit timestamps. `GameProvider` in `src/components/` bridges the pure engine to UI; session and encounter state lives in memory across client-side navigation and is lost on reload/close. Time Crunch uses engine absolute deadlines and checks elapsed time when the play screen is active again.
+- `src/data/question-packs/native/general-science-pilot.v1.json` contains 36 read-only native records (12 per difficulty) for `sci-general`; native loading and structural tests are in `src/lib/questions/native*.ts`.
 - Personal questions are a logical data collection only. IndexedDB and import/export UI are not implemented.
 
 Question-pack JSON uses the version-1 envelope:
@@ -55,7 +55,7 @@ Question records require a bank `origin` (`native` or `personal`) matching a nam
 
 `npm test` runs catalog, record/pack, combination, Unicode, coverage, and game-domain tests. Coverage helpers report each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target. Game selection returns the actual bucket counts when a 10/10/10 ordinary session cannot be formed.
 
-`npm run test:e2e` checks the shell destinations, all category and child routes, direct links and browser Back, invalid routes, appearance persistence and system changes, storage failure fallback, keyboard focus, and responsive category grids at 320, 390, 768, 1024, and 1440 CSS pixels. It uses isolated Chromium contexts and synthetic browser state.
+`npm run test:e2e` checks shell navigation, category setup, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus, and responsive gameplay using isolated Chromium contexts.
 
 ## Dependency policy
 

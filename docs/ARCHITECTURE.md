@@ -4,7 +4,7 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-M4 provides the main menu, shared application shell, category browsing, History and About placeholders, and appearance settings. The M3 game domain remains a separate pure module; gameplay screens and production question records are not present.
+M5 adds an in-memory gameplay coordinator, static-compatible play/result routes, setup screens, and a bundled 36-question General Science pilot. Other ordinary banks and tournament gameplay remain unavailable.
 
 ## Approved boundaries
 
@@ -13,14 +13,16 @@ M4 provides the main menu, shared application shell, category browsing, History 
 - Game logic, question data, presentation, and local persistence stay separated at a proportionate scale.
 - IndexedDB and backup/restore are future requirements, not current behavior.
 
-## Application shell and routes (M4)
+## Application shell and routes (M4–M5)
 
 - `src/app/layout.tsx` supplies metadata, a pre-hydration appearance bootstrap, and the client `ThemeProvider`.
 - `src/components/app-shell.tsx` owns the responsive header, original laurel wordmark treatment, skip link, centered content widths, back link, and footer. `src/components/theme-provider.tsx` and `theme-selector.tsx` provide Light, Dark, and System appearance choices.
 - Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of future IndexedDB game/profile data.
-- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/history`, `/settings`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page.
+- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/play`, `/result`, `/history`, `/settings`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page.
 - `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
-- The category detail page is a browsing view. It does not create sessions or expose a Begin action. History explains that saved sessions are unavailable. About describes defined modes and planned gameplay without claiming that play or persistence exists.
+- Category detail pages show ordered bank and mode choices. Only `sci-general` is playable, after validated 10/10/10 coverage. `GameProvider` connects the pure engine to the routes and retains session, feedback, and encounter history in React memory across client-side navigation. A full reload or closing the app clears this state; there is no gameplay localStorage/sessionStorage or IndexedDB persistence.
+- `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and advances only on player action. `/result` uses engine result classification and score. A repeat suggestion is shown at feedback when the engine makes it available, can be dismissed, and is not shown again automatically in that session.
+- Native JSON is loaded statically through `src/lib/questions/native-bank.ts`, which validates the native envelope and each record separately from the version-1 personal-pack validator. Malformed native data fails safely to an empty playable pool. The bundled General Science pack has 36 records, 12 per difficulty; no other production records are included.
 
 ## Planned application areas
 
@@ -36,7 +38,7 @@ M4 provides the main menu, shared application shell, category browsing, History 
 
 Native questions will be bundled, read-only data. Personal questions are a separate logical collection intended for future IndexedDB persistence; no storage schema or repository API exists. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.
 
-The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates in one ordinary bank are rejected. Cross-category matches are reported separately for review. No semantic duplicate detection or factual verification is performed.
+The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates in one ordinary bank are rejected. Cross-category matches are reported separately for review. Structural validation does not independently establish factual accuracy; the pilot's provenance reports editorial/source review rather than independent subject-matter verification.
 
 ## Game domain (M3)
 

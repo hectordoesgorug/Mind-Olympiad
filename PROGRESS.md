@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M4 — application shell, themes, and navigation, implemented for review.
+M5 — gameplay, feedback, results, and repeat suggestions, implemented locally for gameplay and visual review.
 
 ## Implemented
 
@@ -39,11 +39,23 @@ M4 — application shell, themes, and navigation, implemented for review.
 - M4 local verification passed: `npm run lint`; `npm run typecheck`; `npm test` (6 files, 30 tests); `npm run test:e2e` (6 Chromium tests); `npm run build` (17 static pages, including the main routes and ten category paths); `npm run check:docs` (11 required paths/links across 11 Markdown files); and `git diff --check`.
 - Chromium responsive checks passed without horizontal overflow at 320, 390, 768, 1024, and 1440 CSS pixels in Light and Dark. Keyboard checks verified skip navigation and visible focus on primary links. A 640 CSS-pixel viewport was inspected as the closest available reflow equivalent to 200% zoom on a 1280 CSS-pixel viewport; actual browser zoom was not automated.
 - Reviewed static-export screenshots for Light/Dark menu and category pages, a Science child page, Settings, and mobile layouts. Core text/accent combinations were checked for contrast; the lighter-theme gold text was darkened to retain readable contrast.
-- Preview images are in the ignored local `test-results/m4-previews/` directory. Hosted CI has not run for M4; no physical-device or non-Chromium browser acceptance has been performed.
+- Preview images from M4 were in the ignored local `test-results/m4-previews/` directory. Hosted GitHub Actions run [#8](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/51982527116), run ID `51982527116`, passed on push to `main` at `9f6f8a1e365d63885913cc57651ab02c56cfd30e`. No physical-device or non-Chromium browser acceptance has been performed.
+
+## M5 implemented for local review
+
+- Added the General Science native pilot at `sci-general`: 36 records, 12 per difficulty, stable `native:` IDs, four distinct choices, aliases, explanations, and source links. The provenance records editorial/source review; automated structural validation is not independent factual verification, and no subject-matter expert review is claimed.
+- Added a static native loader that validates the native envelope and records separately from the existing personal-pack validator. Malformed data fails closed to an empty playable pool. No other native ordinary bank is populated; 1,260 of the 1,296-question target remain.
+- Updated every category child route to a setup screen. It exposes the five ordered entries and four ordinary modes; only General Science starts a game while other banks show their coverage shortfall. Existing tournament entries remain unavailable.
+- Added the client-memory game coordinator and `/play` and `/result`. Gameplay uses engine selection, grading, scoring, deadlines, result classification, and repeat tracking. Client navigation retains state; refresh and close lose sessions and encounters. No persistence or import/expansion action is implemented.
+- Added answer feedback with manual progression, input validation, quit confirmation, main-menu resume, result replay, and a one-time dismissible repeat suggestion. Time Crunch uses absolute deadlines, checks elapsed time after client navigation, and does not auto-advance.
+- Expanded native unit and Playwright coverage for pilot integrity, setup, modes, feedback, typed answers, timeout, duplicate submission, results, navigation, repeat suggestion, keyboard use, themes, and responsive layouts.
+- M5 local verification passed: `npm run lint`; `npm run typecheck`; `npm test` (7 files, 34 tests); `npm run test:e2e` (16 Chromium tests); `npm run build` (19 statically generated pages, including `/play`, `/result`, and all ten category routes); `npm run check:docs` (11 required paths/links in 11 Markdown files); and `git diff --check`. A separate trailing-whitespace scan of changed/new source files found none.
+- Verified the export includes `/play` and `/result`. `next-env.d.ts` remains locally generated and ignored; it is absent from `git ls-files`. Preview screenshots for setup, Standard, Time Crunch, No Choice, correct/incorrect feedback, results, repeat suggestion, and mobile Dark gameplay are in ignored `test-results/m5-previews/`.
+- Static-export output and Chromium layouts were reviewed for clipping and horizontal overflow. Screenshots are local visual-review artifacts, not hosted production acceptance. M5 is uncommitted on `main`; hosted CI has not run for M5. No physical-device, native Firefox/Safari, or independent subject-matter review has been performed.
 
 ## Still not implemented
 
-- Production question corpus, tournament allocations, and gameplay screens.
+- Tournament allocations and gameplay; 1,260 additional native questions to reach the full corpus target.
 - IndexedDB persistence, profiles, game history, backup/restore UI, or reset controls.
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 

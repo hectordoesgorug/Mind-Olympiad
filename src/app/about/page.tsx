@@ -3,9 +3,9 @@ import { AppShell } from "@/components/app-shell";
 
 const facts = [
   { icon: CircleHelp, title: "Educational, single-player trivia", text: "Mind Olympiad is being built as a focused place to explore questions across a wide range of subjects." },
-  { icon: Compass, title: "Four ordinary game modes", text: "Standard, Time Crunch, One Piece, and No Choice are defined. Playable game screens are not available yet." },
-  { icon: BookOpenCheck, title: "Difficulty-weighted scoring", text: "The planned scoring awards more points for harder questions, with no points deducted for an incorrect answer." },
-  { icon: Layers3, title: "Local-first by design", text: "The project includes native and personal question-bank concepts. Gameplay storage, imports, and account services are not implemented." },
+  { icon: Compass, title: "Four ordinary game modes", text: "Play General Science in Standard, Time Crunch, One Piece, or No Choice. Other ordinary banks and tournaments remain unavailable until question coverage is ready." },
+  { icon: BookOpenCheck, title: "Difficulty-weighted scoring", text: "Earn 10 points for an Easy, 20 for a Medium, or 30 for a Hard correct answer. Incorrect answers and timeouts award no points." },
+  { icon: Layers3, title: "Local-first by design", text: "Game progress and encounter history stay in memory. Refreshing or closing the app loses them; saved history and question-pack imports are future work." },
 ];
 
 export default function AboutPage() {
@@ -21,7 +21,7 @@ export default function AboutPage() {
           <article className="about-card" key={title}><span className="about-icon"><Icon aria-hidden="true" size={21} /></span><h2>{title}</h2><p>{text}</p></article>
         ))}
       </section>
-      <p className="informational-note">This foundation has category browsing and appearance settings. It does not yet offer playable sessions or saved results.</p>
+      <p className="informational-note">A 36-question General Science pilot powers current gameplay. The planned native corpus contains 1,296 questions; 1,260 remain. No question-pack import or AI expansion workflow is available yet.</p>
     </AppShell>
   );
 }
