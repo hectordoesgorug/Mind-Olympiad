@@ -143,4 +143,3 @@ export interface AnswerFeedback {
   readonly submittedDisplayedChoiceIndex?: ChoiceIndex;
   readonly typedAnswer?: string;
 }
-
