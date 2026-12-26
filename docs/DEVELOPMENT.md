@@ -27,7 +27,29 @@ git diff --check
 
 `npm run build` runs the production build and writes the static export to `out/`. Playwright uses Chromium; install its browser with `npx playwright install chromium` when it is not already available. The end-to-end suite starts a local development server.
 
+## Catalog and question data
+
+- `src/lib/catalog/` owns the ordered typed category registry and pure catalog accessors.
+- `src/lib/questions/` owns the record/pack types, validation, pool combination, coverage reporting, and domain tests.
+- `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
+- `src/data/question-packs/native/` is reserved for independently authored native JSON packs. It is empty of production question records in M2.
+- Personal questions are a logical data collection only. IndexedDB and import/export UI are not implemented.
+
+Question-pack JSON uses the version-1 envelope:
+
+```json
+{
+  "format": "mind-olympiad-question-pack",
+  "schemaVersion": 1,
+  "subcategoryIds": ["sci-physics"],
+  "questions": []
+}
+```
+
+Question records require a bank `origin` (`native` or `personal`) matching a namespaced stable ID (`native:` or `personal:`), an ordinary subcategory ID, one supported difficulty, a 5–500 character prompt, four distinct 1–200 character choices, a matching correct-choice index and canonical answer, valid provenance, and a canonical UTC ISO creation timestamp. Aliases are optional (up to six); explanation is optional (up to 500 characters). Pack parsing returns untrusted JSON as `unknown` and must be followed by validation. Validation is available through the pure functions in `src/lib/questions/`; it does not fact-check content.
+
+`npm test` runs catalog, record/pack, combination, Unicode, and coverage tests. Coverage helpers report each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target.
+
 ## Dependency policy
 
 Direct dependencies are exact-pinned in `package.json`; `package-lock.json` records the complete npm dependency graph. Use `npm ci` for reproducible installs. Review and update the lockfile with intentional dependency changes.
-
