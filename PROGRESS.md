@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M3 — core game engine, implemented for review.
+M4 — application shell, themes, and navigation, implemented for review.
 
 ## Implemented
 
@@ -29,9 +29,21 @@ M3 — core game engine, implemented for review.
 - M3 local verification passed: `npm run lint`; `npm run typecheck`; `npm test` (6 files, 30 tests); `npm run test:e2e` (1 Chromium home-page test); `npm run build` (static `/` and `/_not-found`); `npm run check:docs` (11 required paths/links in 11 Markdown files); and `git diff --check`.
 - Hosted CI has not run for M3. The existing home-page browser test passes, but game behavior has domain tests only because M3 does not add gameplay UI.
 
+## M4 implemented
+
+- Replaced the foundation page with the shared shell and four-card main menu, including an original laurel mark, responsive header, contextual back links, skip navigation, and footer.
+- Added `/categories` and ten catalog-generated `/categories/[mainSlug]` routes. Each child page renders the canonical five ordered entries without starting a session.
+- Added `/history`, `/settings`, `/about`, and a shared not-found page. History is explicitly empty/unavailable; About distinguishes implemented structure from planned play.
+- Added Light, Dark, and System themes with semantic tokens, pre-hydration application, operating-system change handling, and one appearance-only localStorage value with an in-memory fallback.
+- Added Playwright coverage for every main destination, all category/child labels and order, browser Back/direct routes, invalid paths, theme behavior, storage failure, keyboard focus, and responsive layout at five widths.
+- M4 local verification passed: `npm run lint`; `npm run typecheck`; `npm test` (6 files, 30 tests); `npm run test:e2e` (6 Chromium tests); `npm run build` (17 static pages, including the main routes and ten category paths); `npm run check:docs` (11 required paths/links across 11 Markdown files); and `git diff --check`.
+- Chromium responsive checks passed without horizontal overflow at 320, 390, 768, 1024, and 1440 CSS pixels in Light and Dark. Keyboard checks verified skip navigation and visible focus on primary links. A 640 CSS-pixel viewport was inspected as the closest available reflow equivalent to 200% zoom on a 1280 CSS-pixel viewport; actual browser zoom was not automated.
+- Reviewed static-export screenshots for Light/Dark menu and category pages, a Science child page, Settings, and mobile layouts. Core text/accent combinations were checked for contrast; the lighter-theme gold text was darkened to retain readable contrast.
+- Preview images are in the ignored local `test-results/m4-previews/` directory. Hosted CI has not run for M4; no physical-device or non-Chromium browser acceptance has been performed.
+
 ## Still not implemented
 
-- Production question corpus, tournament allocations, gameplay screens, themes, and navigation.
+- Production question corpus, tournament allocations, and gameplay screens.
 - IndexedDB persistence, profiles, game history, backup/restore UI, or reset controls.
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 

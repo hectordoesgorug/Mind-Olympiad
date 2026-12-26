@@ -8,7 +8,7 @@ This document records approved product requirements. Items described as future b
 - Visible wordmark: OLYMPIAD. Subtitle: Trivia Championship.
 - Classical visual identity using indigo, gold, parchment, and ivory.
 - Cinzel display and Inter body typography; use local/system fallbacks so the app does not require a remote font service.
-- Light, Dark, and System appearance options are required in a later interface milestone.
+- Light, Dark, and System appearance options are implemented in M4. System follows the current operating-system preference; System is the initial default.
 - Interfaces should be responsive and accessible.
 
 ## Catalog
@@ -76,3 +76,13 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - Time Crunch deadlines are absolute UTC timestamps, 10/15/20 seconds by difficulty. At or after a deadline, an answer submission is a zero-point timeout. Calling timeout processing again in the resulting feedback phase returns the existing outcome without another encounter. Feedback has no deadline.
 - Repeat status is captured for selected questions at session creation. A repeat is one selected question with any positive earlier encounter count, counted once after its outcome (correct, incorrect, or timeout). Five repeats make a single session suggestion available, with responsible ordinary bank IDs. It can be presented or dismissed only during feedback/results and never changes selected questions.
 - Session snapshots include canonical answers and aliases for future resumption. This domain API hides them from question presentation before feedback, but browser-local session data is not protected from deliberate inspection.
+
+## M4 shell and appearance decisions
+
+- The shared shell uses a centered content area, a home-linked OLYMPIAD/laurel lockup, page title, contextual back link, skip link, and a small footer. It has no sidebar, sign-in controls, or persistent navigation bar.
+- The shared header uses deep indigo in both themes; semantic CSS variables provide surfaces, readable text, primary actions, selection/focus, status colors, and difficulty colors. Gold text accents use darker light-theme values to retain contrast.
+- Main-category icon and arrow accents have theme-specific values. Their dark-theme colors keep clear separation from the dark card surfaces.
+- The main menu links to New Game/category browsing, History, Settings, and About. It contains no resume card, fabricated stats, or synthetic history. Child-category cards are informational until a later gameplay milestone.
+- Appearance preference is stored as one `light`, `dark`, or `system` value in localStorage under `mind-olympiad-appearance`. A pre-hydration script applies saved or system appearance before the page paints; the provider updates when the OS preference changes. Storage failures fall back to an in-memory selection and system CSS behavior.
+- This localStorage key is a narrow appearance-only exception. It is not authoritative profile/game persistence and must be considered by future backup/reset work without duplicating it as a second preference record.
+- UI icons use the installed Lucide package. Display/body fonts use Cinzel and Inter when locally available, with system serif/sans-serif fallbacks; no remote font service is required.

@@ -4,7 +4,7 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-The home page only presents the project name, visible wordmark, and subtitle. M2 adds a typed catalog and question data contracts. M3 adds a pure game domain in `src/lib/game/` for ordinary selection, scoring, answer evaluation, and serializable session transitions. There are still no gameplay screens or production question records.
+M4 provides the main menu, shared application shell, category browsing, History and About placeholders, and appearance settings. The M3 game domain remains a separate pure module; gameplay screens and production question records are not present.
 
 ## Approved boundaries
 
@@ -12,6 +12,15 @@ The home page only presents the project name, visible wordmark, and subtitle. M2
 - Static export is a compatibility requirement.
 - Game logic, question data, presentation, and local persistence stay separated at a proportionate scale.
 - IndexedDB and backup/restore are future requirements, not current behavior.
+
+## Application shell and routes (M4)
+
+- `src/app/layout.tsx` supplies metadata, a pre-hydration appearance bootstrap, and the client `ThemeProvider`.
+- `src/components/app-shell.tsx` owns the responsive header, original laurel wordmark treatment, skip link, centered content widths, back link, and footer. `src/components/theme-provider.tsx` and `theme-selector.tsx` provide Light, Dark, and System appearance choices.
+- Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of future IndexedDB game/profile data.
+- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/history`, `/settings`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page.
+- `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
+- The category detail page is a browsing view. It does not create sessions or expose a Begin action. History explains that saved sessions are unavailable. About describes defined modes and planned gameplay without claiming that play or persistence exists.
 
 ## Planned application areas
 

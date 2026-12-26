@@ -12,10 +12,13 @@ The typed category catalog, native/personal question record and pack contracts, 
 
 Pure ordinary game selection, four mode definitions, scoring, typed and multiple-choice evaluation, serializable session transitions, absolute Time Crunch deadlines, encounter history, and the five-repeat suggestion state are implemented under `src/lib/game/`. UI, browser timers, persistence, tournament allocation, and production questions remain outside M3.
 
+## M4 — Application Shell, Themes and Navigation (implemented for review)
+
+The responsive shared shell, main menu, static category routes, History and About placeholders, not-found page, and Light/Dark/System appearance control are implemented. The appearance choice is localStorage-only and separate from gameplay data. Category pages browse the canonical registry without launching games.
+
 ## Later milestones
 
-- M4 — Application Shell, Themes and Navigation.
-- M5 — Game setup, gameplay, results, and settings/history interfaces.
+- M5 — Gameplay, feedback, results, and saved-game history interfaces.
 - Tournament rules and allocation remain a later domain milestone.
 - IndexedDB persistence, history, backup/restore, and scoped reset.
 - Independently authored and validated question corpus.

@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import Script from "next/script";
+import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "OLYMPIAD — Trivia Championship",
-  description: "Mind Olympiad: Trivia Championship",
+  title: { default: "Mind Olympiad — Trivia Championship", template: "%s · Mind Olympiad" },
+  description: "A scholarly home for educational trivia and curious minds.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html data-scroll-behavior="smooth" lang="en" suppressHydrationWarning>
+      <head>
+        <Script id="appearance-bootstrap" src="/appearance-bootstrap.js" strategy="beforeInteractive" />
+      </head>
+      <body><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }
