@@ -15,7 +15,7 @@ const letters = ["A", "B", "C", "D"] as const;
 
 export function PlayScreen() {
   const router = useRouter();
-  const { state, submit, timeout, advance, abandon, presentSuggestion, dismissSuggestion, enterResults } = useGame();
+  const { state, submit, timeout, advance, abandon, dismissSuggestion, enterResults } = useGame();
   const session = state.session;
   const [typedState, setTypedState] = useState({ key: "", value: "" });
   const [selectedState, setSelectedState] = useState<{ key: string; value: number | null }>({ key: "", value: null });
@@ -44,10 +44,6 @@ export function PlayScreen() {
     document.addEventListener("visibilitychange", checkDeadline);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", checkDeadline); };
   }, [active, deadlineAt, question, session, timeout]);
-
-  useEffect(() => {
-    if (session?.repeatTracking.suggestionStatus === "available" && session.phase === "feedback") presentSuggestion();
-  }, [presentSuggestion, session]);
 
   if (!session || !question || session.status === "abandoned") {
     return <AppShell title="Game unavailable" backHref="/" backLabel="Main menu"><section className="empty-state"><h1>There is no active game</h1><p>Start a game from the category setup screen. In-memory games cannot be recovered after a full page refresh.</p><Link className="button-link" href="/categories">Choose a category <ArrowRight aria-hidden="true" size={17} /></Link></section></AppShell>;

@@ -39,19 +39,64 @@ async function clickChoice(page: Page, correct: boolean) {
 }
 
 async function answerCurrent(page: Page, correct = true) {
-  await clickChoice(page, correct);
+  const { record } = await clickChoice(page, correct);
   await expect(page.locator(".answer-feedback")).toBeVisible();
+  return record;
 }
 
 async function finishGame(page: Page) {
+  const encounteredIds = new Set<string>();
   for (let index = 0; index < 30; index += 1) {
     await expect(page.getByText(`Question ${index + 1} of 30`, { exact: true })).toBeVisible();
-    await answerCurrent(page, true);
+    encounteredIds.add((await answerCurrent(page, true)).id);
     const next = page.getByRole("button", { name: index === 29 ? "See Results" : "Next Question" });
     await next.click();
     if (index === 29) break;
   }
   await expect(page).toHaveURL(/\/result$/);
+  expect(encounteredIds.size).toBe(30);
+  return encounteredIds;
+}
+
+function repeatSuggestion(page: Page) {
+  return page.getByRole("region", { name: "Question bank expansion suggestion" });
+}
+
+async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>, timeoutFifth = false) {
+  const suggestion = repeatSuggestion(page);
+  let repeats = 0;
+  for (let index = 0; index < 30; index += 1) {
+    await expect(page.getByText(`Question ${index + 1} of 30`, { exact: true })).toBeVisible();
+    await expect(suggestion).toHaveCount(0);
+    if (priorIds.has((await currentRecord(page)).id)) repeats += 1;
+
+    if (repeats === 5) {
+      // Capture the first feedback DOM update, before later effects can change it.
+      const container = page.locator(".play-container");
+      await container.evaluate((element) => {
+        const observer = new MutationObserver(() => {
+          if (!element.querySelector(".answer-feedback")) return;
+          element.setAttribute("data-suggestion-with-feedback", String(!!element.querySelector('[aria-label="Question bank expansion suggestion"]')));
+          observer.disconnect();
+        });
+        observer.observe(element, { childList: true, subtree: true });
+      });
+      if (timeoutFifth) {
+        await page.clock.fastForward(20_000);
+        await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+      } else {
+        await answerCurrent(page);
+      }
+      await expect(suggestion).toBeVisible();
+      await expect(container).toHaveAttribute("data-suggestion-with-feedback", "true");
+      return index;
+    }
+
+    await answerCurrent(page);
+    await expect(suggestion).toHaveCount(0);
+    await page.getByRole("button", { name: "Next Question" }).click();
+  }
+  throw new Error("The second game did not reach five previously encountered question IDs");
 }
 
 test("setup lists ordered banks and four modes, starts the pilot, and blocks incomplete banks", async ({ page }) => {
@@ -189,30 +234,46 @@ test("unfinished sessions resume, quit can be cancelled or confirmed, and missin
 test("five repeated questions raise one dismissible suggestion across later games", async ({ page }) => {
   test.setTimeout(120_000);
   await begin(page, "Standard");
-  await finishGame(page);
+  const priorIds = await finishGame(page);
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play$/);
-  let visibleAt = -1;
-  for (let index = 0; index < 30; index += 1) {
-    await answerCurrent(page, true);
-    if (await page.getByRole("region", { name: "Question bank expansion suggestion" }).count()) {
-      visibleAt = index;
-      break;
-    }
-    await page.getByRole("button", { name: index === 29 ? "See Results" : "Next Question" }).click();
-  }
-  expect(visibleAt).toBeGreaterThanOrEqual(0);
+  const visibleAt = await answerUntilFifthRepeat(page, priorIds);
   await expect(page.getByText(/guided question-bank expansion workflow is planned; importing questions is not available yet/)).toBeVisible();
-  await page.getByRole("button", { name: "Dismiss" }).click();
+  await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
+  await expect(repeatSuggestion(page)).toHaveCount(0);
   for (let index = visibleAt; index < 29; index += 1) {
     await page.getByRole("button", { name: "Next Question" }).click();
+    await expect(repeatSuggestion(page)).toHaveCount(0);
     await answerCurrent(page, true);
-    await expect(page.getByRole("region", { name: "Question bank expansion suggestion" })).toHaveCount(0);
+    await expect(repeatSuggestion(page)).toHaveCount(0);
   }
   await page.getByRole("button", { name: "See Results" }).click();
   await expect(page).toHaveURL(/\/result$/);
-  await expect(page.getByRole("region", { name: "Question bank expansion suggestion" })).toHaveCount(0);
+  await expect(repeatSuggestion(page)).toHaveCount(0);
+});
+
+test("fifth repeat timeout presents once and advancing without dismissal does not bring it back", async ({ page }) => {
+  test.setTimeout(120_000);
+  await begin(page, "Standard");
+  const priorIds = await finishGame(page);
+  await page.getByRole("button", { name: "Play Again" }).click();
+  await page.getByRole("radio", { name: /Time Crunch/ }).click();
+  await page.clock.install();
+  await page.getByRole("button", { name: "Begin Game" }).click();
+  await expect(page).toHaveURL(/\/play$/);
+  const visibleAt = await answerUntilFifthRepeat(page, priorIds, true);
+  await expect(page.getByRole("timer")).toHaveCount(0);
+
+  for (let index = visibleAt; index < 29; index += 1) {
+    await page.getByRole("button", { name: "Next Question" }).click();
+    await expect(repeatSuggestion(page)).toHaveCount(0);
+    await answerCurrent(page);
+    await expect(repeatSuggestion(page)).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "See Results" }).click();
+  await expect(page).toHaveURL(/\/result$/);
+  await expect(repeatSuggestion(page)).toHaveCount(0);
 });
 
 test("gameplay stays keyboard accessible and fits mobile Light and Dark layouts", async ({ page }) => {
@@ -275,18 +336,14 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
 
   await page.goto("/categories/science");
   await begin(page);
-  await finishGame(page);
+  const priorIds = await finishGame(page);
   await page.screenshot({ path: `${previewDir}/07-results.png`, fullPage: true });
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
-  for (let index = 0; index < 30; index += 1) {
-    await answerCurrent(page, true);
-    if (await page.getByRole("region", { name: "Question bank expansion suggestion" }).count()) break;
-    await page.getByRole("button", { name: index === 29 ? "See Results" : "Next Question" }).click();
-  }
-  await expect(page.getByRole("region", { name: "Question bank expansion suggestion" })).toBeVisible();
+  await answerUntilFifthRepeat(page, priorIds);
   await page.screenshot({ path: `${previewDir}/08-repeat-suggestion.png`, fullPage: true });
-  await page.getByRole("button", { name: "Dismiss" }).click();
+  await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
+  await expect(repeatSuggestion(page)).toHaveCount(0);
 
   await page.goto("/settings");
   await page.getByRole("button", { name: /Dark/ }).click();

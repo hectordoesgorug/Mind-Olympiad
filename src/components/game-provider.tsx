@@ -21,7 +21,6 @@ interface GameContextValue {
   timeout(sessionId: string, questionId: string): void;
   advance(): boolean;
   abandon(): boolean;
-  presentSuggestion(): void;
   dismissSuggestion(): void;
   enterResults(): boolean;
 }
@@ -38,10 +37,27 @@ function sessionId(): string {
   return `game-${Date.now().toString(36)}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
 }
 
+function presentAvailableSuggestion(session: GameSession): Pick<GameState, "session" | "suggestionVisible"> {
+  if (session.repeatTracking.suggestionStatus !== "available") {
+    return { session, suggestionVisible: false };
+  }
+  const presented = setExpansionSuggestion(session, "presented", session.updatedAt);
+  return { session: presented.ok ? presented.value : session, suggestionVisible: presented.ok };
+}
+
 export function GameProvider({ children }: { readonly children: ReactNode }) {
   const [state, setState] = useState<GameState>({ session: null, feedback: null, encounterHistory: [], lastSetup: null, suggestionVisible: false });
   const stateRef = useRef(state);
   const update = (next: GameState) => { stateRef.current = next; setState(next); };
+
+  function commitOutcome(current: GameState, outcome: { session: GameSession; feedback: AnswerFeedback; history: readonly QuestionEncounter[] }) {
+    update({
+      ...current,
+      ...presentAvailableSuggestion(outcome.session),
+      feedback: outcome.feedback,
+      encounterHistory: outcome.history,
+    });
+  }
 
   const value: GameContextValue = {
     state,
@@ -60,14 +76,14 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       if (!current.session) return false;
       const result = submitAnswer(current.session, current.encounterHistory, questionId, questionIndex, answer, now());
       if (!result.ok) return false;
-      update({ ...current, session: result.value.session, feedback: result.value.feedback, encounterHistory: result.value.history, suggestionVisible: false });
+      commitOutcome(current, result.value);
       return true;
     },
     timeout(sessionIdValue, questionId) {
       const current = stateRef.current;
       if (!current.session || current.session.id !== sessionIdValue || current.session.questions[current.session.currentQuestionIndex]?.question.id !== questionId || current.session.phase !== "question") return;
       const result = processTimeout(current.session, current.encounterHistory, now());
-      if (result.ok) update({ ...current, session: result.value.session, feedback: result.value.feedback, encounterHistory: result.value.history, suggestionVisible: false });
+      if (result.ok) commitOutcome(current, result.value);
     },
     advance() {
       const current = stateRef.current;
@@ -85,12 +101,6 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       update({ ...current, session: null, feedback: null, lastSetup: { categoryId: result.value.categoryId, mode: result.value.mode }, suggestionVisible: false });
       return true;
     },
-    presentSuggestion() {
-      const current = stateRef.current;
-      if (!current.session || current.session.repeatTracking.suggestionStatus !== "available") return;
-      const result = setExpansionSuggestion(current.session, "presented", now());
-      if (result.ok) update({ ...current, session: result.value, suggestionVisible: true });
-    },
     dismissSuggestion() {
       const current = stateRef.current;
       if (!current.session) return;
@@ -102,7 +112,7 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       if (!current.session || current.session.status !== "completed" || current.session.phase !== "feedback") return false;
       const result = advanceSession(current.session, now());
       if (!result.ok) return false;
-      update({ ...current, session: result.value, feedback: null, suggestionVisible: false });
+      update({ ...current, ...presentAvailableSuggestion(result.value), feedback: null });
       return true;
     },
   };
