@@ -31,7 +31,9 @@ git diff --check
 
 - `src/lib/catalog/` owns the ordered typed category registry and pure catalog accessors.
 - `src/lib/questions/` owns the record/pack types, validation, pool combination, coverage reporting, and domain tests.
+- `src/lib/game/` owns pure ordinary game selection, answer evaluation, scoring, serializable sessions, absolute deadline transitions, encounter history updates, and repeat tracking.
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
+- Game tests use deterministic random sources and explicit timestamps; no browser timer or persistence integration is provided by this module.
 - `src/data/question-packs/native/` is reserved for independently authored native JSON packs. It is empty of production question records in M2.
 - Personal questions are a logical data collection only. IndexedDB and import/export UI are not implemented.
 
@@ -48,7 +50,7 @@ Question-pack JSON uses the version-1 envelope:
 
 Question records require a bank `origin` (`native` or `personal`) matching a namespaced stable ID (`native:` or `personal:`), an ordinary subcategory ID, one supported difficulty, a 5–500 character prompt, four distinct 1–200 character choices, a matching correct-choice index and canonical answer, valid provenance, and a canonical UTC ISO creation timestamp. Aliases are optional (up to six); explanation is optional (up to 500 characters). Pack parsing returns untrusted JSON as `unknown` and must be followed by validation. Validation is available through the pure functions in `src/lib/questions/`; it does not fact-check content.
 
-`npm test` runs catalog, record/pack, combination, Unicode, and coverage tests. Coverage helpers report each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target.
+`npm test` runs catalog, record/pack, combination, Unicode, coverage, and game-domain tests. Coverage helpers report each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target. Game selection returns the actual bucket counts when a 10/10/10 ordinary session cannot be formed.
 
 ## Dependency policy
 

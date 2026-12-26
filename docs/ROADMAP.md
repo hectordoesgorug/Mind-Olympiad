@@ -8,14 +8,15 @@ Set up the static-export-compatible application, quality checks, and approved pr
 
 The typed category catalog, native/personal question record and pack contracts, pure validation and combination functions, coverage reports, native corpus directory, and isolated synthetic fixtures are implemented. No production question corpus, persistence, import UI, or gameplay is included.
 
-## M3 — Core game engine
+## M3 — Core game engine (implemented for review)
 
-Implement pure game composition, selection, scoring, typed-answer grading, timeouts, and session transitions against validated synthetic data. Preserve the approved unseen-first selection rule and ensure started sessions keep stable question references. Question selection and the five-repeat expansion suggestion are not part of M2.
+Pure ordinary game selection, four mode definitions, scoring, typed and multiple-choice evaluation, serializable session transitions, absolute Time Crunch deadlines, encounter history, and the five-repeat suggestion state are implemented under `src/lib/game/`. UI, browser timers, persistence, tournament allocation, and production questions remain outside M3.
 
 ## Later milestones
 
-- Game rules, question selection, modes, tournaments, scoring, and typed-answer matching.
-- Responsive application screens and appearance settings.
+- M4 — Application Shell, Themes and Navigation.
+- M5 — Game setup, gameplay, results, and settings/history interfaces.
+- Tournament rules and allocation remain a later domain milestone.
 - IndexedDB persistence, history, backup/restore, and scoped reset.
 - Independently authored and validated question corpus.
 - External-AI-assisted question-pack prompt and personal import/export workflow, only through the approved spoiler-reduction requirements.

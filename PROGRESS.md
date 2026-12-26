@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M2 — category catalog and question-bank architecture, prepared for review.
+M3 — core game engine, implemented for review.
 
 ## Implemented
 
@@ -19,9 +19,19 @@ M2 — category catalog and question-bank architecture, prepared for review.
 - Isolated synthetic fixture data for all difficulties, several banks, both origins, Unicode/math, duplicate/malformed records and packs, and empty/partial/minimum/target coverage.
 - No production question records, game-selection logic, tournament allocations, UI, or persistence were added.
 
+## M3 implemented
+
+- Added four typed ordinary modes with progressive or shuffled order, multiple-choice or typed answers, and Time Crunch deadlines.
+- Added history-aware ordinary selection with exact 10/10/10 quotas, native/personal eligibility, immutable snapshots, stable choice permutations, and typed per-difficulty coverage diagnostics.
+- Added weighted scoring, result mastery/greeting thresholds, conservative Unicode typed-answer matching, feedback-safe question presentation, and immutable start/answer/timeout/advance/abandon transitions.
+- Added absolute question deadlines, idempotent timeout processing, per-outcome encounter updates, and one non-blocking five-repeat suggestion state with responsible bank IDs.
+- Added synthetic game-domain tests under `src/lib/game/`; no fixtures were added to production question data.
+- M3 local verification passed: `npm run lint`; `npm run typecheck`; `npm test` (6 files, 30 tests); `npm run test:e2e` (1 Chromium home-page test); `npm run build` (static `/` and `/_not-found`); `npm run check:docs` (11 required paths/links in 11 Markdown files); and `git diff --check`.
+- Hosted CI has not run for M3. The existing home-page browser test passes, but game behavior has domain tests only because M3 does not add gameplay UI.
+
 ## Still not implemented
 
-- Production question corpus, game modes, tournament allocations, scoring, gameplay screens, themes, and question selection.
+- Production question corpus, tournament allocations, gameplay screens, themes, and navigation.
 - IndexedDB persistence, profiles, game history, backup/restore UI, or reset controls.
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 

@@ -4,7 +4,7 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-The home page only presents the project name, visible wordmark, and subtitle. M2 adds a typed catalog, question data contracts, pure validation/combination/coverage functions, and synthetic tests. No game behavior or production question content is present.
+The home page only presents the project name, visible wordmark, and subtitle. M2 adds a typed catalog and question data contracts. M3 adds a pure game domain in `src/lib/game/` for ordinary selection, scoring, answer evaluation, and serializable session transitions. There are still no gameplay screens or production question records.
 
 ## Approved boundaries
 
@@ -29,6 +29,12 @@ Native questions will be bundled, read-only data. Personal questions are a separ
 
 The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates in one ordinary bank are rejected. Cross-category matches are reported separately for review. No semantic duplicate detection or factual verification is performed.
 
-## Future responsibilities
+## Game domain (M3)
 
-The game engine will consume the combined valid pool and apply the approved unseen-first, least-frequent, least-recently-seen ordering. M2 does not select questions, allocate tournaments, grade answers, persist records, or implement import/export UI. Future persistence must keep native data immutable and retain stable question references for session history.
+- `src/lib/game/model.ts` defines the four ordinary modes, serializable question/session/encounter records, feedback, and presentation shapes.
+- `src/lib/game/selection.ts` selects ten distinct questions at each difficulty from an ordinary bank. It prioritizes unseen questions, then lower encounter counts, then older encounter timestamps; ties use injected randomness. Standard, Time Crunch, and No Choice are progressive. One Piece shuffles the complete set. Multiple-choice order is snapshotted per question.
+- `src/lib/game/answers.ts` evaluates display-choice mappings and conservative typed matches. `src/lib/game/scoring.ts` owns the 10/20/30 weights and result classifications.
+- `src/lib/game/session.ts` returns immutable transitions for start, presentation, answer/timeout, manual advance, abandonment, and repeat-suggestion state. It accepts explicit ISO timestamps and returns updated encounter records; it does not write storage or run browser timers.
+- Session snapshots contain answer keys to support future resume. Presentation omits those keys until feedback, but data held in browser memory is inspectable and is not an anti-cheat boundary.
+
+The engine accepts the validated combined question pool produced by M2. It does not allocate tournaments, persist records, implement import/export UI, or provide production question content. Future persistence must keep native data immutable and retain stable question references for session history.
