@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --indigo: #24254f;
+  --gold: #b48a36;
+  --parchment: #f5f0e4;
+  --ivory: #fffdf8;
+  --ink: #272638;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.home-shell {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.identity-card {
+  width: min(100%, 32rem);
+  padding: clamp(2rem, 8vw, 4rem);
+  border: 1px solid rgb(36 37 79 / 12%);
+  border-radius: 0.75rem;
+  background: var(--ivory);
+  text-align: center;
+  box-shadow: 0 1rem 3rem rgb(36 37 79 / 8%);
+}
+
+.eyebrow {
+  margin: 0 0 1.25rem;
+  color: var(--indigo);
+  font-size: 0.875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  color: var(--indigo);
+  font-family: Cinzel, Georgia, serif;
+  font-size: clamp(2rem, 10vw, 4.75rem);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.05;
+}
+
+.subtitle {
+  margin: 1rem 0 0;
+  color: var(--gold);
+  font-size: clamp(1rem, 4vw, 1.25rem);
+  letter-spacing: 0.04em;
+}
+
