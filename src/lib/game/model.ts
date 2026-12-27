@@ -102,7 +102,10 @@ export interface AnswerRecord {
 export interface GameSession {
   readonly id: string;
   readonly categoryId: string;
+  readonly requestedMode: GameMode;
+  /** Effective mode used by every gameplay transition. */
   readonly mode: GameMode;
+  readonly customBankIds: readonly string[];
   readonly questions: readonly SessionQuestion[];
   readonly currentQuestionIndex: number;
   readonly earnedPoints: number;

@@ -36,6 +36,8 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - **No Choice:** progressive difficulty; typed answer; untimed.
 - Ordinary games use 10 questions at each difficulty. Correct answers earn 10, 20, or 30 points; wrong answers and timeouts earn zero. A full ordinary run is worth at most 600 points.
 - Grand variants: All Categories uses all 36 ordinary banks; Science vs Humanities uses five questions from each group per difficulty; Lightning Mix forces 7/10/13-second timers; Expert Mix uses 30 hard questions for at most 900 points; Custom Mix selects 2–4 ordinary subcategories.
+- Subject tournaments pool the four ordinary sibling banks without equal-allocation requirements and use the 10/10/10 quotas for 600 points. All Categories and Custom Mix likewise use 10/10/10 for 600 points. Science vs Humanities draws exactly five per difficulty from Science, Mathematics, and Technology, and five from History, Philosophy & Society, Language & Literature, and Arts & Culture. General Knowledge and Sports & Games are excluded from this variant. Progressive modes mix the two groups within difficulty blocks. Expert Mix allows all four modes, including a 20-second Hard Time Crunch deadline. Lightning Mix alone forces Time Crunch and the shorter deadlines.
+- Tournament selection uses original ordinary-question IDs and excludes exact normalized prompt duplicates across the entire session. A shared encounter history governs selection across ordinary and tournament games. Coverage is data-driven, including both groups for Science vs Humanities, and replay preserves the requested mode and Custom Mix bank IDs.
 
 ## Question and session requirements
 

@@ -1,6 +1,9 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import pilot from "@/data/question-packs/native/general-science-pilot.v1.json";
+import biology from "@/data/question-packs/native/biology-pilot.v1.json";
+import ancient from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
+import { getCategoryById } from "@/lib/catalog";
 
 const modeNames = ["Standard", "Time Crunch", "One Piece", "No Choice"] as const;
 type PilotRecord = (typeof pilot.questions)[number];
@@ -19,7 +22,7 @@ async function begin(page: Page, mode = "Standard", bankName = "General Science"
 }
 
 function recordFor(prompt: string): PilotRecord {
-  const record = pilot.questions.find((item) => item.prompt === prompt);
+  const record = [...pilot.questions, ...biology.questions, ...ancient.questions].find((item) => item.prompt === prompt);
   if (!record) throw new Error(`No pilot record matches prompt: ${prompt}`);
   return record;
 }
@@ -65,10 +68,15 @@ function repeatSuggestion(page: Page) {
 async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>, timeoutFifth = false) {
   const suggestion = repeatSuggestion(page);
   let repeats = 0;
+  const contributors = new Set<string>();
   for (let index = 0; index < 30; index += 1) {
     await expect(page.getByText(`Question ${index + 1} of 30`, { exact: true })).toBeVisible();
     await expect(suggestion).toHaveCount(0);
-    if (priorIds.has((await currentRecord(page)).id)) repeats += 1;
+    const record = await currentRecord(page);
+    if (priorIds.has(record.id)) {
+      repeats += 1;
+      contributors.add(record.subcategoryId);
+    }
 
     if (repeats === 5) {
       // Capture the first feedback DOM update, before later effects can change it.
@@ -89,6 +97,7 @@ async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>,
       }
       await expect(suggestion).toBeVisible();
       await expect(container).toHaveAttribute("data-suggestion-with-feedback", "true");
+      for (const id of contributors) await expect(suggestion).toContainText(getCategoryById(id)!.name);
       return index;
     }
 
@@ -101,19 +110,20 @@ async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>,
 
 test("setup lists ordered banks and four modes, starts the pilot, and blocks incomplete banks", async ({ page }) => {
   await setup(page);
-  const banks = page.getByRole("radiogroup", { name: "Ordinary question bank" }).getByRole("radio");
+  const banks = page.getByRole("radiogroup", { name: "Game selection" }).getByRole("radio");
   await expect(banks).toHaveCount(5);
   await expect(banks.nth(0)).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio")).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText("Ready to play · 12 per difficulty")).toBeVisible();
+  await expect(banks.nth(0)).toContainText("Ready to play · Easy 12/10 · Medium 12/10 · Hard 12/10");
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play$/);
   await expect(page.getByRole("heading", { name: "Question 1 of 30" })).toHaveCount(0);
   await expect(page.getByText("Question 1 of 30", { exact: true })).toBeVisible();
   await page.goto("/categories/history");
+  await page.getByRole("radio", { name: /Medieval & Early Modern/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
-  await expect(page.getByRole("radiogroup", { name: "Ordinary question bank" }).getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Game selection" }).getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
 });
 
 test("all four ordinary modes create the intended question interactions", async ({ page }) => {
@@ -351,4 +361,149 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
   await page.setViewportSize({ width: 390, height: 844 });
   await begin(page);
   await page.screenshot({ path: `${previewDir}/09-mobile-dark.png`, fullPage: true });
+});
+
+async function preview(page: Page, name: string) {
+  await mkdir("test-results/m6-previews", { recursive: true });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.screenshot({ path: `test-results/m6-previews/${name}.png`, fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
+}
+
+async function selectTournament(page: Page, route: string, selection: RegExp, mode = "Standard") {
+  await page.goto(`/categories/${route}`);
+  await page.getByRole("radiogroup", { name: "Game selection" }).getByRole("radio", { name: selection }).click();
+  if (mode) await page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio", { name: new RegExp(mode) }).click();
+}
+
+async function startSelected(page: Page) {
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
+  await page.getByRole("button", { name: "Begin Game" }).click();
+  await expect(page).toHaveURL(/\/play$/);
+}
+
+test("Science Subject Tournament uses sibling questions and incomplete tournaments are blocked", async ({ page }) => {
+  await selectTournament(page, "science", /Subject tournament/);
+  await expect(page.getByText(/Science Tournament · pooled from the four sibling banks/)).toBeVisible();
+  await preview(page, "01-subject-setup");
+  await startSelected(page);
+  await expect(page.getByRole("heading", { name: "Science Tournament" })).toBeVisible();
+  expect(["sci-general", "sci-biology"]).toContain((await currentRecord(page)).subcategoryId);
+  await expect(page.locator(".question-origin")).toBeVisible();
+  await answerCurrent(page);
+  await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
+  await selectTournament(page, "technology", /Subject tournament/);
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await expect(page.getByRole("radio", { name: /Subject tournament/ })).toContainText("Not ready · Easy 0/10 · Medium 0/10 · Hard 0/10");
+});
+
+test("All Categories and Science vs Humanities use real mixed-bank questions", async ({ page }) => {
+  test.setTimeout(120_000);
+  await selectTournament(page, "grand-tournament", /All Categories/);
+  await preview(page, "02-grand-setup");
+  await startSelected(page);
+  await expect(page.getByRole("heading", { name: "All Categories" })).toBeVisible();
+  await answerCurrent(page);
+  await expect(page.locator(".play-meta")).toContainText(/Score 10 \/ 600/);
+  await selectTournament(page, "grand-tournament", /Science vs Humanities/);
+  await startSelected(page);
+  const counts: Record<string, number> = {};
+  for (let i = 0; i < 30; i++) {
+    const record = await answerCurrent(page);
+    const group = record.subcategoryId === "hist-ancient" ? "humanities" : "science";
+    const key = `${record.difficulty}-${group}`;
+    counts[key] = (counts[key] ?? 0) + 1;
+    await expect(page.locator(".question-origin")).toBeVisible();
+    if (i === 5) await preview(page, "03-mixed-question");
+    await page.getByRole("button", { name: i === 29 ? "See Results" : "Next Question" }).click();
+  }
+  expect(counts).toEqual({ "easy-humanities": 5, "easy-science": 5, "medium-humanities": 5, "medium-science": 5, "hard-humanities": 5, "hard-science": 5 });
+  await expect(page.getByText("out of 600 points")).toBeVisible();
+  await expect(page.getByText(/Science vs Humanities · Standard/)).toBeVisible();
+});
+
+test("Lightning Mix forces its timer without changing ordinary Time Crunch", async ({ page }) => {
+  await selectTournament(page, "grand-tournament", /Lightning Mix/, "");
+  const modeGroup = page.getByRole("radiogroup", { name: "Game mode" });
+  await expect(modeGroup.getByRole("radio", { name: /Time Crunch/ })).toHaveAttribute("aria-checked", "true");
+  for (const mode of ["Standard", "One Piece", "No Choice"]) await expect(modeGroup.getByRole("radio", { name: new RegExp(mode) })).toBeDisabled();
+  const time = new Date("2026-12-27T01:00:00Z");
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 5000));
+  await startSelected(page);
+  await expect(page.getByRole("heading", { name: "Lightning Mix" })).toBeVisible();
+  await expect(page.getByRole("timer")).toContainText("7 sec");
+  await preview(page, "04-lightning-play");
+  await page.clock.fastForward(7000);
+  await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next Question" }).click();
+  await expect(page.getByRole("timer")).toContainText("7 sec");
+});
+
+test("Expert Mix scores 900 and replay presents repeats atomically across mixed banks", async ({ page }) => {
+  test.setTimeout(120_000);
+  await selectTournament(page, "grand-tournament", /Expert Mix/);
+  await startSelected(page);
+  await expect(page.getByRole("heading", { name: "Expert Mix" })).toBeVisible();
+  await expect(page.locator(".play-meta")).toContainText(/Score 0 \/ 900/);
+  await expect(page.locator(".difficulty-badge")).toHaveText("hard");
+  await preview(page, "05-expert-play");
+  const priorIds = await finishGame(page);
+  await expect(page.getByText("900", { exact: true })).toBeVisible();
+  await expect(page.getByText("out of 900 points")).toBeVisible();
+  await preview(page, "06-expert-result");
+  await page.getByRole("button", { name: "Play Again" }).click();
+  await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
+  await startSelected(page);
+  await answerUntilFifthRepeat(page, priorIds);
+  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Ancient & Prehistory/);
+  await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
+  await expect(repeatSuggestion(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Next Question" }).click();
+  await answerCurrent(page);
+  await expect(repeatSuggestion(page)).toHaveCount(0);
+});
+
+test("Custom Mix enforces the picker limits, supports resume, and restores bank selection on replay", async ({ page }) => {
+  test.setTimeout(120_000);
+  await selectTournament(page, "grand-tournament", /Custom Mix/, "One Piece");
+  const picker = page.getByRole("group", { name: "Custom Mix banks" });
+  const general = picker.getByRole("checkbox", { name: /General Science/ });
+  const bio = picker.getByRole("checkbox", { name: /Biology/ });
+  const history = picker.getByRole("checkbox", { name: /Ancient & Prehistory/ });
+  const physics = picker.getByRole("checkbox", { name: /Physics/ });
+  const chemistry = picker.getByRole("checkbox", { name: /Chemistry/ });
+  await expect(picker.getByRole("checkbox")).toHaveCount(36);
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await chemistry.check();
+  await physics.check();
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await chemistry.uncheck();
+  await physics.uncheck();
+  await general.check();
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await bio.check();
+  await history.check();
+  await physics.check();
+  await expect(picker.getByRole("checkbox", { name: /Chemistry/ })).toBeDisabled();
+  await physics.uncheck();
+  await preview(page, "07-custom-picker");
+  await startSelected(page);
+  await page.getByRole("link", { name: "Main menu", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Resume Custom Mix" })).toBeVisible();
+  await page.getByRole("link", { name: "Resume" }).click();
+  await expect(page.getByRole("heading", { name: "Custom Mix" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await preview(page, "08-mobile-dark");
+  await finishGame(page);
+  await page.getByRole("button", { name: "Play Again" }).click();
+  await expect(page.getByRole("radio", { name: /Custom Mix/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: /One Piece/ })).toHaveAttribute("aria-checked", "true");
+  await expect(general).toBeChecked();
+  await expect(bio).toBeChecked();
+  await expect(history).toBeChecked();
+  await expect(physics).not.toBeChecked();
 });

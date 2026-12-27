@@ -19,3 +19,5 @@ Notable changes to Mind Olympiad are recorded here.
 - Added in-memory session coordination, `/play` and `/result`, four ordinary modes, engine-backed feedback/scoring, absolute-deadline Time Crunch, manual progression, resume/quit flows, and a dismissible five-repeat expansion suggestion.
 - Added native-pack validation and integrity tests while preserving the separate personal-pack validator. No persistence or import/expansion workflow was added.
 - Added M5 browser coverage for setup, mode interactions, answer feedback, typed answers, timer expiry after client-side navigation, duplicate submissions, results, resume/abandon, repeat suggestions, accessibility, themes, and responsive gameplay.
+- Expanded the pilot to 108 native records across General Science, Biology, and Ancient & Prehistory, with cross-pack validation and source-review provenance.
+- Added coverage-driven Subject and Grand Tournament setup and allocation, including split group quotas, Lightning Mix timers, 900-point Expert Mix, and replayable Custom Mix selections using the shared engine and routes.

@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M5 — gameplay, feedback, results, and repeat suggestions, implemented locally for gameplay and visual review.
+M6 — Subject and Grand Tournaments, implemented locally for tournament gameplay and visual review.
 
 ## Implemented
 
@@ -59,11 +59,20 @@ M5 — gameplay, feedback, results, and repeat suggestions, implemented locally 
 - The coordinator now publishes suggestion presentation with answer or timeout feedback in a single update at the existing threshold. The Play and Results screens share the same accessible region name. Dismissal or advancement hides the suggestion for the rest of the session.
 - Browser tests track previously encountered question IDs, assert the exact fifth repeat, verify feedback and suggestion in the same DOM update, check absence before the threshold and after dismissal or advancement, and retain the visual previews. A timeout regression covers presentation without interrupting the countdown.
 - Local Windows Chromium verification with retries disabled: the original two tests passed 10/10 executions on the baseline, and the new first-feedback assertions failed both tests before the fix. After the fix, the affected tests passed 3/3 each in isolation. Full-suite runs with four workers passed 16/17, 17/17, and 17/17; the first run timed out in an existing main-menu navigation test. Both additional runs with two workers (matching hosted CI concurrency) passed 17/17. All repeat-suggestion tests passed on every corrected run.
-- Lint, typecheck, Vitest (7 files, 34 tests), production build (19 static pages), and documentation validation (11 required paths/links in 11 Markdown files) passed. Hosted confirmation of the correction remains pending.
+- Lint, typecheck, Vitest (7 files, 34 tests), production build (19 static pages), and documentation validation (11 required paths/links in 11 Markdown files) passed. Hosted [run #11](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52005365099) passed all checks on `9f34a108ada3c7a6ae03913006132b9c137bec6f`. M5 gameplay and visual acceptance was approved by the owner in Handover 6.0.
+
+## M6 tournaments
+
+- Three version-1 native packs supply 108 questions across General Science, Biology, and Ancient & Prehistory, with 12 questions at each difficulty per bank. The original General Science pack is preserved. New records include source links and editorial/source-review provenance; they await independent subject-matter review. Cross-pack ID collisions are rejected and cross-category prompt diagnostics are retained.
+- Shared setup and allocation support all nine Subject Tournaments and five Grand variants, while keeping actual question ownership with ordinary banks. Subject Tournaments pool four sibling banks, All Categories and Lightning Mix pool all ordinary banks, and Custom Mix pools two to four distinct selected banks. Science vs Humanities selects five from each group per difficulty, with groups specified in Design Decisions. Expert Mix requires 30 hard questions (900 points); the other formats require 10/10/10 (600 points). Lightning Mix forces 7/10/13-second Time Crunch deadlines.
+- The current pilot enables three ordinary banks, Science and History Subject Tournaments, and every Grand variant with sufficient coverage and valid Custom Mix choices. The seven other subjects remain blocked. All formats share memory-only sessions, question snapshots, mode-specific ordering, manual feedback, results, resume, replay, and atomic repeat-suggestion presentation. Sessions retain requested and effective modes and Custom Mix IDs for future persistence.
+- Domain tests use isolated full-catalog synthetic fixtures, including four-bank selections, group shortfalls, cross-bucket prompt conflicts, deadlines, scoring, random-source failures, and shared encounter history. Browser tests exercise the pilot and preserve earlier gameplay coverage.
+- Initial unit validation caught case-folded duplicate genotype choices in a new Biology record; the question was revised. Final lint, typecheck, and Vitest passed (8 files, 62 tests). The first expanded Chromium run passed 21/22, with a Lightning mode locator ambiguity. After scoping the locator, the isolated test passed and three full two-worker, zero-retry runs passed 22/22 each, including the final Custom Mix and mode metadata corrections. All repeat-suggestion tests passed in all four full-suite runs.
+- Production build passed (19 static pages, including all ten category routes, `/play` and `/result`). Documentation validation passed (11 required paths/links in 11 Markdown files). The generated `next-env.d.ts` remains excluded from tracking. Eight local tournament screenshots are available under ignored `test-results/m6-previews/`, including a Dark mobile gameplay view. Hosted CI and owner acceptance for M6 remain pending.
 
 ## Still not implemented
 
-- Tournament allocations and gameplay; 1,260 additional native questions to reach the full corpus target.
+- 1,188 additional native questions to reach the full corpus target (M9).
 - IndexedDB persistence, profiles, game history, backup/restore UI, or reset controls.
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 

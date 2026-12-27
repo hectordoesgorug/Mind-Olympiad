@@ -1,5 +1,6 @@
 import { gameModeDefinitions, REPEAT_SUGGESTION_THRESHOLD, type AnswerFeedback, type AnswerRecord, type GameMode, type GameSession, type QuestionEncounter, type QuestionPresentation, type SessionQuestion, type SubmittedAnswer } from "./model";
-import { isOrdinaryQuestionBankId } from "@/lib/catalog";
+import { normalizedPromptFingerprint } from "@/lib/questions/validation";
+import { questionDuration, resolveGameSetup } from "./setup";
 import { evaluateAnswer } from "./answers";
 import { maximumScore, pointsByDifficulty } from "./scoring";
 
@@ -10,27 +11,33 @@ function validTimestamp(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString() === value;
 }
 
-function deadlineFor(question: SessionQuestion, mode: GameMode, now: string): string | null {
-  const seconds = gameModeDefinitions[mode].durationSecondsByDifficulty[question.question.difficulty];
+function deadlineFor(question: SessionQuestion, categoryId: string, mode: GameMode, now: string): string | null {
+  const seconds = questionDuration(categoryId, mode, question.question.difficulty);
   return seconds === undefined ? null : new Date(new Date(now).getTime() + seconds * 1000).toISOString();
 }
 
 export function startSession(
-  id: string, categoryId: string, mode: GameMode, questions: readonly SessionQuestion[], history: readonly QuestionEncounter[], now: string,
+  id: string, categoryId: string, requestedMode: GameMode, questions: readonly SessionQuestion[], history: readonly QuestionEncounter[], now: string, customBankIds: readonly string[] = [],
 ): SessionResult<GameSession> {
-  if (!id.trim() || !validTimestamp(now) || !isOrdinaryQuestionBankId(categoryId)) return { ok: false, error: "INVALID_SESSION_METADATA" };
-  if (questions.length !== 30 || new Set(questions.map((item) => item.question.id)).size !== 30) return { ok: false, error: "INVALID_QUESTION_SET" };
+  const setup = resolveGameSetup(categoryId, requestedMode, customBankIds);
+  if (!id.trim() || !validTimestamp(now) || !setup) return { ok: false, error: "INVALID_SESSION_METADATA" };
+  const mode = setup.mode;
+  if (questions.length !== 30 || new Set(questions.map((item) => item.question.id)).size !== 30 || new Set(questions.map((item) => normalizedPromptFingerprint(item.question.prompt))).size !== 30) return { ok: false, error: "INVALID_QUESTION_SET" };
+  if (setup.buckets.some((bucket) => questions.filter(({ question }) => question.difficulty === bucket.difficulty && bucket.bankIds.includes(question.subcategoryId)).length !== bucket.required)) return { ok: false, error: "INVALID_QUESTION_SET" };
+  if (questions.some(({ choiceOrder }) => gameModeDefinitions[mode].answerFormat === "typed" ? choiceOrder !== null : !choiceOrder || choiceOrder.length !== 4 || new Set(choiceOrder).size !== 4 || choiceOrder.some((index) => ![0, 1, 2, 3].includes(index)))) return { ok: false, error: "INVALID_QUESTION_SET" };
+  const difficultyOrder = { easy: 0, medium: 1, hard: 2 };
+  if (gameModeDefinitions[mode].order === "progressive" && questions.some((item, index) => index > 0 && difficultyOrder[item.question.difficulty] < difficultyOrder[questions[index - 1].question.difficulty])) return { ok: false, error: "INVALID_QUESTION_SET" };
   const maximumPossiblePoints = maximumScore(questions.map((item) => item.question.difficulty));
   if (maximumPossiblePoints <= 0) return { ok: false, error: "INVALID_QUESTION_SET" };
   const priorIds = history.filter((item) => item.encounterCount > 0).map((item) => item.questionId);
   const priorSet = new Set(priorIds);
   return { ok: true, value: {
-    id, categoryId, mode, questions: questions.map((item) => ({
+    id, categoryId, requestedMode, mode, customBankIds: [...setup.customBankIds], questions: questions.map((item) => ({
       question: { ...item.question, choices: [...item.question.choices] as SessionQuestion["question"]["choices"], acceptedAliases: [...item.question.acceptedAliases] },
       choiceOrder: item.choiceOrder ? [...item.choiceOrder] as SessionQuestion["choiceOrder"] : null,
     })), currentQuestionIndex: 0, earnedPoints: 0, maximumPossiblePoints,
     answers: [], status: "in-progress", phase: "question", createdAt: now, updatedAt: now,
-    currentDeadlineAt: deadlineFor(questions[0], mode, now),
+    currentDeadlineAt: deadlineFor(questions[0], categoryId, mode, now),
     repeatTracking: { previouslyEncounteredQuestionIds: questions.map((item) => item.question.id).filter((qid) => priorSet.has(qid)), repeatedQuestionIds: [], repeatCount: 0, responsibleSubcategoryIds: [], suggestionStatus: "not-available" },
   } };
 }
@@ -115,7 +122,7 @@ export function advanceSession(session: GameSession, at: string): SessionResult<
   if (session.status === "completed") return { ok: true, value: { ...session, phase: "results", updatedAt: at, currentDeadlineAt: null } };
   const nextIndex = session.currentQuestionIndex + 1;
   if (nextIndex >= session.questions.length) return { ok: false, error: "QUESTION_NOT_FOUND" };
-  return { ok: true, value: { ...session, currentQuestionIndex: nextIndex, phase: "question", updatedAt: at, currentDeadlineAt: deadlineFor(session.questions[nextIndex], session.mode, at) } };
+  return { ok: true, value: { ...session, currentQuestionIndex: nextIndex, phase: "question", updatedAt: at, currentDeadlineAt: deadlineFor(session.questions[nextIndex], session.categoryId, session.mode, at) } };
 }
 
 export function abandonSession(session: GameSession, at: string): SessionResult<GameSession> {

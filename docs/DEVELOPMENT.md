@@ -31,13 +31,13 @@ git diff --check
 
 - `src/lib/catalog/` owns the ordered typed category registry and pure catalog accessors.
 - `src/lib/questions/` owns the record/pack types, validation, pool combination, coverage reporting, and domain tests.
-- `src/lib/game/` owns pure ordinary game selection, answer evaluation, scoring, serializable sessions, absolute deadline transitions, encounter history updates, and repeat tracking.
+- `src/lib/game/` owns ordinary and tournament setup/allocation, answer evaluation, scoring, serializable sessions, absolute deadline transitions, encounter history updates, and repeat tracking.
 - `src/components/app-shell.tsx` owns shared route chrome. The theme provider and selector in `src/components/` handle appearance only.
 - `src/lib/category-presentation.ts` maps canonical main-category IDs to visual metadata; keep category identifiers and labels in `src/lib/catalog/`.
-- `src/app/categories/[mainSlug]/page.tsx` statically generates one setup route for each main category in the registry. Only the validated General Science pilot is currently playable.
+- `src/app/categories/[mainSlug]/page.tsx` statically generates one setup route for each main category in the registry. Playability follows validated pooled coverage and format-specific quotas.
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
 - Game tests use deterministic random sources and explicit timestamps. `GameProvider` in `src/components/` bridges the pure engine to UI; session and encounter state lives in memory across client-side navigation and is lost on reload/close. Time Crunch uses engine absolute deadlines and checks elapsed time when the play screen is active again.
-- `src/data/question-packs/native/general-science-pilot.v1.json` contains 36 read-only native records (12 per difficulty) for `sci-general`; native loading and structural tests are in `src/lib/questions/native*.ts`.
+- `src/data/question-packs/native/` contains three version-1 packs for `sci-general`, `sci-biology`, and `hist-ancient` with 36 read-only native records each. Native loading and cross-pack structural tests are in `src/lib/questions/native*.ts`.
 - Personal questions are a logical data collection only. IndexedDB and import/export UI are not implemented.
 
 Question-pack JSON uses the version-1 envelope:
@@ -53,9 +53,9 @@ Question-pack JSON uses the version-1 envelope:
 
 Question records require a bank `origin` (`native` or `personal`) matching a namespaced stable ID (`native:` or `personal:`), an ordinary subcategory ID, one supported difficulty, a 5–500 character prompt, four distinct 1–200 character choices, a matching correct-choice index and canonical answer, valid provenance, and a canonical UTC ISO creation timestamp. Aliases are optional (up to six); explanation is optional (up to 500 characters). Pack parsing returns untrusted JSON as `unknown` and must be followed by validation. Validation is available through the pure functions in `src/lib/questions/`; it does not fact-check content.
 
-`npm test` runs catalog, record/pack, combination, Unicode, coverage, and game-domain tests. Coverage helpers report each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target. Game selection returns the actual bucket counts when a 10/10/10 ordinary session cannot be formed.
+`npm test` runs catalog, record/pack, combination, Unicode, coverage, and game-domain tests. Native coverage reports each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target. Game allocation reports available and required distinct prompts for each format-specific bucket, including both Science vs Humanities groups. Synthetic full-catalog fixtures exercise all formats, including four-bank Custom Mix.
 
-`npm run test:e2e` checks shell navigation, category setup, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus, and responsive gameplay using isolated Chromium contexts.
+`npm run test:e2e` checks shell navigation, category setup, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus, and responsive gameplay using isolated Chromium contexts. It also exercises real tournament gameplay, forced mode and timers, Expert Mix scoring, Custom Mix limits and replay, and mixed-bank repeat suggestions. Representative M6 previews are captured under ignored `test-results/m6-previews/`.
 
 ## Dependency policy
 

@@ -3,20 +3,20 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { combineQuestionBanks } from "@/lib/questions/combine";
 import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
-import { abandonSession, advanceSession, processTimeout, selectOrdinaryQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
+import { abandonSession, advanceSession, processTimeout, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
 import type { AnswerFeedback, GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
 
 export interface GameState {
   readonly session: GameSession | null;
   readonly feedback: AnswerFeedback | null;
   readonly encounterHistory: readonly QuestionEncounter[];
-  readonly lastSetup: { readonly categoryId: string; readonly mode: GameMode } | null;
+  readonly lastSetup: { readonly categoryId: string; readonly requestedMode: GameMode; readonly customBankIds: readonly string[] } | null;
   readonly suggestionVisible: boolean;
 }
 
 interface GameContextValue {
   readonly state: GameState;
-  startGame(categoryId: string, mode: GameMode, replaceActive?: boolean): string | null;
+  startGame(categoryId: string, mode: GameMode, customBankIds: readonly string[]): string | null;
   submit(questionId: string, questionIndex: number, answer: SubmittedAnswer): boolean;
   timeout(sessionId: string, questionId: string): void;
   advance(): boolean;
@@ -61,14 +61,14 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
 
   const value: GameContextValue = {
     state,
-    startGame(categoryId, mode, replaceActive = false) {
+    startGame(categoryId, mode, customBankIds) {
       const current = stateRef.current;
-      if (current.session?.status === "in-progress" && !replaceActive) return "unfinished-session";
-      const selected = selectOrdinaryQuestions(pool.questions, categoryId, mode, current.encounterHistory);
+      if (current.session?.status === "in-progress") return "unfinished-session";
+      const selected = selectGameQuestions(pool.questions, categoryId, mode, customBankIds, current.encounterHistory);
       if (!selected.ok) return selected.error;
-      const started = startSession(sessionId(), categoryId, mode, selected.questions, current.encounterHistory, now());
+      const started = startSession(sessionId(), categoryId, mode, selected.questions, current.encounterHistory, now(), customBankIds);
       if (!started.ok) return started.error;
-      update({ ...current, session: started.value, feedback: null, lastSetup: { categoryId, mode }, suggestionVisible: false });
+      update({ ...current, session: started.value, feedback: null, lastSetup: { categoryId, requestedMode: mode, customBankIds: [...customBankIds] }, suggestionVisible: false });
       return null;
     },
     submit(questionId, questionIndex, answer) {
@@ -98,7 +98,7 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       if (!current.session || current.session.status !== "in-progress") return false;
       const result = abandonSession(current.session, now());
       if (!result.ok) return false;
-      update({ ...current, session: null, feedback: null, lastSetup: { categoryId: result.value.categoryId, mode: result.value.mode }, suggestionVisible: false });
+      update({ ...current, session: null, feedback: null, lastSetup: { categoryId: result.value.categoryId, requestedMode: result.value.requestedMode, customBankIds: result.value.customBankIds }, suggestionVisible: false });
       return true;
     },
     dismissSuggestion() {

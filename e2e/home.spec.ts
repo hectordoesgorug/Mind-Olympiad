@@ -38,7 +38,7 @@ test("main menu branding and all four destinations are real", async ({ page }) =
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await page.getByRole("link", { name: /About/ }).click();
   await expect(page.getByRole("heading", { name: "About Mind Olympiad" })).toBeVisible();
-  await expect(page.getByText(/36-question General Science pilot/)).toBeVisible();
+  await expect(page.getByText(/108-question pilot/)).toBeVisible();
 });
 
 test("ten canonical categories and all ordered child collections are directly navigable", async ({ page }) => {
@@ -50,7 +50,7 @@ test("ten canonical categories and all ordered child collections are directly na
 
   for (const [slug, children] of categoryRoutes) {
     await page.goto(`/categories/${slug}`);
-    const childCards = page.getByRole("radiogroup", { name: "Ordinary question bank" });
+    const childCards = page.getByRole("radiogroup", { name: "Game selection" });
     await expect(childCards.getByRole("radio")).toHaveCount(5);
     const childLabels = await childCards.locator(".subcategory-copy strong").allTextContents();
     expect(childLabels).toEqual(children);
