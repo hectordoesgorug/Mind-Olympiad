@@ -17,8 +17,7 @@ async function setup(page: Page, mode = "Standard", bankName = "General Science"
 
 async function begin(page: Page, mode = "Standard", bankName = "General Science") {
   await setup(page, mode, bankName);
-  await page.getByRole("button", { name: "Begin Game" }).click();
-  await expect(page).toHaveURL(/\/play$/);
+  await startSelected(page);
 }
 
 function recordFor(prompt: string): PilotRecord {
@@ -32,6 +31,9 @@ async function currentRecord(page: Page): Promise<PilotRecord> {
 }
 
 async function clickChoice(page: Page, correct: boolean) {
+  // Advancement is transactional; wait for the new active question before reading its prompt and permutation.
+  await expect(page.locator(".answer-feedback")).toHaveCount(0);
+  await expect(page.locator(".answer-choice").first()).toBeEnabled();
   const record = await currentRecord(page);
   const choices = await page.locator(".answer-choice").allTextContents();
   const visibleIndex = choices.findIndex((text) => text.slice(1).trim() === record.canonicalAnswer);
@@ -56,7 +58,7 @@ async function finishGame(page: Page) {
     await next.click();
     if (index === 29) break;
   }
-  await expect(page).toHaveURL(/\/result$/);
+  await expect(page).toHaveURL(/\/result\?session=game-[a-zA-Z0-9-]+$/);
   expect(encounteredIds.size).toBe(30);
   return encounteredIds;
 }
@@ -117,7 +119,7 @@ test("setup lists ordered banks and four modes, starts the pilot, and blocks inc
   await expect(page.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
   await expect(banks.nth(0)).toContainText("Ready to play · Easy 12/10 · Medium 12/10 · Hard 12/10");
   await page.getByRole("button", { name: "Begin Game" }).click();
-  await expect(page).toHaveURL(/\/play$/);
+  await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   await expect(page.getByRole("heading", { name: "Question 1 of 30" })).toHaveCount(0);
   await expect(page.getByText("Question 1 of 30", { exact: true })).toBeVisible();
   await page.goto("/categories/history");
@@ -128,7 +130,13 @@ test("setup lists ordered banks and four modes, starts the pilot, and blocks inc
 
 test("all four ordinary modes create the intended question interactions", async ({ page }) => {
   for (const name of modeNames) {
-    await begin(page, name);
+    await setup(page, name);
+    if (name === "Time Crunch") {
+      const time = new Date("2026-12-26T20:00:00.000Z");
+      await page.clock.install({ time });
+      await page.clock.pauseAt(new Date(time.getTime() + 5000));
+    }
+    await startSelected(page);
     await expect(page.getByRole("button", { name: /Quit Game/ })).toBeVisible();
     if (name === "No Choice") {
       await expect(page.getByLabel("Your answer")).toBeVisible();
@@ -191,12 +199,16 @@ test("No Choice rejects blank input, accepts exact aliases, and submits with Ent
 });
 
 test("Time Crunch expires against its absolute deadline and handles elapsed background time", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-12-26T20:00:00.000Z") });
-  await begin(page, "Time Crunch");
+  await setup(page, "Time Crunch");
+  const time = new Date("2026-12-26T20:00:00.000Z");
+  await page.clock.install({ time });
+  await page.clock.pauseAt(new Date(time.getTime() + 5000));
+  await startSelected(page);
   await expect(page.getByRole("timer")).toContainText("10 sec");
   await page.clock.fastForward(7500);
   await expect(page.getByRole("timer")).toHaveClass(/is-warning/);
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Resume" })).toBeVisible();
   await page.clock.fastForward(3000);
   await page.getByRole("link", { name: "Resume" }).click();
   await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
@@ -213,7 +225,7 @@ test("a complete game produces actual results and Play Again retains the previou
   await expect(page.getByText("out of 600 points")).toBeVisible();
   await expect(page.getByText("100% mastery")).toBeVisible();
   await page.getByRole("button", { name: "Play Again" }).click();
-  await expect(page).toHaveURL(/\/categories\/science$/);
+  await expect(page).toHaveURL(/\/categories\/science\?replay=game-[a-zA-Z0-9-]+$/);
   await expect(page.getByRole("radio", { name: /General Science/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("radio", { name: /One Piece/ })).toHaveAttribute("aria-checked", "true");
 });
@@ -247,10 +259,16 @@ test("five repeated questions raise one dismissible suggestion across later game
   const priorIds = await finishGame(page);
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
-  await expect(page).toHaveURL(/\/play$/);
+  await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   const visibleAt = await answerUntilFifthRepeat(page, priorIds);
   await expect(page.getByText(/guided question-bank expansion workflow is planned; importing questions is not available yet/)).toBeVisible();
+  await page.reload();
+  await expect(repeatSuggestion(page)).toBeVisible();
+  await expect(page.getByText(`Question ${visibleAt + 1} of 30`, { exact: true })).toBeVisible();
   await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
+  await expect(repeatSuggestion(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Next Question" })).toBeEnabled();
   await expect(repeatSuggestion(page)).toHaveCount(0);
   for (let index = visibleAt; index < 29; index += 1) {
     await page.getByRole("button", { name: "Next Question" }).click();
@@ -259,7 +277,7 @@ test("five repeated questions raise one dismissible suggestion across later game
     await expect(repeatSuggestion(page)).toHaveCount(0);
   }
   await page.getByRole("button", { name: "See Results" }).click();
-  await expect(page).toHaveURL(/\/result$/);
+  await expect(page).toHaveURL(/\/result\?session=game-[a-zA-Z0-9-]+$/);
   await expect(repeatSuggestion(page)).toHaveCount(0);
 });
 
@@ -271,7 +289,7 @@ test("fifth repeat timeout presents once and advancing without dismissal does no
   await page.getByRole("radio", { name: /Time Crunch/ }).click();
   await page.clock.install();
   await page.getByRole("button", { name: "Begin Game" }).click();
-  await expect(page).toHaveURL(/\/play$/);
+  await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   const visibleAt = await answerUntilFifthRepeat(page, priorIds, true);
   await expect(page.getByRole("timer")).toHaveCount(0);
 
@@ -282,7 +300,7 @@ test("fifth repeat timeout presents once and advancing without dismissal does no
     await expect(repeatSuggestion(page)).toHaveCount(0);
   }
   await page.getByRole("button", { name: "See Results" }).click();
-  await expect(page).toHaveURL(/\/result$/);
+  await expect(page).toHaveURL(/\/result\?session=game-[a-zA-Z0-9-]+$/);
   await expect(repeatSuggestion(page)).toHaveCount(0);
 });
 
@@ -303,8 +321,7 @@ test("gameplay stays keyboard accessible and fits mobile Light and Dark layouts"
   await page.getByRole("button", { name: /Dark/ }).click();
   await page.goto("/categories/science");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Begin Game" }).click();
-  await expect(page).toHaveURL(/\/play$/);
+  await startSelected(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -325,10 +342,11 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
 
   await begin(page, "Standard");
   await page.screenshot({ path: `${previewDir}/02-standard-question.png`, fullPage: true });
-  await answerCurrent(page, true);
+  const earlierIds = new Set<string>();
+  earlierIds.add((await answerCurrent(page, true)).id);
   await page.screenshot({ path: `${previewDir}/03-correct-feedback.png`, fullPage: true });
   await page.getByRole("button", { name: "Next Question" }).click();
-  await answerCurrent(page, false);
+  earlierIds.add((await answerCurrent(page, false)).id);
   await page.screenshot({ path: `${previewDir}/04-incorrect-feedback.png`, fullPage: true });
 
   await page.goto("/categories/science");
@@ -339,14 +357,18 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
   await page.goto("/categories/science");
   await begin(page, "No Choice");
   await page.screenshot({ path: `${previewDir}/06-no-choice.png`, fullPage: true });
-  await page.getByLabel("Your answer").fill((await currentRecord(page)).canonicalAnswer);
+  const typedRecord = await currentRecord(page);
+  await page.getByLabel("Your answer").fill(typedRecord.canonicalAnswer);
   await page.getByRole("button", { name: "Submit Answer" }).click();
+  await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
+  earlierIds.add(typedRecord.id);
   await page.getByRole("button", { name: "Quit Game" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Quit Game" }).click();
 
   await page.goto("/categories/science");
   await begin(page);
   const priorIds = await finishGame(page);
+  for (const id of earlierIds) priorIds.add(id);
   await page.screenshot({ path: `${previewDir}/07-results.png`, fullPage: true });
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
@@ -378,7 +400,10 @@ async function selectTournament(page: Page, route: string, selection: RegExp, mo
 async function startSelected(page: Page) {
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
   await page.getByRole("button", { name: "Begin Game" }).click();
-  await expect(page).toHaveURL(/\/play$/);
+  const replace = page.getByRole("dialog", { name: "An unfinished game is active" });
+  await expect(replace.or(page.locator("#question-prompt"))).toBeVisible();
+  if (await replace.isVisible()) await replace.getByRole("button", { name: "Abandon and Start New Game" }).click();
+  await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
 }
 
 test("Science Subject Tournament uses sibling questions and incomplete tournaments are blocked", async ({ page }) => {
@@ -499,6 +524,8 @@ test("Custom Mix enforces the picker limits, supports resume, and restores bank 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await preview(page, "08-mobile-dark");
   await finishGame(page);
+  await page.reload();
+  await expect(page.getByText("out of 600 points")).toBeVisible();
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Custom Mix/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("radio", { name: /One Piece/ })).toHaveAttribute("aria-checked", "true");

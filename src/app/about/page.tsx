@@ -5,7 +5,7 @@ const facts = [
   { icon: CircleHelp, title: "Educational, single-player trivia", text: "Mind Olympiad is being built as a focused place to explore questions across a wide range of subjects." },
   { icon: Compass, title: "Four ordinary game modes", text: "Play eligible ordinary banks and tournaments in Standard, Time Crunch, One Piece, or No Choice. Lightning Mix uses its own shorter Time Crunch deadlines." },
   { icon: BookOpenCheck, title: "Difficulty-weighted scoring", text: "Earn 10 points for an Easy, 20 for a Medium, or 30 for a Hard correct answer. Incorrect answers and timeouts award no points." },
-  { icon: Layers3, title: "Local-first by design", text: "Game progress and encounter history stay in memory. Refreshing or closing the app loses them; saved history and question-pack imports are future work." },
+  { icon: Layers3, title: "Local-first by design", text: "Your profile, games and encounters are saved locally in this browser. Storage deletion or eviction can remove them. Question-pack import is planned for a later milestone." },
 ];
 
 export default function AboutPage() {

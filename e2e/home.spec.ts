@@ -31,7 +31,7 @@ test("main menu branding and all four destinations are real", async ({ page }) =
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: /History/ }).click();
-  await expect(page.getByRole("heading", { name: "History is not available yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No saved games yet" })).toBeVisible();
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await page.getByRole("link", { name: /Settings/ }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();

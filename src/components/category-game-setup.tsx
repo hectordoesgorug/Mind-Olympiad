@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Crown, Landmark } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useGame } from "@/components/game-provider";
@@ -9,9 +9,11 @@ import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
 import { getCategoryById, getOrdinaryQuestionBanks, type CategoryRecord } from "@/lib/catalog";
 import { selectGameQuestions, type GameMode, type SelectionResult } from "@/lib/game";
 import { combineQuestionBanks } from "@/lib/questions/combine";
+import { calculateQuestionCoverage } from "@/lib/questions/coverage";
+import { savedSetup, sessionHref, validSessionId, type SavedSetup } from "@/lib/persistence/model";
+import { StorageNotice } from "@/components/storage-notice";
 
 const bank = loadNativeQuestionBank();
-const pool = combineQuestionBanks(bank.questions, []).questions;
 const formatDescriptions: Readonly<Record<string, string>> = {
   "grand-all": "All ordinary banks · 10 Easy, 10 Medium, 10 Hard · 600 points",
   "grand-svsh": "Science, Mathematics, Technology vs History, Philosophy & Society, Language & Literature, Arts & Culture · 5 per group per difficulty · 600 points",
@@ -32,9 +34,25 @@ const modes: readonly { id: GameMode; label: string; description: string; detail
 ];
 
 export function CategoryGameSetup({ category, items }: { readonly category: CategoryRecord; readonly items: readonly CategoryRecord[] }) {
+  return <Suspense fallback={<AppShell title={`${category.name} setup`} backHref="/categories" backLabel="All categories"><p role="status">Loading setup…</p></AppShell>}><SetupWithSavedSelection category={category} items={items} /></Suspense>;
+}
+
+function SetupWithSavedSelection({ category, items }: { readonly category: CategoryRecord; readonly items: readonly CategoryRecord[] }) {
+  const { snapshot, state } = useGame();
+  const params = useSearchParams();
+  const id = params.get("replay");
+  const replay = validSessionId(id) ? snapshot.sessions.find((record) => record.id === id && record.session.status === "completed" && record.session.phase === "results") : undefined;
+  const candidate = replay ? savedSetup(replay.session) : state.lastSetup;
+  const prior = candidate && items.some(({ id }) => id === candidate.categoryId) ? candidate : null;
+  return <SetupForm key={JSON.stringify(prior)} category={category} items={items} prior={prior} />;
+}
+
+function SetupForm({ category, items, prior }: { readonly category: CategoryRecord; readonly items: readonly CategoryRecord[]; readonly prior: SavedSetup | null }) {
   const router = useRouter();
-  const { state, startGame, abandon } = useGame();
-  const prior = state.lastSetup && items.some(({ id }) => id === state.lastSetup?.categoryId) ? state.lastSetup : null;
+  const { state, snapshot, status, ready, startGame, abandon } = useGame();
+  const combined = combineQuestionBanks(bank.questions, snapshot.personalQuestions);
+  const pool = combined.questions;
+  const countsByBank = calculateQuestionCoverage(bank.questions, snapshot.personalQuestions).combined.countsBySubcategory;
   const [selectedBank, setSelectedBank] = useState(prior?.categoryId ?? items[0]?.id ?? "");
   const [mode, setMode] = useState<GameMode>(prior?.requestedMode ?? "standard");
   const [customBankIds, setCustomBankIds] = useState<readonly string[]>(prior?.customBankIds ?? []);
@@ -53,30 +71,32 @@ export function CategoryGameSetup({ category, items }: { readonly category: Cate
     });
   }
 
-  function begin() {
-    const result = startGame(selectedBank, mode, chosenCustomIds);
-    if (result === "unfinished-session") {
+  async function begin() {
+    const result = await startGame(selectedBank, mode, chosenCustomIds);
+    if (!result.ok && result.error === "unfinished-session") {
       setConfirmReplace(true);
       return;
     }
-    if (result) {
-      setMessage("This selection does not have enough distinct validated questions or a valid setup.");
+    if (!result.ok) {
+      if (result.error !== "storage") setMessage("This selection does not have enough distinct validated questions or a valid setup.");
       return;
     }
     setConfirmReplace(false);
-    router.push("/play");
+    router.push(sessionHref("play", result.id));
   }
 
-  function abandonAndStart() {
-    if (!abandon()) {
+  async function abandonAndStart() {
+    if (!state.session || !await abandon(state.session.id)) {
+      setConfirmReplace(false);
       setMessage("The active game could not be abandoned. Please try again.");
       return;
     }
-    begin();
+    await begin();
   }
 
   return (
     <AppShell title={`${category.name} setup`} backHref="/categories" backLabel="All categories">
+      <StorageNotice />
       <section className="page-intro category-detail-intro" aria-labelledby="category-title">
         <p className="eyebrow">Choose your challenge</p>
         <h1 id="category-title">{category.name}</h1>
@@ -93,7 +113,7 @@ export function CategoryGameSetup({ category, items }: { readonly category: Cate
             const description = child.type === "subject-tournament" ? `${category.name} Tournament · pooled from the four sibling banks · 10 per difficulty · 600 points` : formatDescriptions[child.id];
             const Icon = child.type === "ordinary-bank" ? BookOpen : child.type === "subject-tournament" ? Landmark : Crown;
             return (
-              <button className={`subcategory-card setup-bank-card${selected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={selected} key={child.id} onClick={() => { setSelectedBank(child.id); setMessage(""); }}>
+              <button className={`subcategory-card setup-bank-card${selected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={selected} disabled={status === "loading"} key={child.id} onClick={() => { setSelectedBank(child.id); setMessage(""); }}>
                 <span className="subcategory-icon"><Icon aria-hidden="true" size={21} strokeWidth={1.7} /></span>
                 <span className="subcategory-copy"><span className="subcategory-type">{isOrdinary ? "Question bank" : child.type === "subject-tournament" ? "Subject tournament" : "Grand tournament format"}</span><strong>{child.name}</strong>{description && <span className="bank-status">{description}</span>}<span className={`bank-status${ready ? " is-ready" : ""}`}>{ready ? "Ready to play" : "Not ready"} · {coverageText(coverage)}</span></span>
                 <span className="subcategory-index">{String(index + 1).padStart(2, "0")}</span>
@@ -108,7 +128,7 @@ export function CategoryGameSetup({ category, items }: { readonly category: Cate
         <div className="custom-bank-picker" role="group" aria-label="Custom Mix banks">
           {getOrdinaryQuestionBanks().map((item) => {
             const checked = customBankIds.includes(item.id);
-            const counts = bank.coverage.native.countsBySubcategory[item.id] ?? { easy: 0, medium: 0, hard: 0 };
+            const counts = countsByBank[item.id] ?? { easy: 0, medium: 0, hard: 0 };
             return <label className="custom-bank-option" key={item.id}><input type="checkbox" checked={checked} disabled={!checked && customBankIds.length === 4} onChange={() => toggleCustomBank(item.id)} /><span>{item.name}<small>{getCategoryById(item.parentId ?? "")?.name}</small><small>Easy {counts.easy} · Medium {counts.medium} · Hard {counts.hard}</small></span></label>;
           })}
         </div>
@@ -117,7 +137,7 @@ export function CategoryGameSetup({ category, items }: { readonly category: Cate
         <div className="setup-heading"><h2 id="mode-heading">Game mode</h2><span>{forced ? "Lightning Mix requires Time Crunch" : "Choose your mode"}</span></div>
         <div className="mode-grid" role="radiogroup" aria-label="Game mode">
           {modes.map((item) => (
-            <button className={`mode-card${effectiveMode === item.id ? " is-selected" : ""}`} type="button" role="radio" aria-checked={effectiveMode === item.id} disabled={forced && item.id !== "time-crunch"} key={item.id} onClick={() => setMode(item.id)}>
+            <button className={`mode-card${effectiveMode === item.id ? " is-selected" : ""}`} type="button" role="radio" aria-checked={effectiveMode === item.id} disabled={status === "loading" || (forced && item.id !== "time-crunch")} key={item.id} onClick={() => setMode(item.id)}>
               <span className="mode-radio" aria-hidden="true" />
               <span className="mode-copy"><strong>{item.label}</strong><span>{item.id === "one-piece" ? "Randomized order · untimed multiple choice" : item.description}</span><small>{forced && item.id === "time-crunch" ? "7 seconds Easy, 10 Medium, 13 Hard." : selectedBank === "grand-expert" ? item.id === "time-crunch" ? "20 seconds per Hard question." : "30 Hard questions." : item.detail}</small></span>
             </button>
@@ -125,9 +145,9 @@ export function CategoryGameSetup({ category, items }: { readonly category: Cate
         </div>
       </section>
       {message && <p className="form-error" role="alert">{message}</p>}
-      <div className="setup-actions"><button className="primary-button" type="button" disabled={!playable} onClick={begin}>Begin Game <ArrowRight aria-hidden="true" size={18} /></button><span className="disabled-reason">{playable ? `Maximum ${selectedBank === "grand-expert" ? 900 : 600} points` : `Not ready: ${coverageText(selectedCoverage)}. Required distinct question quotas must be met.`}</span></div>
-      <p className="informational-note">Game progress and encounter history are held in memory only. Refreshing or closing this app clears them.</p>
-      {confirmReplace && <div className="dialog-backdrop"><section className="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="replace-title"><h2 id="replace-title">An unfinished game is active</h2><p>Resume that game, or abandon it before starting a new one? Its recorded encounters will be kept for this app session.</p><div className="dialog-actions"><button className="secondary-button" type="button" onClick={() => router.push("/play")}>Resume Game</button><button className="danger-button" type="button" onClick={abandonAndStart}>Abandon and Start New Game</button><button className="text-button" type="button" onClick={() => setConfirmReplace(false)}>Cancel</button></div></section></div>}
+      <div className="setup-actions"><button className="primary-button" type="button" disabled={!playable || !ready} onClick={() => void begin()}>Begin Game <ArrowRight aria-hidden="true" size={18} /></button><span className="disabled-reason">{playable ? `Maximum ${selectedBank === "grand-expert" ? 900 : 600} points` : `Not ready: ${coverageText(selectedCoverage)}. Required distinct question quotas must be met.`}</span></div>
+      <p className="informational-note">Game progress and encounter history are saved in this browser. Deleting browser data can remove saved games.</p>
+      {confirmReplace && <div className="dialog-backdrop"><section className="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="replace-title"><h2 id="replace-title">An unfinished game is active</h2><p>Resume the unfinished game before starting another, or abandon an in-progress game. Recorded encounters remain saved.</p><div className="dialog-actions"><button className="secondary-button" type="button" disabled={!ready} onClick={() => { if (state.session) router.push(sessionHref("play", state.session.id)); }}>Resume Game</button>{state.session?.status === "in-progress" && <button className="danger-button" type="button" disabled={!ready} onClick={() => void abandonAndStart()}>Abandon and Start New Game</button>}<button className="text-button" type="button" onClick={() => setConfirmReplace(false)}>Cancel</button></div></section></div>}
     </AppShell>
   );
 }

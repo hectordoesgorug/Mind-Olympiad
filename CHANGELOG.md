@@ -21,3 +21,5 @@ Notable changes to Mind Olympiad are recorded here.
 - Added M5 browser coverage for setup, mode interactions, answer feedback, typed answers, timer expiry after client-side navigation, duplicate submissions, results, resume/abandon, repeat suggestions, accessibility, themes, and responsive gameplay.
 - Expanded the pilot to 108 native records across General Science, Biology, and Ancient & Prehistory, with cross-pack validation and source-review provenance.
 - Added coverage-driven Subject and Grand Tournament setup and allocation, including split group quotas, Lightning Mix timers, 900-point Expert Mix, and replayable Custom Mix selections using the shared engine and routes.
+- Added native IndexedDB v1 storage for local profiles, sessions, encounters, personal questions and metadata, with atomic outcome writes, stale revision protection and recoverable storage errors.
+- Added persisted profile greetings, latest-50 game history, saved result links, exact resume and timed reload recovery.

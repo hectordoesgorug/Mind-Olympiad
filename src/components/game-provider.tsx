@@ -1,123 +1,186 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
-import { combineQuestionBanks } from "@/lib/questions/combine";
-import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
-import { abandonSession, advanceSession, processTimeout, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
-import type { AnswerFeedback, GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { combineQuestionBanks, loadNativeQuestionBank } from "@/lib/questions";
+import { abandonSession, advanceSession, processTimeout, restoreFeedback, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
+import type { GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
+import { readStorage, saveGame, saveProfile, StorageError } from "@/lib/persistence/database";
+import { emptyMetadata, normalizeDisplayName, resumable, type StorageSnapshot, type StoredSession } from "@/lib/persistence/model";
 
-export interface GameState {
-  readonly session: GameSession | null;
-  readonly feedback: AnswerFeedback | null;
-  readonly encounterHistory: readonly QuestionEncounter[];
-  readonly lastSetup: { readonly categoryId: string; readonly requestedMode: GameMode; readonly customBankIds: readonly string[] } | null;
-  readonly suggestionVisible: boolean;
-}
-
+type StartResult = { ok: true; id: string } | { ok: false; error: string };
 interface GameContextValue {
-  readonly state: GameState;
-  startGame(categoryId: string, mode: GameMode, customBankIds: readonly string[]): string | null;
-  submit(questionId: string, questionIndex: number, answer: SubmittedAnswer): boolean;
-  timeout(sessionId: string, questionId: string): void;
-  advance(): boolean;
-  abandon(): boolean;
-  dismissSuggestion(): void;
-  enterResults(): boolean;
+  readonly state: { readonly session: GameSession | null; readonly feedback: ReturnType<typeof restoreFeedback>; readonly suggestionVisible: boolean; readonly lastSetup: StorageSnapshot["metadata"]["lastSetup"] };
+  readonly snapshot: StorageSnapshot;
+  readonly status: "loading" | "ready" | "error";
+  readonly pending: boolean;
+  readonly error: string | null;
+  readonly ready: boolean;
+  refresh(): Promise<void>;
+  startGame(categoryId: string, mode: GameMode, customBankIds: readonly string[]): Promise<StartResult>;
+  submit(sessionId: string, questionId: string, questionIndex: number, answer: SubmittedAnswer): Promise<boolean>;
+  timeout(sessionId: string, questionId: string): Promise<boolean>;
+  advance(sessionId: string, questionIndex: number): Promise<boolean>;
+  abandon(sessionId: string): Promise<boolean>;
+  dismissSuggestion(sessionId: string): Promise<boolean>;
+  enterResults(sessionId: string): Promise<boolean>;
+  updateProfile(name: string): Promise<boolean>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
 const nativeBank = loadNativeQuestionBank();
-const pool = combineQuestionBanks(nativeBank.questions, []);
+const emptySnapshot: StorageSnapshot = { metadata: emptyMetadata, profile: null, sessions: [], encounters: [], personalQuestions: [] };
 
-function now(): string {
-  return new Date().toISOString();
+function now(): string { return new Date().toISOString(); }
+function sessionId(): string { return `game-${Date.now().toString(36)}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`; }
+function currentRecord(snapshot: StorageSnapshot): StoredSession | undefined { return snapshot.sessions.find((record) => record.id === snapshot.metadata.currentSessionId); }
+
+function feedbackRecord(session: GameSession): StoredSession {
+  const presented = session.repeatTracking.suggestionStatus === "available" ? setExpansionSuggestion(session, "presented", session.updatedAt) : null;
+  return { id: session.id, session: presented?.ok ? presented.value : session, suggestionVisible: !!presented?.ok };
 }
 
-function sessionId(): string {
-  return `game-${Date.now().toString(36)}-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+function updatedSnapshot(snapshot: StorageSnapshot, metadata: StorageSnapshot["metadata"], record: StoredSession, encounter?: QuestionEncounter): StorageSnapshot {
+  return { ...snapshot, metadata, sessions: [...snapshot.sessions.filter((item) => item.id !== record.id), record], encounters: encounter ? [...snapshot.encounters.filter((item) => item.questionId !== encounter.questionId), encounter] : snapshot.encounters };
 }
 
-function presentAvailableSuggestion(session: GameSession): Pick<GameState, "session" | "suggestionVisible"> {
-  if (session.repeatTracking.suggestionStatus !== "available") {
-    return { session, suggestionVisible: false };
-  }
-  const presented = setExpansionSuggestion(session, "presented", session.updatedAt);
-  return { session: presented.ok ? presented.value : session, suggestionVisible: presented.ok };
-}
+function messageFor(error: unknown): string { return error instanceof StorageError ? error.message : "Saved storage could not be accessed. Refresh saved state and try again."; }
 
 export function GameProvider({ children }: { readonly children: ReactNode }) {
-  const [state, setState] = useState<GameState>({ session: null, feedback: null, encounterHistory: [], lastSetup: null, suggestionVisible: false });
-  const stateRef = useRef(state);
-  const update = (next: GameState) => { stateRef.current = next; setState(next); };
+  const [snapshot, setSnapshot] = useState<StorageSnapshot>(emptySnapshot);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const snapshotRef = useRef(snapshot);
+  const readyRef = useRef(false);
+  const busyRef = useRef(false);
 
-  function commitOutcome(current: GameState, outcome: { session: GameSession; feedback: AnswerFeedback; history: readonly QuestionEncounter[] }) {
-    update({
-      ...current,
-      ...presentAvailableSuggestion(outcome.session),
-      feedback: outcome.feedback,
-      encounterHistory: outcome.history,
-    });
+  const publish = useCallback((next: StorageSnapshot) => { snapshotRef.current = next; setSnapshot(next); }, []);
+  const fail = useCallback((cause: unknown) => { readyRef.current = false; setStatus("error"); setError(messageFor(cause)); }, []);
+
+  const refresh = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setPending(true);
+    try {
+      let loaded = await readStorage();
+      const session = currentRecord(loaded)?.session;
+      const at = now();
+      if (session?.phase === "question" && session.currentDeadlineAt && Date.parse(at) >= Date.parse(session.currentDeadlineAt)) {
+        const outcome = processTimeout(session, loaded.encounters, at);
+        if (outcome.ok) {
+          const record = feedbackRecord(outcome.value.session);
+          const encounter = outcome.value.history.find((item) => item.questionId === outcome.value.feedback.questionId)!;
+          const metadata = await saveGame(loaded.metadata.revision, record, encounter);
+          loaded = updatedSnapshot(loaded, metadata, record, encounter);
+        }
+      }
+      publish(loaded);
+      readyRef.current = true;
+      setStatus("ready");
+      setError(null);
+    } catch (cause) { fail(cause); }
+    finally { busyRef.current = false; setPending(false); }
+  }, [fail, publish]);
+
+  useEffect(() => {
+    // Deferring the initial read also keeps the static shell available during hydration.
+    void Promise.resolve().then(refresh);
+    const reconcile = () => { if (document.visibilityState === "visible" && readyRef.current && !busyRef.current) void refresh(); };
+    window.addEventListener("focus", reconcile);
+    document.addEventListener("visibilitychange", reconcile);
+    return () => { window.removeEventListener("focus", reconcile); document.removeEventListener("visibilitychange", reconcile); };
+  }, [refresh]);
+
+  function canWrite() { return readyRef.current && !busyRef.current; }
+
+  async function commit(record: StoredSession, encounter?: QuestionEncounter): Promise<boolean> {
+    if (!canWrite()) return false;
+    const previous = snapshotRef.current;
+    busyRef.current = true;
+    setPending(true);
+    try {
+      const metadata = await saveGame(previous.metadata.revision, record, encounter);
+      publish(updatedSnapshot(previous, metadata, record, encounter));
+      return true;
+    } catch (cause) { fail(cause); return false; }
+    finally { busyRef.current = false; setPending(false); }
   }
 
-  const value: GameContextValue = {
-    state,
-    startGame(categoryId, mode, customBankIds) {
-      const current = stateRef.current;
-      if (current.session?.status === "in-progress") return "unfinished-session";
-      const selected = selectGameQuestions(pool.questions, categoryId, mode, customBankIds, current.encounterHistory);
-      if (!selected.ok) return selected.error;
-      const started = startSession(sessionId(), categoryId, mode, selected.questions, current.encounterHistory, now(), customBankIds);
-      if (!started.ok) return started.error;
-      update({ ...current, session: started.value, feedback: null, lastSetup: { categoryId, requestedMode: mode, customBankIds: [...customBankIds] }, suggestionVisible: false });
-      return null;
+  function commitOutcome(outcome: { session: GameSession; feedback: NonNullable<ReturnType<typeof restoreFeedback>>; history: readonly QuestionEncounter[] }) {
+    const encounter = outcome.history.find((item) => item.questionId === outcome.feedback.questionId)!;
+    return commit(feedbackRecord(outcome.session), encounter);
+  }
+
+  const record = currentRecord(snapshot);
+  const state = { session: record?.session ?? null, feedback: record ? restoreFeedback(record.session) : null, suggestionVisible: record?.suggestionVisible ?? false, lastSetup: snapshot.metadata.lastSetup };
+  const active = (id: string) => { const current = currentRecord(snapshotRef.current); return current?.id === id ? current : undefined; };
+
+  const context: GameContextValue = {
+    state, snapshot, status, pending, error, ready: status === "ready" && !pending, refresh,
+    async startGame(categoryId, mode, customBankIds) {
+      if (!canWrite()) return { ok: false, error: "storage" };
+      const current = snapshotRef.current;
+      const old = currentRecord(current);
+      if (old && resumable(old.session)) return { ok: false, error: "unfinished-session" };
+      const pool = combineQuestionBanks(nativeBank.questions, current.personalQuestions);
+      const selected = selectGameQuestions(pool.questions, categoryId, mode, customBankIds, current.encounters);
+      if (!selected.ok) return { ok: false, error: selected.error };
+      const started = startSession(sessionId(), categoryId, mode, selected.questions, current.encounters, now(), customBankIds);
+      if (!started.ok) return { ok: false, error: started.error };
+      const saved = await commit({ id: started.value.id, session: started.value, suggestionVisible: false });
+      return saved ? { ok: true, id: started.value.id } : { ok: false, error: "storage" };
     },
-    submit(questionId, questionIndex, answer) {
-      const current = stateRef.current;
-      if (!current.session) return false;
-      const result = submitAnswer(current.session, current.encounterHistory, questionId, questionIndex, answer, now());
-      if (!result.ok) return false;
-      commitOutcome(current, result.value);
-      return true;
+    async submit(id, questionId, questionIndex, answer) {
+      const current = active(id);
+      if (!current || !canWrite()) return false;
+      const result = submitAnswer(current.session, snapshotRef.current.encounters, questionId, questionIndex, answer, now());
+      return result.ok && await commitOutcome(result.value);
     },
-    timeout(sessionIdValue, questionId) {
-      const current = stateRef.current;
-      if (!current.session || current.session.id !== sessionIdValue || current.session.questions[current.session.currentQuestionIndex]?.question.id !== questionId || current.session.phase !== "question") return;
-      const result = processTimeout(current.session, current.encounterHistory, now());
-      if (result.ok) commitOutcome(current, result.value);
+    async timeout(id, questionId) {
+      const current = active(id)?.session;
+      if (!current || !canWrite() || current.phase !== "question" || current.questions[current.currentQuestionIndex]?.question.id !== questionId) return false;
+      const result = processTimeout(current, snapshotRef.current.encounters, now());
+      return result.ok && await commitOutcome(result.value);
     },
-    advance() {
-      const current = stateRef.current;
-      if (!current.session) return false;
-      const result = advanceSession(current.session, now());
-      if (!result.ok) return false;
-      update({ ...current, session: result.value, feedback: null, suggestionVisible: false });
-      return true;
+    async advance(id, questionIndex) {
+      const current = active(id)?.session;
+      if (!current || !canWrite() || current.currentQuestionIndex !== questionIndex || current.status !== "in-progress") return false;
+      const result = advanceSession(current, now());
+      return result.ok && await commit({ id, session: result.value, suggestionVisible: false });
     },
-    abandon() {
-      const current = stateRef.current;
-      if (!current.session || current.session.status !== "in-progress") return false;
-      const result = abandonSession(current.session, now());
-      if (!result.ok) return false;
-      update({ ...current, session: null, feedback: null, lastSetup: { categoryId: result.value.categoryId, requestedMode: result.value.requestedMode, customBankIds: result.value.customBankIds }, suggestionVisible: false });
-      return true;
+    async abandon(id) {
+      const current = active(id)?.session;
+      if (!current || !canWrite()) return false;
+      const result = abandonSession(current, now());
+      return result.ok && await commit({ id, session: result.value, suggestionVisible: false });
     },
-    dismissSuggestion() {
-      const current = stateRef.current;
-      if (!current.session) return;
+    async dismissSuggestion(id) {
+      const current = snapshotRef.current.sessions.find((item) => item.id === id);
+      if (!current?.suggestionVisible || !canWrite()) return false;
       const result = setExpansionSuggestion(current.session, "dismissed", now());
-      if (result.ok) update({ ...current, session: result.value, suggestionVisible: false });
+      return result.ok && await commit({ id, session: result.value, suggestionVisible: false });
     },
-    enterResults() {
-      const current = stateRef.current;
-      if (!current.session || current.session.status !== "completed" || current.session.phase !== "feedback") return false;
-      const result = advanceSession(current.session, now());
-      if (!result.ok) return false;
-      update({ ...current, ...presentAvailableSuggestion(result.value), feedback: null });
-      return true;
+    async enterResults(id) {
+      const current = active(id)?.session;
+      if (!current || !canWrite() || current.status !== "completed" || current.phase !== "feedback") return false;
+      const result = advanceSession(current, now());
+      return result.ok && await commit(feedbackRecord(result.value));
+    },
+    async updateProfile(name) {
+      if (!canWrite() || normalizeDisplayName(name) === null) return false;
+      const previous = snapshotRef.current;
+      busyRef.current = true;
+      setPending(true);
+      try {
+        const result = await saveProfile(previous.metadata.revision, name, now());
+        publish({ ...previous, ...result });
+        return true;
+      } catch (cause) { fail(cause); return false; }
+      finally { busyRef.current = false; setPending(false); }
     },
   };
 
-  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+  return <GameContext.Provider value={context}>{children}</GameContext.Provider>;
 }
 
 export function useGame(): GameContextValue {

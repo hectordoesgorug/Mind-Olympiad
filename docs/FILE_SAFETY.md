@@ -2,13 +2,15 @@
 
 ## Current behavior
 
-The current foundation does not persist player data or write application files in the browser. Its generated build output is `out/`; local dependencies and generated build/test outputs are ignored by Git.
+The browser stores player profiles, sessions, question encounters, personal questions and app metadata in `mind-olympiad` IndexedDB schema version 1. The appearance preference uses `mind-olympiad-appearance` in localStorage. Build output is `out/`; local dependencies and generated build/test outputs are ignored by Git.
 
-## Future local data
+## Local data recovery
 
-When IndexedDB is introduced, preserve existing records during schema upgrades and handle interrupted or failed writes visibly. Do not silently clear, overwrite, or partially restore user data. Validate imports before applying them and make reset scope explicit. A confirmed full-data reset must state exactly what will be removed.
+Initialization creates the schema for a new database without overwriting records. Unrecognized records, blocked opening, unavailable storage and transaction failures are surfaced in the interface. The app preserves the last committed state and offers refresh without silently clearing the database or using a volatile gameplay fallback. Answer/timeout changes to sessions and encounters are atomic, and the metadata revision prevents stale tabs from overwriting newer data.
 
-Manual JSON backup and restore are approved future requirements. Define a versioned format, validate the complete payload before import, and leave current data intact if validation or restoration fails. No cloud synchronization is planned.
+Sessions retain snapshots independently of question-bank changes. Browser-local timestamps govern timed recovery: one expired active question receives a timeout, and gameplay waits for manual advancement. History remains stored even when only the most recent 50 entries are displayed. Browser storage is tied to the origin and can be removed by browser-data deletion, eviction, or the end of private browsing. There are no backend calls carrying player data.
+
+Manual JSON backup and restore and scoped reset are approved future requirements. A versioned format must validate the complete payload before import and leave current data intact if validation or restoration fails. Confirmed reset must state exactly what will be removed. No cloud synchronization is planned.
 
 ## Question-bank boundaries
 

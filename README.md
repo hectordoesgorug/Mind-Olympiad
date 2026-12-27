@@ -1,6 +1,6 @@
 # Mind Olympiad
 
-Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 108-question pilot supports ordinary games and eligible Subject and Grand Tournaments. Sessions and encounter history live in memory until the app is refreshed or closed.
+Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 108-question pilot supports ordinary games and eligible Subject and Grand Tournaments. Profiles, sessions, question encounters, and personal questions are stored locally in IndexedDB, including saved results and resumable games.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ The approved product requirements and exact category taxonomy are recorded in [D
 
 ## Privacy and security
 
-The current app has no account system, backend, analytics, ads, or persistent gameplay records. The appearance preference is stored locally. See [Security](SECURITY.md) and [File Safety](docs/FILE_SAFETY.md) for the project’s reporting and future data-protection rules.
+The app has no account system, backend, analytics, or ads. Player data stays in the browser's `mind-olympiad` IndexedDB database (schema version 1); appearance uses the separate `mind-olympiad-appearance` localStorage key. Data can be lost through browser-data deletion, eviction, private-session termination, or changing origin. Backup and restore controls are planned for M8. See [Security](SECURITY.md) and [File Safety](docs/FILE_SAFETY.md).
 
 ## License
 

@@ -113,7 +113,14 @@ function feedbackFor(session: GameSession, index: number): AnswerFeedback {
   const record = session.answers.find((item) => item.questionIndex === index)!;
   const selected = session.questions[index];
   return { questionId: record.questionId, questionNumber: index + 1, correct: record.correct, timedOut: record.timedOut, pointsAwarded: record.pointsAwarded, canonicalAnswer: selected.question.canonicalAnswer,
-    ...(selected.choiceOrder ? { correctDisplayedChoiceIndex: selected.choiceOrder.indexOf(selected.question.correctChoiceIndex) as 0 | 1 | 2 | 3 } : {}) };
+    ...(selected.choiceOrder ? { correctDisplayedChoiceIndex: selected.choiceOrder.indexOf(selected.question.correctChoiceIndex) as 0 | 1 | 2 | 3 } : {}),
+    ...(record.displayedChoiceIndex !== undefined ? { submittedDisplayedChoiceIndex: record.displayedChoiceIndex } : {}),
+    ...(record.typedAnswer !== undefined ? { typedAnswer: record.typedAnswer } : {}) };
+}
+
+export function restoreFeedback(session: GameSession): AnswerFeedback | null {
+  return session.phase === "feedback" && session.answers.some((answer) => answer.questionIndex === session.currentQuestionIndex)
+    ? feedbackFor(session, session.currentQuestionIndex) : null;
 }
 
 export function advanceSession(session: GameSession, at: string): SessionResult<GameSession> {

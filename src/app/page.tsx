@@ -2,11 +2,12 @@ import Link from "next/link";
 import { ArrowRight, History, Info, Settings, Sparkles, Trophy } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ResumeCard } from "@/components/resume-card";
+import { PlayerGreeting } from "@/components/player-greeting";
 
 const menuItems = [
   { href: "/categories", label: "New Game", description: "Choose a category and explore the challenge ahead.", icon: Trophy, tone: "gold" },
-  { href: "/history", label: "History", description: "Saved game history is planned for a later milestone.", icon: History, tone: "blue" },
-  { href: "/settings", label: "Settings", description: "Choose the appearance that feels right for you.", icon: Settings, tone: "green" },
+  { href: "/history", label: "History", description: "Revisit your saved games and results.", icon: History, tone: "blue" },
+  { href: "/settings", label: "Settings", description: "Personalize your profile and appearance.", icon: Settings, tone: "green" },
   { href: "/about", label: "About", description: "Learn about Mind Olympiad and its planned gameplay.", icon: Info, tone: "plum" },
 ] as const;
 
@@ -16,7 +17,7 @@ export default function HomePage() {
       <section className="welcome-section" aria-labelledby="welcome-title">
         <span className="welcome-mark" aria-hidden="true"><Sparkles size={19} /></span>
         <p className="eyebrow">A meeting of knowledge and curiosity</p>
-        <h1 id="welcome-title">Welcome, Champion!</h1>
+        <PlayerGreeting />
         <p className="welcome-copy">Explore a world of questions, sharpen your thinking, and find your next favorite subject.</p>
       </section>
       <nav className="menu-grid" aria-label="Main menu">
@@ -32,4 +33,3 @@ export default function HomePage() {
     </AppShell>
   );
 }
-

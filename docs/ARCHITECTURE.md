@@ -4,23 +4,23 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-M6 extends the in-memory gameplay coordinator, static-compatible setup/play/result routes and native pilot to three ordinary banks and all fourteen tournament formats. Availability depends on actual distinct-question coverage.
+M7 adds browser-local IndexedDB persistence to the existing static-compatible setup, play, results, profile and history routes. The native pilot contains three ordinary banks and supports all fourteen tournament formats according to actual distinct-question coverage.
 
 ## Approved boundaries
 
 - Processing is browser-local; no runtime backend, remote database, authentication, external AI service, analytics, advertisements, or Lovable dependency.
 - Static export is a compatibility requirement.
 - Game logic, question data, presentation, and local persistence stay separated at a proportionate scale.
-- IndexedDB and backup/restore are future requirements, not current behavior.
+- IndexedDB stores profile and gameplay records locally. Backup, restore and reset controls are future requirements.
 
-## Application shell and routes (M4–M6)
+## Application shell and routes (M4–M7)
 
 - `src/app/layout.tsx` supplies metadata, a pre-hydration appearance bootstrap, and the client `ThemeProvider`.
 - `src/components/app-shell.tsx` owns the responsive header, original laurel wordmark treatment, skip link, centered content widths, back link, and footer. `src/components/theme-provider.tsx` and `theme-selector.tsx` provide Light, Dark, and System appearance choices.
-- Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of future IndexedDB game/profile data.
+- Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of IndexedDB game/profile data.
 - Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/play`, `/result`, `/history`, `/settings`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page.
 - `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
-- Category detail pages show ordered banks, tournament variants, coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` connects the pure engine to the routes and retains session, requested/effective mode, selected Custom Mix banks, feedback, and encounter history in React memory across client-side navigation. A full reload or closing the app clears this state; there is no gameplay localStorage/sessionStorage or IndexedDB persistence.
+- Category detail pages show ordered banks, tournament variants, combined-bank coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` loads persisted sessions, profile, and encounter records before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the category setup route to restore saved selections. Static routes are retained.
 - `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and advances only on player action. `/result` uses engine result classification and score. On the fifth repeated outcome, the coordinator records suggestion presentation and publishes the suggestion together with answer or timeout feedback in one state update. Advance or dismissal hides it for the rest of the session.
 - Native JSON is loaded statically through `src/lib/questions/native-bank.ts`, which validates each envelope and the combined collection, including cross-pack ID collisions. Malformed native data fails safely to an empty playable pool. The three pilot packs contain 108 records, 12 per difficulty in General Science, Biology, and Ancient & Prehistory.
 
@@ -36,7 +36,7 @@ M6 extends the in-memory gameplay coordinator, static-compatible setup/play/resu
 - `src/lib/questions/coverage.ts` reports native, personal, and combined counts and 10/12-per-bucket readiness.
 - Synthetic fixtures are isolated under `src/lib/questions/fixtures/`. Bundled production question packs live under `src/data/question-packs/native/`.
 
-Native questions are bundled, read-only data. Personal questions are a separate logical collection intended for future IndexedDB persistence; no storage schema or repository API exists. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.
+Native questions are bundled, read-only data. Validated personal questions are stored separately in IndexedDB; the underlying append-only storage API supports future validated import. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.
 
 The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates in one ordinary bank are rejected. Cross-category matches are reported separately for review. Structural validation does not independently establish factual accuracy; the pilot's provenance reports editorial/source review rather than independent subject-matter verification.
 
@@ -47,6 +47,26 @@ The exact prompt duplicate key applies NFC Unicode normalization, case folding, 
 - `src/lib/game/selection.ts` fills the quotas from the combined pool, prioritizing unseen questions, then lower encounter counts, then older encounter timestamps; ties use injected randomness. It allocates globally unique normalized prompts and IDs and can reassign a competing prompt when another quota would otherwise be unfillable. Standard, Time Crunch, and No Choice are progressive (Science vs Humanities mixes each block). One Piece shuffles the complete set. Multiple-choice order is snapshotted per question, including random-source validation.
 - `src/lib/game/answers.ts` evaluates display-choice mappings and conservative typed matches. `src/lib/game/scoring.ts` owns the 10/20/30 weights and result classifications.
 - `src/lib/game/session.ts` returns immutable transitions for start, presentation, answer/timeout, manual advance, abandonment, and repeat-suggestion state. It accepts explicit ISO timestamps and returns updated encounter records; it does not write storage or run browser timers.
-- Session snapshots contain answer keys to support future resume. Presentation omits those keys until feedback, but data held in browser memory is inspectable and is not an anti-cheat boundary.
+- Session snapshots contain answer keys used to restore feedback and choice permutations without reselecting records. Presentation omits those keys until feedback; saved data remains inspectable in the browser.
 
-The engine accepts the validated combined question pool produced by M2. It validates tournament membership, quotas, mode and answer permutations before starting a session. Encounter and repeat tracking uses original ordinary-question IDs and bank IDs across every format. Future persistence must keep native data immutable and retain stable question references for session history.
+The engine accepts the validated combined question pool produced by M2. It validates tournament membership, quotas, mode and answer permutations before starting a session. Encounter and repeat tracking uses original ordinary-question IDs and bank IDs across every format. Native data remains immutable and session snapshots retain stable question references.
+
+## IndexedDB (M7)
+
+`src/lib/persistence/database.ts` uses browser-native IndexedDB with database name `mind-olympiad`, version `1`. `model.ts` validates saved data independently from React and reconstructs a display-limited history. Object stores:
+
+| Store | Key | Records |
+|---|---|---|
+| `profile` | `id` (`player`) | Display name, creation/update timestamps |
+| `sessions` | `id` | Serializable session snapshot and suggestion visibility; `updatedAt` index |
+| `question-encounters` | `questionId` | Count and last encounter time |
+| `personal-questions` | `id` | Validated personal-origin records |
+| `app-metadata` | `id` (`app`) | Revision, current session ID, and last setup |
+
+An answer or timeout writes its session, single encounter record, and metadata revision in one read/write transaction. Other game transitions save the session and metadata; profile and personal updates transact with metadata separately. The coordinator captures interaction time before the write and only publishes feedback or navigates after completion. Opening an existing database does not overwrite or seed records.
+
+The metadata revision is compared inside each transaction. A stale revision aborts the write, which prevents conflicting updates across tabs. The app reloads saved state on focus when no write is pending. Failed and unrecognized data states block gameplay mutations and provide a refresh action; browsing and appearance remain available. No volatile gameplay fallback or destructive recovery is used.
+
+Unfinished games and completed final-question feedback remain resumable. Reload restores the exact snapshots, answer permutations, repeat state, suggestion visibility and feedback reconstructed from recorded answers. If the current question deadline has expired, initialization records one timeout and waits for manual advancement. Browser-local clocks govern deadlines, including 7/10/13 seconds for Lightning Mix.
+
+History displays the latest 50 saved sessions ordered by update time. Older sessions are retained; abandoned sessions cannot resume. Current records are loaded and validated on refresh, so very large local histories may increase load time. Storage availability, private browsing, eviction and origin changes affect persistence; backup and restoration are planned for M8.

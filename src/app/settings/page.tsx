@@ -1,6 +1,7 @@
 import { MonitorCog } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ThemeSelector } from "@/components/theme-selector";
+import { ProfileSettings } from "@/components/profile-settings";
 
 export default function SettingsPage() {
   return (
@@ -8,8 +9,9 @@ export default function SettingsPage() {
       <section className="page-intro" aria-labelledby="settings-title">
         <p className="eyebrow">Make the space your own</p>
         <h1 id="settings-title">Settings</h1>
-        <p>Choose how Mind Olympiad appears on this device.</p>
+        <p>Personalize your profile and appearance on this device.</p>
       </section>
+      <ProfileSettings />
       <section className="settings-panel" aria-labelledby="appearance-title">
         <div className="settings-panel-heading">
           <span className="settings-icon"><MonitorCog aria-hidden="true" size={22} /></span>

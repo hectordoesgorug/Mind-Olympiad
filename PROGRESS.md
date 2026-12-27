@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M6 — Subject and Grand Tournaments, implemented locally for tournament gameplay and visual review.
+M7 — Persistence, Profiles and History, implemented locally for persistent-gameplay review.
 
 ## Implemented
 
@@ -68,12 +68,24 @@ M6 — Subject and Grand Tournaments, implemented locally for tournament gamepla
 - The current pilot enables three ordinary banks, Science and History Subject Tournaments, and every Grand variant with sufficient coverage and valid Custom Mix choices. The seven other subjects remain blocked. All formats share memory-only sessions, question snapshots, mode-specific ordering, manual feedback, results, resume, replay, and atomic repeat-suggestion presentation. Sessions retain requested and effective modes and Custom Mix IDs for future persistence.
 - Domain tests use isolated full-catalog synthetic fixtures, including four-bank selections, group shortfalls, cross-bucket prompt conflicts, deadlines, scoring, random-source failures, and shared encounter history. Browser tests exercise the pilot and preserve earlier gameplay coverage.
 - Initial unit validation caught case-folded duplicate genotype choices in a new Biology record; the question was revised. Final lint, typecheck, and Vitest passed (8 files, 62 tests). The first expanded Chromium run passed 21/22, with a Lightning mode locator ambiguity. After scoping the locator, the isolated test passed and three full two-worker, zero-retry runs passed 22/22 each, including the final Custom Mix and mode metadata corrections. All repeat-suggestion tests passed in all four full-suite runs.
-- Production build passed (19 static pages, including all ten category routes, `/play` and `/result`). Documentation validation passed (11 required paths/links in 11 Markdown files). The generated `next-env.d.ts` remains excluded from tracking. Eight local tournament screenshots are available under ignored `test-results/m6-previews/`, including a Dark mobile gameplay view. Hosted CI and owner acceptance for M6 remain pending.
+- Production build passed (19 static pages, including all ten category routes, `/play` and `/result`). Documentation validation passed (11 required paths/links in 11 Markdown files). The generated `next-env.d.ts` remains excluded from tracking. Eight local tournament screenshots are available under ignored `test-results/m6-previews/`, including a Dark mobile gameplay view. Hosted [run #12](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52034719120) passed every check on `8143b1c9c6ac74da62adc81eb58594a9147247ae`; tournament gameplay and visuals received owner acceptance.
+
+## M7 persistence
+
+- The `mind-olympiad` IndexedDB version 1 database stores `profile`, `sessions`, `question-encounters`, `personal-questions`, and `app-metadata`. Initialization is idempotent. The appearance setting remains in its existing localStorage key. Profile display names are trimmed with a 40-character limit and Champion default.
+- Game outcomes commit the session and its changed encounter together with an expected metadata revision. Other transitions persist session and metadata. Duplicate or stale writes cannot increment an encounter again. React publishes committed data, blocks controls during writes, and offers refresh after storage or revision errors without deleting data.
+- Static-compatible session ID links restore exact question snapshots, permutations, scores, feedback, repeat state and tournament metadata. The most recent unfinished game or final feedback is resumable. When a saved active deadline has expired, one timeout is committed and gameplay awaits manual advancement. Timers use the browser-local clock.
+- History displays up to 50 latest entries while retaining all sessions; abandoned games are read-only and saved results can reopen or replay their previous setup. Local personal storage accepts validated additions without replacing native or existing personal records. Native corpus and game rules are preserved.
+- Browser-local storage is tied to the origin and can be lost through deletion, eviction or private-session termination. Backup, restore, reset and personal import interfaces are not yet implemented.
+- The first typecheck identified an implicit TypeScript index type in the saved-session validator; it was corrected. Early focused Chromium smoke checks passed (2/2 gameplay/menu and 6/6 home tests). The initial persistence-specific run passed 7/10; two elapsed-time tests navigated before the saved state was ready, and the unavailable-storage test restored its injected failure before the error surfaced. The tests were synchronized to the committed state and visible error.
+- The first expanded full Chromium run passed 29/33; four tests read the former question while transaction-backed advancement was pending. Those checks now wait for the next active question before inspecting its prompt and choices. A duplicate-start regression brought the total to 34. The subsequent 33/34 run exposed a running-clock assertion that missed the initial 10 seconds during navigation. The timed checks now pause the simulated clock before beginning and wait for navigation before advancing elapsed time. The next two full two-worker, zero-retry runs passed 34/34 each, with additional mobile Light and Dark layout checks in the final run.
+- Final lint, typecheck and Vitest passed (8 files, 62 tests). The production build generated all 19 static pages, including `/play`, `/result`, `/history`, `/settings`, and all ten category routes. Documentation validation passed (11 required paths and links in 11 Markdown files). `next-env.d.ts` remains ignored and absent from the Git index. The whitespace scan covered all 31 changed and new files, including terminating newlines. Both `git diff --check` and `git diff --cached --check` passed.
+- Nine representative synthetic-state previews are in ignored `test-results/m7-previews/`, including the three history statuses, restored timeout, saved results, personalized greeting, resume card, and desktop/mobile Settings and History. Captured layouts were visually reviewed, and automated mobile overflow checks passed in Light and Dark. Hosted M7 CI, physical devices, native Firefox/Safari, and manual screen-reader acceptance remain unverified. The blocked-open handler has been inspected; the browser tests exercised unavailable storage, transaction interruption, inconsistent data and concurrent writes. M7 awaits persistent-gameplay review.
 
 ## Still not implemented
 
 - 1,188 additional native questions to reach the full corpus target (M9).
-- IndexedDB persistence, profiles, game history, backup/restore UI, or reset controls.
+- Backup/restore UI, reset controls, personal question import/export and guided expansion.
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

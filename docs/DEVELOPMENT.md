@@ -36,9 +36,9 @@ git diff --check
 - `src/lib/category-presentation.ts` maps canonical main-category IDs to visual metadata; keep category identifiers and labels in `src/lib/catalog/`.
 - `src/app/categories/[mainSlug]/page.tsx` statically generates one setup route for each main category in the registry. Playability follows validated pooled coverage and format-specific quotas.
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
-- Game tests use deterministic random sources and explicit timestamps. `GameProvider` in `src/components/` bridges the pure engine to UI; session and encounter state lives in memory across client-side navigation and is lost on reload/close. Time Crunch uses engine absolute deadlines and checks elapsed time when the play screen is active again.
+- Game tests use deterministic random sources and explicit timestamps. `GameProvider` bridges the pure engine to the IndexedDB persistence module, then publishes committed state to the UI. Time Crunch recovers elapsed absolute deadlines on initialization and on resuming a question.
 - `src/data/question-packs/native/` contains three version-1 packs for `sci-general`, `sci-biology`, and `hist-ancient` with 36 read-only native records each. Native loading and cross-pack structural tests are in `src/lib/questions/native*.ts`.
-- Personal questions are a logical data collection only. IndexedDB and import/export UI are not implemented.
+- `src/lib/persistence/` owns the `mind-olympiad` IndexedDB v1 schema, validation, revision checks, transaction handling, profile saves, game saves and validated personal-question addition. Native and personal questions are combined at selection time. No storage dependency or personal import/export UI is required.
 
 Question-pack JSON uses the version-1 envelope:
 
@@ -56,6 +56,8 @@ Question records require a bank `origin` (`native` or `personal`) matching a nam
 `npm test` runs catalog, record/pack, combination, Unicode, coverage, and game-domain tests. Native coverage reports each ordinary bank/difficulty bucket against the 10-question minimum and 12-question native target. Game allocation reports available and required distinct prompts for each format-specific bucket, including both Science vs Humanities groups. Synthetic full-catalog fixtures exercise all formats, including four-bank Custom Mix.
 
 `npm run test:e2e` checks shell navigation, category setup, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus, and responsive gameplay using isolated Chromium contexts. It also exercises real tournament gameplay, forced mode and timers, Expert Mix scoring, Custom Mix limits and replay, and mixed-bank repeat suggestions. Representative M6 previews are captured under ignored `test-results/m6-previews/`.
+
+M7 adds real-browser persistence module tests using unique test database names and isolated Chromium contexts, plus reload, timer recovery, history, profiles, interrupted writes, unavailable storage, stale-tab conflict and personal-data protection checks. Synthetic fixtures are confined to tests. M7 previews are captured under `test-results/m7-previews/`.
 
 ## Dependency policy
 

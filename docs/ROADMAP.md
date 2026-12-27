@@ -20,15 +20,17 @@ The responsive shared shell, main menu, static category routes, History and Abou
 
 The static-compatible setup, `/play`, and `/result` routes connect the game engine to a client-memory coordinator. M5 introduced the General Science pilot and atomic repeat suggestion. Hosted CI run [#11](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52005365099) passed, and gameplay and visual acceptance was approved.
 
-## M6 — Subject and Grand Tournaments (implemented for review)
+## M6 — Subject and Grand Tournaments (complete)
 
-The three-bank pilot contains 108 of 1,296 native questions, with 1,188 remaining. All nine Subject Tournaments and five Grand variants share the same engine and routes; current coverage enables Science and History Subject Tournaments plus all Grand formats with a valid Custom Mix selection. Sessions and encounter history remain in memory. Editorial/source review is recorded for the question records; independent subject-matter verification remains outstanding.
+The three-bank pilot contains 108 of 1,296 native questions, with 1,188 remaining. All nine Subject Tournaments and five Grand variants share the same engine and routes; current coverage enables Science and History Subject Tournaments plus all Grand formats with a valid Custom Mix selection. Hosted [run #12](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52034719120) passed on the M6 commit, and tournament gameplay and visuals were accepted.
+
+## M7 — Persistence, Profiles and History (implemented for review)
+
+IndexedDB version 1 persists local player profiles, exact session snapshots, question encounters, personal questions, and app metadata. Game writes are transactional with a revision conflict safeguard. History, resume, saved results, and timed reload recovery use the existing static routes. Backup, restore and personal question import remain future work.
 
 ## Later milestones
 
-- M7 — IndexedDB persistence, saved sessions and history interfaces.
-- IndexedDB persistence, history, backup/restore, and scoped reset.
+- M8 — Settings, guided question expansion through the approved spoiler-reduction workflow, personal import/export, backup/restore and scoped reset.
 - M9 — remaining independently authored and validated question corpus (1,188 questions).
-- External-AI-assisted question-pack prompt and personal import/export workflow, only through the approved spoiler-reduction requirements.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

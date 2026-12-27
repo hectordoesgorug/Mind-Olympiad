@@ -44,7 +44,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - The future initial corpus target is 1,296 independently authored English questions: 12 per difficulty in each of 36 ordinary banks.
 - Validate accuracy, difficulty, accepted answer aliases, choices, and duplication. Do not generate questions at runtime.
 - Select unseen questions first, then least frequently seen, then least recently seen. Do not repeat a question in a game. Refuse to start when the required quota cannot be met.
-- Persist profile/preferences, sessions/history, and question encounters in IndexedDB when persistence is implemented. No cloud synchronization.
+- Persist profile, sessions/history, encounters and personal questions in IndexedDB. Appearance remains the sole setting in the existing localStorage key pending backup integration. No cloud synchronization.
 - Resume the latest unfinished game and persist after each answer. Timed deadlines continue across reloads/background tabs; abandoned and completed games are distinguishable.
 - Prevent duplicate submissions. Show immediate feedback and require manual progression. Typed answers use exact normalized matching and accepted aliases while preserving meaningful mathematical symbols.
 - Future Settings must provide manual JSON backup/restore, scoped progress reset, and confirmed full-data reset.
@@ -52,7 +52,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 ## M2 question-bank architecture
 
 - The native question bank is bundled, read-only application data, updated only through releases. The release target is 12 independently authored English questions for each difficulty in each of 36 ordinary banks: 432 easy, 432 medium, 432 hard, 1,296 total.
-- The personal question bank contains player-owned additions, kept separately from native records and other players. IndexedDB persistence, import/export UI, and reset operations are future work.
+- The personal question bank contains player-owned additions separately from native records. M7 provides validated append-only storage; import/export UI and reset operations are future work.
 - The shared question record stores a logical bank origin, stable namespaced ID, ordinary subcategory ID, difficulty, plain-text prompt, four distinct choices, correct choice index, canonical answer, up to six aliases, optional explanation, provenance, and canonical UTC creation timestamp. Bank origin is independent of authorship and factual-review status.
 - Native IDs use `native:<stable-id>`; personal IDs use `personal:<stable-id>`. IDs do not derive from file names, positions, prompt text, or answer positions. The namespace and collision checks prevent imports from replacing native or existing personal records.
 - Provenance separates authorship (`human`, `ai`, `mixed`, or `unknown`), generation method/source/date, and factual-review status (`unreviewed`, `editorially-reviewed`, or `fact-checked`). Validation of an import never upgrades factual-review status.
@@ -88,3 +88,10 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - Appearance preference is stored as one `light`, `dark`, or `system` value in localStorage under `mind-olympiad-appearance`. A pre-hydration script applies saved or system appearance before the page paints; the provider updates when the OS preference changes. Storage failures fall back to an in-memory selection and system CSS behavior.
 - This localStorage key is a narrow appearance-only exception. It is not authoritative profile/game persistence and must be considered by future backup/reset work without duplicating it as a second preference record.
 - UI icons use the installed Lucide package. Display/body fonts use Cinzel and Inter when locally available, with system serif/sans-serif fallbacks; no remote font service is required.
+
+## M7 local data decisions
+
+- Display names are trimmed, limited to 40 characters and safely rendered as text. Blank names use Champion. No other personal details are requested.
+- IndexedDB schema version 1 stores profile, sessions, encounters, personal questions, and app metadata. An expected metadata revision is checked in the same transaction as each write. Gameplay mutations wait for a successful commit; a failed write leaves the previous committed state intact and offers refresh.
+- Persist the exact selected questions, permutations, requested/effective mode, Custom Mix IDs, score, answers, deadlines and repeat state. Restored feedback uses stored answer records. A reload or closed tab consumes at most the one expired active question before manual progression.
+- History displays the latest 50 entries by update time without deleting older records. Completed final feedback can be resumed; completed results can be viewed by saved session ID; abandoned sessions remain read-only history entries. Personal imports and backup/restore remain M8 work.
