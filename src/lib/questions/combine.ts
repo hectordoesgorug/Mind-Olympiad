@@ -4,6 +4,7 @@ import { normalizedPromptFingerprint, validateQuestionCollection } from "./valid
 export interface CombinedQuestionPool {
   readonly nativeQuestions: readonly QuestionRecord[];
   readonly personalQuestions: readonly QuestionRecord[];
+  readonly excludedPersonalQuestions: readonly QuestionRecord[];
   readonly questions: readonly QuestionRecord[];
   readonly issues: readonly { readonly origin: "native" | "personal"; readonly issue: ValidationIssue }[];
   readonly crossCategoryDuplicates: readonly {
@@ -29,6 +30,7 @@ export function combineQuestionBanks(nativeInput: unknown, personalInput: unknow
     ]),
   );
   const keptPersonal: QuestionRecord[] = [];
+  const excludedPersonal: QuestionRecord[] = [];
   const crossCategoryDuplicates: Array<{
     nativeQuestionId: string;
     personalQuestionId: string;
@@ -47,6 +49,7 @@ export function combineQuestionBanks(nativeInput: unknown, personalInput: unknow
     const fingerprint = normalizedPromptFingerprint(question.prompt);
     const sameBank = nativeByBankPrompt.get(`${question.subcategoryId}\u0000${fingerprint}`);
     if (sameBank) {
+      excludedPersonal.push(question);
       issues.push({
         origin: "personal",
         issue: { path: "prompt", code: "DUPLICATE_PROMPT", message: "Personal prompt duplicates a native prompt in the same bank; native data was preserved." },
@@ -71,6 +74,7 @@ export function combineQuestionBanks(nativeInput: unknown, personalInput: unknow
   return {
     nativeQuestions: native.validQuestions,
     personalQuestions: keptPersonal,
+    excludedPersonalQuestions: excludedPersonal,
     questions: [...native.validQuestions, ...keptPersonal],
     issues,
     crossCategoryDuplicates,

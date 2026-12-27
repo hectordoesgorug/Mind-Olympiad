@@ -6,7 +6,7 @@ import type { StorageSnapshot } from "@/lib/persistence/model";
 import type * as Database from "@/lib/persistence/database";
 
 // Compile the real persistence module for isolated browser-only tests. No test API ships with the app.
-function browserBundle(entry: string): string {
+function browserBundle(entry: string, nativePacks?: readonly unknown[]): string {
   const modules: Record<string, { source: string; dependencies: Record<string, string> }> = {};
   function visit(path: string): string {
     const id = path.replaceAll("\\", "/");
@@ -25,13 +25,14 @@ function browserBundle(entry: string): string {
     return id;
   }
   const id = visit(resolve(entry));
-  return `(() => { const modules = ${JSON.stringify(modules)}; const cache = {}; function load(id) { if (cache[id]) return cache[id].exports; const module = { exports: {} }; cache[id] = module; const item = modules[id]; new Function('require','module','exports', item.source)(specifier => load(item.dependencies[specifier]), module, module.exports); return module.exports; } window.__storageTest = load(${JSON.stringify(id)}); })()`;
+  const nativeOverride = nativePacks ? `const bank = load(${JSON.stringify(resolve("src/lib/questions/native-bank.ts").replaceAll("\\", "/"))}); const originalLoader = bank.loadNativeQuestionBank; bank.loadNativeQuestionBank = () => originalLoader(${JSON.stringify(nativePacks)});` : "";
+  return `(() => { const modules = ${JSON.stringify(modules)}; const cache = {}; function load(id) { if (cache[id]) return cache[id].exports; const module = { exports: {} }; cache[id] = module; const item = modules[id]; new Function('require','module','exports', item.source)(specifier => load(item.dependencies[specifier]), module, module.exports); return module.exports; } ${nativeOverride} window.__storageTest = load(${JSON.stringify(id)}); })()`;
 }
 
 let bundle: string | undefined;
-export async function installStorageTestModule(page: Page) {
+export async function installStorageTestModule(page: Page, nativePacks?: readonly unknown[]) {
   bundle ??= browserBundle("src/lib/persistence/database.ts");
-  await page.addScriptTag({ content: bundle });
+  await page.addScriptTag({ content: nativePacks ? browserBundle("src/lib/persistence/database.ts", nativePacks) : bundle });
 }
 
 declare global {

@@ -114,3 +114,72 @@ test("personal records are validated and collisions never replace native or pers
   expect(result.snapshot.personalQuestions).toEqual([personal]);
   expect(result.snapshot.metadata.revision).toBe(1);
 });
+
+test("corpus upgrades preserve excluded personal data while enforcing transactional admission and resets", async ({ page }) => {
+  await page.goto("/about");
+  const name = `m9-test-${crypto.randomUUID()}`;
+  const personal = makeSyntheticQuestion("personal", "previous-release", "sci-physics", "easy");
+  const earlier = makeSyntheticQuestion("native", "earlier-release", "sci-physics", "medium");
+  const expanded = makeSyntheticQuestion("native", "expanded-release", "sci-physics", "hard", { prompt: personal.prompt.toUpperCase() });
+  const pack = { format: "mind-olympiad-question-pack", schemaVersion: 1, subcategoryIds: ["sci-physics"] };
+  await installStorageTestModule(page, [{ ...pack, questions: [earlier] }]);
+  const original = await page.evaluate(async ({ name, personal, at }) => {
+    const api = window.__storageTest;
+    const profile = await api.saveProfile(0, "Upgrade Test", at, name);
+    await api.addPersonalQuestions(profile.metadata.revision, [personal], name);
+    return api.readStorage(name);
+  }, { name, personal, at });
+  await installStorageTestModule(page, [{ ...pack, questions: [earlier, expanded] }]);
+  const unrelated = makeSyntheticQuestion("personal", "new-unrelated", "sci-physics", "easy");
+  const outcomes = await page.evaluate(async ({ name, personal, unrelated, original }) => {
+    const api = window.__storageTest;
+    const loaded = await api.readStorage(name);
+    const revision = loaded.metadata.revision;
+    const rejected: boolean[] = [];
+    for (const candidates of [[{ ...personal, prompt: "A changed prompt with the old identifier?" }], [{ ...personal, id: "personal:duplicate-native" }], [{ ...unrelated, choices: [] }], [unrelated, unrelated]]) {
+      try { await api.addPersonalQuestions(revision, candidates, name); rejected.push(false); } catch { rejected.push(true); }
+    }
+    const beforeWrite = await api.readStorage(name);
+    const interruptedPut = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (...args) { if (this.name === "personal-questions") this.transaction.abort(); return interruptedPut.apply(this, args); };
+    let interrupted = false;
+    try { await api.addPersonalQuestions(revision, [unrelated], name); } catch { interrupted = true; }
+    finally { IDBObjectStore.prototype.add = interruptedPut; }
+    const afterAbort = await api.readStorage(name);
+    const next = await api.addPersonalQuestions(revision, [unrelated], name);
+    let stale = false;
+    try { await api.addPersonalQuestions(original.metadata.revision, [{ ...unrelated, id: "personal:stale", prompt: "An unrelated stale write?" }], name); } catch { stale = true; }
+    const added = await api.readStorage(name);
+    const progress = await api.resetData(next.revision, "progress", name);
+    const personalReset = await api.resetData(progress.metadata.revision, "personal", name);
+    // A malformed stored record must still block loading; insert only into this isolated test database.
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("personal-questions", "readwrite");
+        tx.objectStore("personal-questions").add({ ...personal, choices: [] });
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+    let invalidStored = false;
+    try { await api.readStorage(name); } catch (error) { invalidStored = error instanceof api.StorageError && error.code === "inconsistent"; }
+    return { loaded, rejected, beforeWrite, interrupted, afterAbort, stale, added, progress, personalReset, invalidStored };
+  }, { name, personal, unrelated, original });
+  expect(outcomes.loaded).toEqual(original);
+  expect(outcomes.rejected).toEqual([true, true, true, true]);
+  expect(outcomes.beforeWrite).toEqual(original);
+  expect(outcomes.interrupted).toBe(true);
+  expect(outcomes.afterAbort).toEqual(original);
+  expect(outcomes.stale).toBe(true);
+  expect(outcomes.added.personalQuestions).toEqual(expect.arrayContaining([personal, unrelated]));
+  expect(outcomes.added.personalQuestions).toHaveLength(2);
+  expect(outcomes.progress.personalQuestions).toEqual(outcomes.added.personalQuestions);
+  expect(outcomes.personalReset.personalQuestions).toEqual([]);
+  expect(outcomes.personalReset.profile).toEqual(original.profile);
+  expect(outcomes.invalidStored).toBe(true);
+});

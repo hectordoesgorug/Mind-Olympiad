@@ -47,7 +47,11 @@ describe("question coverage reports", () => {
     const result = calculateQuestionCoverage(native, personal);
     expect(result.native.totalValidQuestions).toBe(1);
     expect(result.personal.totalValidQuestions).toBe(2);
+    expect(result.playablePersonal.totalValidQuestions).toBe(1);
+    expect(result.excludedPersonalCount).toBe(1);
     expect(result.combined.totalValidQuestions).toBe(2);
+    expect(result.playablePersonal.countsBySubcategory[native[0].subcategoryId].medium).toBe(0);
+    expect(result.combined.countsBySubcategory[native[0].subcategoryId].easy).toBe(1);
     expect(result.issues.some(({ code }) => code === "DUPLICATE_PROMPT")).toBe(true);
   });
 });

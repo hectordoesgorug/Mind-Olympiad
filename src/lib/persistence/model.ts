@@ -137,7 +137,7 @@ export function validStoredSession(value: unknown): value is StoredSession {
   } catch { return false; }
 }
 
-/** Shared database and backup record invariants; personal content is validated with the native pool separately. */
+/** Shared database and backup record invariants; personal content is validated independently. */
 export function validSnapshot(value: unknown): value is StorageSnapshot {
   try {
     const snapshot = value as StorageSnapshot;

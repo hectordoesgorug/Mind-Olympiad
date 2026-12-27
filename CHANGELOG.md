@@ -25,3 +25,4 @@ Notable changes to Mind Olympiad are recorded here.
 - Added persisted profile greetings, latest-50 game history, saved result links, exact resume and timed reload recovery.
 - Added Question Bank settings, ordinary-bank prompt generation, spoiler-free personal-pack review and atomic import, export, and repeat-suggestion expansion links.
 - Added version-1 complete backups, transactional replacement restoration, scoped resets and separate appearance-persistence recovery feedback.
+- Preserved valid personal questions across native corpus expansions, with native precedence in new games, strict import collision checks, complete exports and backups, and count-only Settings exclusion reporting.

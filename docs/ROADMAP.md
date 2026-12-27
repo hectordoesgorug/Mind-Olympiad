@@ -28,12 +28,33 @@ The three-bank pilot contains 108 of 1,296 native questions, with 1,188 remainin
 
 IndexedDB version 1 persists local player profiles, exact session snapshots, question encounters, personal questions, and app metadata. Game writes are transactional with a revision conflict safeguard. History, resume, saved results, and timed reload recovery use the existing static routes. M7 and M7.1 were accepted and hosted [run #14](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52075685917) passed.
 
-## M8 — Question Bank Expansion, Backup and Recovery (implemented for review)
+## M8 — Question Bank Expansion, Backup and Recovery (complete)
 
-Settings includes ordinary-bank coverage, guided external prompt generation, validated personal question-pack import/export, full version-1 JSON backup and transactional restore, and three confirmed reset scopes. Expansion suggestions link to affected ordinary banks; gameplay snapshots and timing rules are retained. Hosted verification and owner acceptance are pending.
+Settings includes ordinary-bank coverage, guided external prompt generation, validated personal question-pack import/export, full version-1 JSON backup and transactional restore, and three confirmed reset scopes. Expansion suggestions link to affected ordinary banks; gameplay snapshots and timing rules are retained. Hosted [run #15](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52120564550) passed all checks, and visual and functional acceptance was approved.
+
+## M9 — Native corpus expansion
+
+M9.0 implements the compatibility safeguard for local review. Existing personal records and full backups remain valid when a native release introduces overlapping same-bank prompts. Native records take precedence in new gameplay; strict import admission and saved snapshots are preserved.
+
+The remaining milestones are planned. The final corpus target is 1,296 native questions across 36 ordinary banks, with 12 per difficulty per bank. The existing 108 native pilot questions are retained.
+
+| Milestone | Subject or scope | Additional questions |
+|---|---|---:|
+| M9.0 | Compatibility safeguard | 0 |
+| M9.1 | Science | 72 |
+| M9.2 | History | 108 |
+| M9.3 | Philosophy & Society | 144 |
+| M9.4 | General Knowledge | 144 |
+| M9.5 | Mathematics | 144 |
+| M9.6 | Technology | 144 |
+| M9.7 | Language & Literature | 144 |
+| M9.8 | Arts & Culture | 144 |
+| M9.9 | Sports & Games | 144 |
+| M9.10 | Final corpus audit and regression testing | 0 |
 
 ## Later milestones
 
-- M9 — remaining independently authored and validated question corpus (1,188 questions).
+- M10 — visual refinement and final platform acceptance.
+- M11 — deployment and release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

@@ -5,11 +5,9 @@ import { Database } from "lucide-react";
 import { createBackup, validateBackup, type AppearancePreference, type BackupV1 } from "@/lib/persistence/backup";
 import { backupFileLimit, downloadJson, readJsonFile } from "@/lib/persistence/files";
 import type { ResetScope } from "@/lib/persistence/database";
-import { loadNativeQuestionBank } from "@/lib/questions";
 import { useGame } from "./game-provider";
 import { useThemePreference } from "./theme-provider";
 
-const native = loadNativeQuestionBank().questions;
 const resetOptions: Readonly<Record<ResetScope, { title: string; description: string }>> = {
   progress: { title: "Reset Progress", description: "Remove encounter history, in-progress sessions and the current session and setup. Completed results (including final feedback) and abandoned games, profile, appearance and personal questions are preserved." },
   personal: { title: "Reset Personal Bank", description: "Remove all personal questions. Native questions, all saved game snapshots and history, encounters, profile and appearance are preserved." },
@@ -44,7 +42,7 @@ export function DataManagement() {
   async function inspect(file: File) {
     setReading(true); setMessage(null);
     try {
-      const result = validateBackup(await readJsonFile(file, backupFileLimit), native);
+      const result = validateBackup(await readJsonFile(file, backupFileLimit));
       if (!result.valid) { setMessage({ text: result.error, error: true }); return; }
       setConfirmation({ kind: "restore", backup: result.backup, revision: snapshot.metadata.revision });
     } catch (error) { setMessage({ text: error instanceof Error ? error.message : "Backup could not be reviewed.", error: true }); }

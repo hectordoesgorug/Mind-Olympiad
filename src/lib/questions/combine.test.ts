@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { selectGameQuestions } from "@/lib/game";
 import { combineQuestionBanks } from "./combine";
 import {
   crossCategoryDuplicateExamples,
   malformedQuestionPackFixture,
+  makeCoverageFixture,
   nativeExamples,
   personalUnicodeExample,
   unsupportedVersionQuestionPackFixture,
 } from "./fixtures/synthetic";
 import { parseQuestionPackJson, validateQuestionPack } from "./pack";
 import type { QuestionPackV1 } from "./model";
+import { normalizedPromptFingerprint } from "./validation";
 
 describe("native and personal question-bank combination", () => {
   it("combines validated records without merging or mutating either source", () => {
@@ -34,6 +37,7 @@ describe("native and personal question-bank combination", () => {
     const result = combineQuestionBanks(nativeExamples, [personalWithReusedId, personalWithDuplicatePrompt]);
     expect(result.nativeQuestions).toEqual(nativeExamples);
     expect(result.personalQuestions).toHaveLength(0);
+    expect(result.excludedPersonalQuestions).toEqual([personalWithDuplicatePrompt]);
     expect(result.questions).toEqual(nativeExamples);
     expect(result.issues.some(({ issue }) => issue.code === "WRONG_BANK_ORIGIN")).toBe(true);
     expect(result.issues.some(({ issue }) => issue.code === "DUPLICATE_PROMPT")).toBe(true);
@@ -44,9 +48,47 @@ describe("native and personal question-bank combination", () => {
     expect(result.questions).toHaveLength(2);
     expect(result.crossCategoryDuplicates).toHaveLength(1);
   });
+
+  it("dynamically excludes a previously playable personal prompt after native expansion", () => {
+    const previous = nativeExamples.slice(1);
+    const personal = { ...personalUnicodeExample, subcategoryId: nativeExamples[0].subcategoryId, prompt: `  ${nativeExamples[0].prompt.toUpperCase()}  ` };
+    expect(combineQuestionBanks(previous, [personal]).personalQuestions).toEqual([personal]);
+    const expanded = combineQuestionBanks(nativeExamples, [personal]);
+    expect(expanded.excludedPersonalQuestions).toEqual([personal]);
+    expect(expanded.questions).toEqual(nativeExamples);
+    expect(combineQuestionBanks(previous, [personal]).excludedPersonalQuestions).toEqual([]);
+  });
+
+  it("selects native precedence in new ordinary and tournament sessions while deduplicating session prompts", () => {
+    const personal = makeCoverageFixture("personal", 10).filter((question) => question.subcategoryId === "sci-general");
+    const matchingNative = { ...personal[0], id: "native:replacement", origin: "native" as const };
+    const crossCategory = { ...personal[0], id: "personal:cross-bank", subcategoryId: "sci-biology" };
+    const pool = combineQuestionBanks([matchingNative], [...personal, crossCategory]);
+    expect(pool.excludedPersonalQuestions).toEqual([personal[0]]);
+    for (const bank of ["sci-general", "sci-tournament"]) {
+      const selected = selectGameQuestions(pool.questions, bank, "standard", [], [], () => 0.5);
+      expect(selected.ok).toBe(true);
+      if (!selected.ok) throw new Error(selected.error);
+      const questions = selected.questions.map(({ question }) => question);
+      expect(questions).toHaveLength(30);
+      expect(questions.map(({ id }) => id)).not.toContain(personal[0].id);
+      expect(new Set(questions.map(({ prompt }) => normalizedPromptFingerprint(prompt))).size).toBe(30);
+      if (bank === "sci-general") expect(questions.map(({ id }) => id)).toContain(matchingNative.id);
+    }
+  });
 });
 
 describe("question-pack contract", () => {
+  it("reserves excluded personal IDs and native prompts while accepting unrelated records", () => {
+    const excluded = { ...personalUnicodeExample, subcategoryId: nativeExamples[0].subcategoryId, prompt: nativeExamples[0].prompt };
+    const unrelated = { ...excluded, id: "personal:unrelated", prompt: "A new independent synthetic prompt?" };
+    const result = validateQuestionPack({
+      format: "mind-olympiad-question-pack", schemaVersion: 1, subcategoryIds: [excluded.subcategoryId],
+      questions: [{ ...excluded, prompt: "Different prompt with reserved ID?" }, { ...excluded, id: "personal:duplicate-prompt" }, unrelated],
+    }, nativeExamples, [excluded]);
+    expect(result.summary).toEqual({ accepted: 1, duplicate: 2, invalid: 0 });
+    expect(result.acceptedQuestions).toEqual([unrelated]);
+  });
   it("parses valid JSON and validates a minimal versioned pack", () => {
     expect(parseQuestionPackJson(JSON.stringify(validQuestionPackFixture())).validJson).toBe(true);
     expect(parseQuestionPackJson("{").validJson).toBe(false);

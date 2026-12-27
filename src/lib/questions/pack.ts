@@ -115,12 +115,14 @@ export function validateQuestionPack(
   });
 
   const existingPool = combineQuestionBanks(existingNative, existingPersonal);
-  const existingIds = new Set(existingPool.questions.map((question) => question.id));
+  // Excluded personal records still reserve their IDs and prompts for imports.
+  const existingQuestions = [...existingPool.questions, ...existingPool.excludedPersonalQuestions];
+  const existingIds = new Set(existingQuestions.map((question) => question.id));
   const existingSameBankPrompts = new Set(
-    existingPool.questions.map((question) => `${question.subcategoryId}\u0000${normalizedPromptFingerprint(question.prompt)}`),
+    existingQuestions.map((question) => `${question.subcategoryId}\u0000${normalizedPromptFingerprint(question.prompt)}`),
   );
   const existingFingerprintsByBank = new Map<string, Set<string>>();
-  for (const question of existingPool.questions) {
+  for (const question of existingQuestions) {
     const fingerprint = normalizedPromptFingerprint(question.prompt);
     const group = existingFingerprintsByBank.get(question.subcategoryId) ?? new Set<string>();
     group.add(fingerprint);

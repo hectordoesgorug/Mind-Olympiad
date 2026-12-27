@@ -101,6 +101,116 @@ function backupFixture(historyCount = 1, finalFeedback = false): BackupV1 {
   return createBackup(snapshot, "dark", at);
 }
 
+test("native corpus expansion preserves previously imported records and reports playable coverage", async ({ page, browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const addedNative = native[0];
+  const priorNative = native.filter((question) => question.id !== addedNative.id);
+  const collision = makeSyntheticQuestion("personal", "prior-release", addedNative.subcategoryId, addedNative.difficulty, { prompt: `  ${addedNative.prompt.toUpperCase()}  ` });
+  const pool = [collision, ...makeCoverageFixture("personal", 10).filter((question) => question.subcategoryId === addedNative.subcategoryId && question.id !== `personal:coverage-${addedNative.subcategoryId}-${addedNative.difficulty}-1`)];
+  const finished = finish(start("game-upgrade-completed", "standard", addedNative.subcategoryId, pool));
+  const active = answer(start("game-upgrade-active", "standard", addedNative.subcategoryId, pool, [], finished.encounters), finished.encounters);
+  const abandoned = abandonSession(start("game-upgrade-abandoned", "standard", addedNative.subcategoryId, pool), at);
+  if (!abandoned.ok) throw new Error(abandoned.error);
+  const priorSnapshot: StorageSnapshot = {
+    metadata: { ...emptyMetadata, currentSessionId: active.session.id, lastSetup: savedSetup(active.session) },
+    profile: null, sessions: [record(active.session), record(finished.session), record(abandoned.value)],
+    encounters: active.history, personalQuestions: pool,
+  };
+  const priorBackup = createBackup(priorSnapshot, "light", at);
+  expect(validateQuestionPack(personalQuestionPack(pool), priorNative).summary.accepted).toBe(pool.length);
+  await page.goto("/about");
+  await installStorageTestModule(page, [{ format: "mind-olympiad-question-pack", schemaVersion: 1, subcategoryIds: [...new Set(priorNative.map((question) => question.subcategoryId))], questions: priorNative }]);
+  await page.evaluate(async ({ priorBackup, pool }) => {
+    const api = window.__storageTest;
+    const metadata = await api.addPersonalQuestions(0, pool);
+    await api.restoreBackup(metadata.revision, priorBackup);
+  }, { priorBackup, pool });
+  const original = await savedData(page);
+  await page.goto("/settings");
+  const bank = page.getByRole("region", { name: "Question Bank" });
+  await expect(bank.getByRole("button", { name: "Export Personal Bank" })).toBeEnabled();
+  await expect(bank.getByText("1 personal question duplicates a native question and is excluded from gameplay. It remains saved in your personal bank.")).toBeVisible();
+  expect(await savedData(page)).toEqual(original);
+  await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
+  await bank.getByText("Coverage by ordinary bank and difficulty").click();
+  const row = bank.getByRole("row", { name: /^General Science/ });
+  await expect(row).toContainText("12 + 9 = 21");
+  await expect(bank).not.toContainText(collision.prompt.trim());
+  await expect(bank).not.toContainText(collision.canonicalAnswer);
+  await mkdir("test-results/m9.0-previews", { recursive: true });
+  for (const theme of ["Light", "Dark"]) {
+    await page.getByRole("button", { name: new RegExp(`^${theme}`) }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-appearance", theme.toLowerCase());
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await bank.evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
+      if (width !== 320) await page.screenshot({ path: `test-results/m9.0-previews/after-${theme.toLowerCase()}-${width}.png`, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
+      if (width < 768) {
+        const table = bank.locator(".coverage-table-wrap").first();
+        expect(await table.evaluate((element) => { element.scrollLeft = element.scrollWidth; return element.scrollLeft; })).toBeGreaterThan(0);
+        await table.evaluate((element) => { element.scrollLeft = 0; });
+      }
+    }
+  }
+  const exported = await download(page, "Export Personal Bank");
+  expect(exported.value).toEqual(personalQuestionPack(original.personalQuestions));
+  expect(validateQuestionPack(exported.value, native).summary.duplicate).toBe(1);
+  const savedBackup = await download(page, "Export Backup");
+  const validated = validateBackup(savedBackup.value);
+  expect(validated.valid).toBe(true);
+  if (!validated.valid) throw new Error(validated.error);
+  expect(validated.snapshot).toEqual({ ...original, metadata: { ...original.metadata, revision: 0 } });
+  const other = await browser.newContext({ baseURL });
+  try {
+    const second = await other.newPage();
+    await readySettings(second);
+    await restore(second, validated.backup);
+    const restored = await savedData(second);
+    expect(restored).toEqual({ ...original, metadata: { ...original.metadata, revision: 1 } });
+    await restore(second, priorBackup);
+    expect(await savedData(second)).toEqual({ ...original, metadata: { ...original.metadata, revision: 2 } });
+    await second.goto(`/play?session=${active.session.id}`);
+    await expect(second.locator("#question-prompt")).toHaveText(active.session.questions[0].question.prompt);
+    await expect(second.getByRole("heading", { name: "Correct answer" })).toBeVisible();
+    await second.goto(`/result?session=${finished.session.id}`);
+    await expect(second.getByText("100% mastery")).toBeVisible();
+    await readySettings(second);
+    const secondBank = second.getByRole("region", { name: "Question Bank" });
+    const unrelated = makeSyntheticQuestion("personal", "upgrade-unrelated", addedNative.subcategoryId, "easy");
+    await upload(second, "Import Question Pack", personalQuestionPack([{ ...collision, prompt: "A new prompt with an existing ID?" }, unrelated]));
+    const review = secondBank.getByRole("region", { name: "Import review" });
+    await expect(review.locator("dd")).toHaveText(["1", "1", "0", "0"]);
+    await review.getByRole("button", { name: "Confirm Import" }).click();
+    await expect(secondBank.getByText("Imported 1 personal question.")).toBeVisible();
+    expect((await savedData(second)).personalQuestions).toEqual(expect.arrayContaining([...original.personalQuestions, unrelated]));
+
+    const anotherNative = native[1];
+    const anotherCollision = makeSyntheticQuestion("personal", "another-prior-release", anotherNative.subcategoryId, anotherNative.difficulty, { prompt: anotherNative.prompt });
+    const pluralBackup = { ...validated.backup, personalQuestions: [...validated.backup.personalQuestions, anotherCollision] };
+    await restore(second, pluralBackup);
+    await expect(secondBank.getByText("2 personal questions duplicate native questions and are excluded from gameplay. They remain saved in your personal bank.")).toBeVisible();
+    const beforeReset = await savedData(second);
+    await settings(second).getByRole("button", { name: "Reset Progress", exact: true }).click();
+    await second.getByRole("button", { name: "Confirm Reset Progress" }).click();
+    await expect(second.getByText("Progress reset.")).toBeVisible();
+    const progress = await savedData(second);
+    expect(progress.personalQuestions).toEqual(beforeReset.personalQuestions);
+    expect(progress.sessions).toEqual(beforeReset.sessions.filter(({ session }) => session.status !== "in-progress"));
+    expect(progress.encounters).toEqual([]);
+    await settings(second).getByRole("button", { name: "Reset Personal Bank", exact: true }).click();
+    await second.getByRole("button", { name: "Confirm Reset Personal Bank" }).click();
+    await expect(second.getByText("Personal bank reset.")).toBeVisible();
+    expect((await savedData(second)).sessions).toEqual(progress.sessions);
+    expect((await savedData(second)).personalQuestions).toEqual([]);
+    await restore(second, pluralBackup);
+    await settings(second).getByRole("button", { name: "Reset All Data", exact: true }).click();
+    await second.getByRole("button", { name: "Confirm Reset All Data" }).click();
+    await expect(second.getByText("All player data reset and System appearance saved.")).toBeVisible();
+    expect(await savedData(second)).toMatchObject({ personalQuestions: [], sessions: [], encounters: [], profile: null });
+  } finally { await other.close(); }
+});
+
 test("generation uses canonical banks, chosen quantity and clipboard without revealing question content", async ({ page, context }) => {
   await readySettings(page);
   await page.getByRole("link", { name: "Generate Question Pack", exact: true }).click();
@@ -204,7 +314,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
   await expect(confirmation).not.toContainText("Synthetic Player");
   await preview(page, "06-restore-confirmation", "dialog");
   const current = await download(page, "Export Current Backup");
-  expect(validateBackup(current.value, native).valid).toBe(true);
+  expect(validateBackup(current.value).valid).toBe(true);
   await confirmation.getByRole("button", { name: "Confirm Restore" }).click();
   await expect(page.getByText("Backup restored. Player data and appearance were saved.")).toBeVisible();
   await expect(page.getByLabel("Display name")).toHaveValue("Synthetic Player");
@@ -213,7 +323,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
   expect(saved.sessions).toHaveLength(54);
   const exported = await download(page, "Export Backup");
   expect(exported.filename).toMatch(/^mind-olympiad-backup-/);
-  const validation = validateBackup(exported.value, native);
+  const validation = validateBackup(exported.value);
   expect(validation.valid).toBe(true);
   if (!validation.valid) throw new Error(validation.error);
   expect(validation.snapshot.sessions).toEqual(saved.sessions);

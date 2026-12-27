@@ -32,6 +32,8 @@ export interface QuestionCoverageSet {
 export interface QuestionCoverageReport {
   readonly native: QuestionCoverageSet;
   readonly personal: QuestionCoverageSet;
+  readonly playablePersonal: QuestionCoverageSet;
+  readonly excludedPersonalCount: number;
   readonly combined: QuestionCoverageSet;
   readonly issues: readonly { readonly origin: "native" | "personal"; readonly code: string; readonly path: string }[];
 }
@@ -81,6 +83,8 @@ export function calculateQuestionCoverage(
   return {
     native: summarizeCoverage("native", native.validQuestions),
     personal: summarizeCoverage("personal", personal.validQuestions),
+    playablePersonal: summarizeCoverage("personal", combined.personalQuestions),
+    excludedPersonalCount: combined.excludedPersonalQuestions.length,
     combined: summarizeCoverage("combined", combined.questions),
     issues: [
       ...native.issues.map(({ code, path }) => ({ origin: "native" as const, code, path })),

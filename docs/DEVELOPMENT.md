@@ -61,6 +61,8 @@ M7 adds real-browser persistence module tests using unique test database names a
 
 M8 adds unit coverage for prompt construction, pack round trips and complete backup validation. `e2e/expansion-recovery.spec.ts` exercises the normal file-input and download workflows in isolated Chromium contexts, restoration of sessions beyond the History display limit, transaction interruption, stale revision safety, resets, and independent appearance failures. `e2e/gameplay.spec.ts` checks navigation from the repeat suggestion and exact resume. M8 previews are under `test-results/m8-previews/`.
 
+M9.0 adds native-corpus compatibility regression coverage in question combination, coverage, backup and selection tests. `e2e/storage.spec.ts` and `e2e/expansion-recovery.spec.ts` simulate earlier and expanded native corpora in isolated browser storage, including strict import admission after exclusions, retained snapshots and encounters, export and restoration, scoped resets, and count-only Settings presentation in Light and Dark. The test-only module loader supplies the earlier corpus without editing native JSON files. Preview screenshots are under `test-results/m9.0-previews/`.
+
 The backup contract is `mind-olympiad-backup` schema version 1. See [Architecture](ARCHITECTURE.md) for its fields and transaction boundaries. Keep reset tests isolated from real browser storage. To repeat the full Chromium suite with hosted worker settings and retries disabled, run `npm run test:e2e -- --workers=2 --retries=0` twice.
 
 ## Dependency policy

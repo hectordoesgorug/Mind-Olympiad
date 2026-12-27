@@ -1,4 +1,4 @@
-import { combineQuestionBanks, loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
+import { combineQuestionBanks, loadNativeQuestionBank, validateQuestionCollection, type QuestionRecord } from "@/lib/questions";
 import { advanceSession, setExpansionSuggestion, type QuestionEncounter } from "@/lib/game";
 import { emptyMetadata, normalizeDisplayName, resumable, savedSetup, validEncounter, validMetadata, validProfile, validSnapshot, validStoredSession, type AppMetadata, type PlayerProfile, type StorageSnapshot, type StoredSession } from "./model";
 import { validateBackup } from "./backup";
@@ -75,10 +75,10 @@ async function transaction<T>(name: string, storeNames: string[], mode: IDBTrans
   } finally { db.close(); }
 }
 
-function validatedPersonal(input: unknown[]): QuestionRecord[] {
-  const combined = combineQuestionBanks(loadNativeQuestionBank().questions, input);
-  if (combined.personalQuestions.length !== input.length) inconsistent();
-  return [...combined.personalQuestions];
+function validatedPersonal(input: readonly unknown[]): QuestionRecord[] {
+  const personal = validateQuestionCollection(input, "personal");
+  if (personal.validQuestions.length !== input.length) inconsistent();
+  return [...personal.validQuestions];
 }
 
 async function readSnapshot(tx: IDBTransaction): Promise<StorageSnapshot> {
@@ -170,7 +170,10 @@ export async function addPersonalQuestions(expectedRevision: number, records: re
     const personal = tx.objectStore(stores.personal);
     const existing = validatedPersonal(await value(personal.getAll()));
     const combined = validatedPersonal([...existing, ...records]);
-    for (const record of combined.slice(existing.length)) await value(personal.add(record));
+    const incoming = combined.slice(existing.length);
+    // A native overlap in saved data is allowed, but newly admitted records must be playable.
+    if (combineQuestionBanks(loadNativeQuestionBank().questions, incoming).personalQuestions.length !== incoming.length) inconsistent();
+    for (const record of incoming) await value(personal.add(record));
     const nextMetadata = { ...metadata, revision: metadata.revision + 1 };
     await value(tx.objectStore(stores.metadata).put(nextMetadata));
     return nextMetadata;
@@ -185,7 +188,7 @@ async function replaceRecords(tx: IDBTransaction, storeName: string, records: re
 
 /** Restore the complete validated payload under a fresh local revision in one transaction. */
 export async function restoreBackup(expectedRevision: number, backup: unknown, name = DATABASE_NAME): Promise<StorageSnapshot> {
-  const validated = validateBackup(backup, loadNativeQuestionBank().questions);
+  const validated = validateBackup(backup);
   if (!validated.valid) throw new StorageError("inconsistent", validated.error);
   return transaction(name, Object.values(stores), "readwrite", async (tx) => {
     const prior = await checkedMetadata(tx, expectedRevision);
