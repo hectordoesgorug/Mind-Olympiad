@@ -24,13 +24,16 @@ The static-compatible setup, `/play`, and `/result` routes connect the game engi
 
 The three-bank pilot contains 108 of 1,296 native questions, with 1,188 remaining. All nine Subject Tournaments and five Grand variants share the same engine and routes; current coverage enables Science and History Subject Tournaments plus all Grand formats with a valid Custom Mix selection. Hosted [run #12](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52034719120) passed on the M6 commit, and tournament gameplay and visuals were accepted.
 
-## M7 — Persistence, Profiles and History (implemented for review)
+## M7 — Persistence, Profiles and History (complete)
 
-IndexedDB version 1 persists local player profiles, exact session snapshots, question encounters, personal questions, and app metadata. Game writes are transactional with a revision conflict safeguard. History, resume, saved results, and timed reload recovery use the existing static routes. Backup, restore and personal question import remain future work.
+IndexedDB version 1 persists local player profiles, exact session snapshots, question encounters, personal questions, and app metadata. Game writes are transactional with a revision conflict safeguard. History, resume, saved results, and timed reload recovery use the existing static routes. M7 and M7.1 were accepted and hosted [run #14](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52075685917) passed.
+
+## M8 — Question Bank Expansion, Backup and Recovery (implemented for review)
+
+Settings includes ordinary-bank coverage, guided external prompt generation, validated personal question-pack import/export, full version-1 JSON backup and transactional restore, and three confirmed reset scopes. Expansion suggestions link to affected ordinary banks; gameplay snapshots and timing rules are retained. Hosted verification and owner acceptance are pending.
 
 ## Later milestones
 
-- M8 — Settings, guided question expansion through the approved spoiler-reduction workflow, personal import/export, backup/restore and scoped reset.
 - M9 — remaining independently authored and validated question corpus (1,188 questions).
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

@@ -7,6 +7,7 @@ import { ArrowRight, Clock3, LogOut } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useGame } from "@/components/game-provider";
 import { StorageNotice } from "@/components/storage-notice";
+import { ExpansionSuggestion } from "@/components/expansion-suggestion";
 import { resumable, sessionHref, validSessionId } from "@/lib/persistence/model";
 import { getCategoryById } from "@/lib/catalog";
 import { gameCategoryLabel, gameModeDefinitions, pointsByDifficulty } from "@/lib/game";
@@ -105,7 +106,7 @@ export function PlayScreen() {
           {feedback && <section className={`answer-feedback${feedback.correct ? " feedback-correct" : " feedback-incorrect"}`} aria-live="polite" aria-atomic="true"><h3>{feedback.timedOut ? "Time is up" : feedback.correct ? "Correct answer" : "Not quite"}</h3><p>{feedback.timedOut ? "No points were awarded for this question." : feedback.correct ? `You earned ${feedback.pointsAwarded} points.` : `You earned 0 points. ${feedback.typedAnswer ? `Your answer: ${feedback.typedAnswer}.` : ""}`}</p>{showAnswer && <p className="canonical-answer">Correct answer: <strong>{feedback.canonicalAnswer}</strong></p>}</section>}
           {error && <p className="form-error" role="alert">{error}</p>}
         </article>
-        {feedback && <div className="play-footer-actions">{state.suggestionVisible && <section className="expansion-suggestion" aria-label="Question bank expansion suggestion"><div><p className="eyebrow">A future option</p><h2>This bank may benefit from more variety</h2><p>You have encountered 5 or more questions from {state.session?.repeatTracking.responsibleSubcategoryIds.map((id) => getCategoryById(id)?.name ?? id).join(", ") || "this question bank"} in earlier games. A guided question-bank expansion workflow is planned; importing questions is not available yet.</p></div><button className="text-button" type="button" disabled={!ready} onClick={() => void dismissSuggestion(session.id)}>Dismiss</button></section>}<button className="primary-button next-question-button" type="button" disabled={!ready} onClick={() => void next()}>{finalQuestion ? "See Results" : "Next Question"} <ArrowRight aria-hidden="true" size={18} /></button></div>}
+        {feedback && <div className="play-footer-actions">{state.suggestionVisible && <ExpansionSuggestion bankIds={session.repeatTracking.responsibleSubcategoryIds} ready={ready} dismiss={() => void dismissSuggestion(session.id)} />}<button className="primary-button next-question-button" type="button" disabled={!ready} onClick={() => void next()}>{finalQuestion ? "See Results" : "Next Question"} <ArrowRight aria-hidden="true" size={18} /></button></div>}
         {showQuit && <div className="dialog-backdrop"><section className="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="quit-title"><h2 id="quit-title">Quit this game?</h2><p>Your recorded answers and encounter history will remain saved in this browser. This game will be marked abandoned, not completed.</p><div className="dialog-actions"><button className="secondary-button" type="button" onClick={() => setShowQuit(false)}>Keep Playing</button><button className="danger-button" type="button" disabled={!ready} onClick={() => void confirmQuit()}>Quit Game</button></div></section></div>}
       </section>
     </AppShell>

@@ -4,21 +4,21 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-M7 adds browser-local IndexedDB persistence to the existing static-compatible setup, play, results, profile and history routes. The native pilot contains three ordinary banks and supports all fourteen tournament formats according to actual distinct-question coverage.
+M8 adds local question-bank management, guided expansion, backup and recovery to the existing persisted gameplay and static routes. The native pilot contains three ordinary banks and supports all fourteen tournament formats according to actual distinct-question coverage.
 
 ## Approved boundaries
 
 - Processing is browser-local; no runtime backend, remote database, authentication, external AI service, analytics, advertisements, or Lovable dependency.
 - Static export is a compatibility requirement.
 - Game logic, question data, presentation, and local persistence stay separated at a proportionate scale.
-- IndexedDB stores profile and gameplay records locally. Backup, restore and reset controls are future requirements.
+- IndexedDB stores profile and gameplay records locally. Backup and recovery use explicit versioned JSON files and revision-checked transactions.
 
-## Application shell and routes (M4–M7)
+## Application shell and routes (M4–M8)
 
 - `src/app/layout.tsx` supplies metadata, a pre-hydration appearance bootstrap, and the client `ThemeProvider`.
 - `src/components/app-shell.tsx` owns the responsive header, original laurel wordmark treatment, skip link, centered content widths, back link, and footer. `src/components/theme-provider.tsx` and `theme-selector.tsx` provide Light, Dark, and System appearance choices.
 - Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of IndexedDB game/profile data.
-- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/play`, `/result`, `/history`, `/settings`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page.
+- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/play`, `/result`, `/history`, `/settings`, `/expand`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page. `/expand?bank=<id>` accepts repeated validated ordinary-bank query parameters as recommendations.
 - `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
 - Category detail pages show ordered banks, tournament variants, combined-bank coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` loads persisted sessions, profile, and encounter records before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the category setup route to restore saved selections. Static routes are retained.
 - `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and advances only on player action. `/result` uses engine result classification and score. On the fifth repeated outcome, the coordinator records suggestion presentation and publishes the suggestion together with answer or timeout feedback in one state update. Advance or dismissal hides it for the rest of the session.
@@ -36,7 +36,7 @@ M7 adds browser-local IndexedDB persistence to the existing static-compatible se
 - `src/lib/questions/coverage.ts` reports native, personal, and combined counts and 10/12-per-bucket readiness.
 - Synthetic fixtures are isolated under `src/lib/questions/fixtures/`. Bundled production question packs live under `src/data/question-packs/native/`.
 
-Native questions are bundled, read-only data. Validated personal questions are stored separately in IndexedDB; the underlying append-only storage API supports future validated import. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.
+Native questions are bundled, read-only data. Validated personal questions are stored separately in IndexedDB through the append-only import API. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.
 
 The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates in one ordinary bank are rejected. Cross-category matches are reported separately for review. Structural validation does not independently establish factual accuracy; the pilot's provenance reports editorial/source review rather than independent subject-matter verification.
 
@@ -69,4 +69,13 @@ The metadata revision is compared inside each transaction. A stale revision abor
 
 Unfinished games and completed final-question feedback remain resumable. Reload restores the exact snapshots, answer permutations, repeat state, suggestion visibility and feedback reconstructed from recorded answers. If the current question deadline has expired, initialization records one timeout and waits for manual advancement. Browser-local clocks govern deadlines, including 7/10/13 seconds for Lightning Mix.
 
-History displays the latest 50 saved sessions ordered by update time. Older sessions are retained; abandoned sessions cannot resume. Current records are loaded and validated on refresh, so very large local histories may increase load time. Storage availability, private browsing, eviction and origin changes affect persistence; backup and restoration are planned for M8.
+History displays the latest 50 saved sessions ordered by update time. Older sessions are retained; abandoned sessions cannot resume. Current records are loaded and validated on refresh, so very large local histories may increase load time. Storage availability, private browsing, eviction and origin changes affect persistence.
+
+## Local file workflows (M8)
+
+- `src/lib/questions/expansion.ts` constructs prompts from ordinary-bank IDs, difficulty and requested quantity. Settings and Results link to the expansion route; the existing fifth-repeat suggestion supplies affected bank IDs. No AI call or player data leaves the app through this workflow.
+- `question-bank-settings.tsx` reviews packs with `validateQuestionPack`, shows count-only diagnostics and confirms accepted records using `addPersonalQuestions`. The revision captured at review must still match the database at commit; records are revalidated with current personal and native data inside the transaction. Subsequent games use the new combined pool; selected snapshots remain immutable.
+- `src/lib/persistence/backup.ts` defines the backup envelope with `format` equal to `mind-olympiad-backup`, `schemaVersion` equal to `1`, and `exportedAt`, `profile`, `appearance`, `sessions`, `encounters`, `personalQuestions`, `currentSessionId` and `lastSetup`. `sessions`, `encounters` and `personalQuestions` are complete arrays. `profile`, `currentSessionId` and `lastSetup` may be null. `appearance` is `light`, `dark` or `system`. The local revision and standalone native corpus are excluded. Export reads all stores in one consistent transaction, including sessions beyond the latest 50.
+- The restore transaction checks the current local revision, validates all records, replaces all five stores, and increments the local revision. Snapshot and key integrity, current-session references, valid prior setup, score and answer consistency, and personal/native collisions are checked. Encounter counts are independent of retained history because progress reset clears encounters while preserving completed and abandoned sessions.
+- Progress reset atomically removes unfinished sessions and encounters and clears current/last setup. A completed final-feedback record is converted to results while preserving its snapshots and score. Personal reset clears only the personal store plus metadata revision. Full reset clears player stores and writes fresh metadata. None deletes the database. Appearance is applied after successful restore/full reset using the existing localStorage key; failure is reported separately with a retry action.
+- Restored active deadlines use the existing timeout recovery transaction. Browser file handling uses UTF-8 JSON, 16 MiB pack and 128 MiB backup limits in both directions. Files exceeding limits are rejected without truncation. Personal management and backup summaries do not render question or answer text.

@@ -81,7 +81,7 @@ function validateProvenance(value: unknown, issues: ValidationIssue[]): boolean 
     addIssue(issues, "provenance.authorship", "INVALID_PROVENANCE", "Authorship metadata must be an object.");
   } else {
     checkAllowedKeys(authorship, authorKeys, "provenance.authorship", issues);
-    if (!["human", "ai", "mixed", "unknown"].includes(String(authorship.kind))) {
+    if (typeof authorship.kind !== "string" || !["human", "ai", "mixed", "unknown"].includes(authorship.kind)) {
       addIssue(issues, "provenance.authorship.kind", "INVALID_PROVENANCE", "Authorship kind is not supported.");
     }
     if (authorship.attribution !== undefined && !validText(authorship.attribution, 1, 200)) {
@@ -93,7 +93,7 @@ function validateProvenance(value: unknown, issues: ValidationIssue[]): boolean 
     addIssue(issues, "provenance.generation", "INVALID_PROVENANCE", "Generation metadata must be an object.");
   } else {
     checkAllowedKeys(generation, generationKeys, "provenance.generation", issues);
-    if (!["none", "external-ai", "other"].includes(String(generation.method))) {
+    if (typeof generation.method !== "string" || !["none", "external-ai", "other"].includes(generation.method)) {
       addIssue(issues, "provenance.generation.method", "INVALID_PROVENANCE", "Generation method is not supported.");
     }
     if (generation.method === "none" && (generation.source !== undefined || generation.generatedAt !== undefined)) {
@@ -111,7 +111,7 @@ function validateProvenance(value: unknown, issues: ValidationIssue[]): boolean 
     addIssue(issues, "provenance.factualReview", "INVALID_PROVENANCE", "Factual review metadata must be an object.");
   } else {
     checkAllowedKeys(factualReview, reviewKeys, "provenance.factualReview", issues);
-    if (!["unreviewed", "editorially-reviewed", "fact-checked"].includes(String(factualReview.status))) {
+    if (typeof factualReview.status !== "string" || !["unreviewed", "editorially-reviewed", "fact-checked"].includes(factualReview.status)) {
       addIssue(issues, "provenance.factualReview.status", "INVALID_PROVENANCE", "Factual review status is not supported.");
     }
     if (factualReview.status === "unreviewed" && (factualReview.reviewer !== undefined || factualReview.reviewedAt !== undefined)) {
@@ -264,14 +264,19 @@ export function validateQuestionCollection(
   const idIndexes = new Map<string, number[]>();
   const sameBankPromptIndexes = new Map<string, number[]>();
   const allPromptIndexes = new Map<string, number[]>();
+  function addIndex(map: Map<string, number[]>, key: string, index: number) {
+    const indexes = map.get(key);
+    if (indexes) indexes.push(index);
+    else map.set(key, [index]);
+  }
   validated.forEach((result, index) => {
     if (!result.valid) return;
     const question = result.question;
-    idIndexes.set(question.id, [...(idIndexes.get(question.id) ?? []), index]);
+    addIndex(idIndexes, question.id, index);
     const fingerprint = normalizedPromptFingerprint(question.prompt);
     const promptKey = `${question.subcategoryId}\u0000${fingerprint}`;
-    sameBankPromptIndexes.set(promptKey, [...(sameBankPromptIndexes.get(promptKey) ?? []), index]);
-    allPromptIndexes.set(fingerprint, [...(allPromptIndexes.get(fingerprint) ?? []), index]);
+    addIndex(sameBankPromptIndexes, promptKey, index);
+    addIndex(allPromptIndexes, fingerprint, index);
   });
 
   const duplicateIndexes = new Set<number>();
@@ -295,17 +300,17 @@ export function validateQuestionCollection(
   const crossCategoryDuplicates: Array<{ firstIndex: number; duplicateIndex: number }> = [];
   for (const indexes of allPromptIndexes.values()) {
     if (indexes.length < 2) continue;
-    for (let right = 1; right < indexes.length; right += 1) {
-      const duplicateIndex = indexes[right];
-      const firstIndex = indexes.slice(0, right).find((candidate) => {
-        const earlier = validated[candidate];
-        const later = validated[duplicateIndex];
-        return earlier?.valid && later?.valid && earlier.question.subcategoryId !== later.question.subcategoryId;
-      });
+    const firstByBank = new Map<string, number>();
+    for (const duplicateIndex of indexes) {
+      const later = validated[duplicateIndex];
+      if (!later.valid) continue;
+      const bank = later.question.subcategoryId;
+      const firstIndex = [...firstByBank].find(([other]) => other !== bank)?.[1];
       if (firstIndex !== undefined) {
         crossCategoryDuplicates.push({ firstIndex, duplicateIndex });
         indexedIssues.push({ index: duplicateIndex, path: "prompt", code: "CROSS_CATEGORY_PROMPT", message: "Exact normalized prompt also appears in another ordinary bank; review this cross-category match." });
       }
+      if (!firstByBank.has(bank)) firstByBank.set(bank, duplicateIndex);
     }
   }
 

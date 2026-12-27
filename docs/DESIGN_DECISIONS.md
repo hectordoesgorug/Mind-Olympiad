@@ -44,15 +44,15 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - The future initial corpus target is 1,296 independently authored English questions: 12 per difficulty in each of 36 ordinary banks.
 - Validate accuracy, difficulty, accepted answer aliases, choices, and duplication. Do not generate questions at runtime.
 - Select unseen questions first, then least frequently seen, then least recently seen. Do not repeat a question in a game. Refuse to start when the required quota cannot be met.
-- Persist profile, sessions/history, encounters and personal questions in IndexedDB. Appearance remains the sole setting in the existing localStorage key pending backup integration. No cloud synchronization.
+- Persist profile, sessions/history, encounters and personal questions in IndexedDB. Appearance remains in the existing localStorage key and is included in manual backups. No cloud synchronization.
 - Resume the latest unfinished game and persist after each answer. Timed deadlines continue across reloads/background tabs; abandoned and completed games are distinguishable.
 - Prevent duplicate submissions. Show immediate feedback and require manual progression. Typed answers use exact normalized matching and accepted aliases while preserving meaningful mathematical symbols.
-- Future Settings must provide manual JSON backup/restore, scoped progress reset, and confirmed full-data reset.
+- Settings provides manual JSON backup/restore, scoped progress reset, personal-bank reset, and confirmed full-data reset.
 
 ## M2 question-bank architecture
 
 - The native question bank is bundled, read-only application data, updated only through releases. The release target is 12 independently authored English questions for each difficulty in each of 36 ordinary banks: 432 easy, 432 medium, 432 hard, 1,296 total.
-- The personal question bank contains player-owned additions separately from native records. M7 provides validated append-only storage; import/export UI and reset operations are future work.
+- The personal question bank contains player-owned additions separately from native records. M7 provides validated append-only storage, used by M8 personal imports. M8 provides personal export and reset controls.
 - The shared question record stores a logical bank origin, stable namespaced ID, ordinary subcategory ID, difficulty, plain-text prompt, four distinct choices, correct choice index, canonical answer, up to six aliases, optional explanation, provenance, and canonical UTC creation timestamp. Bank origin is independent of authorship and factual-review status.
 - Native IDs use `native:<stable-id>`; personal IDs use `personal:<stable-id>`. IDs do not derive from file names, positions, prompt text, or answer positions. The namespace and collision checks prevent imports from replacing native or existing personal records.
 - Provenance separates authorship (`human`, `ai`, `mixed`, or `unknown`), generation method/source/date, and factual-review status (`unreviewed`, `editorially-reviewed`, or `fact-checked`). Validation of an import never upgrades factual-review status.
@@ -62,13 +62,13 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - Coverage reports counts by bank and difficulty for native, personal, and combined data. Readiness is measured against 10 questions per bucket and the native release target of 12.
 - Synthetic fixtures are development-only and must never enter the bundled native question corpus.
 
-## Future question expansion and management
+## Question expansion and management (M8)
 
 - AI-assisted expansion is external and player-driven: choose an ordinary bank, difficulty, and quantity; copy a constrained prompt; obtain a JSON download from the player's preferred assistant; import it through validation. No AI endpoint, API key, network request, or provider-compliance guarantee is part of the app.
 - Generation prompts request a downloadable JSON file directly and instruct the assistant not to display questions, choices, answers, or explanations in the conversation. External assistants may ignore that instruction. This reduces accidental spoilers only; it is not an anti-cheat mechanism. Do not use encryption, substitution, or Base64 to conceal questions.
 - Imports validate all records and duplicates against native data, existing personal data, and the incoming pack. Only accepted new personal questions are added; native questions and existing personal records are never silently replaced. Summaries report accepted, duplicate, and invalid counts without question or answer text.
-- A future game session counts a question as repeated when it was answered or timed out in an earlier session. At five repeated questions, one non-blocking expansion suggestion may be shown at a safe feedback/navigation point. It must not interrupt a question or timer, is shown only once per session, and may be dismissed. Suggestions point to affected ordinary banks; ordinary games preselect the affected bank and tournaments recommend the responsible banks. The workflow remains available from Results and Settings. Suggestions never change an active game's selected questions. New questions become eligible in later games.
-- Future Settings support personal-bank export, import, and reset. Personal backups include personal questions. Resetting personal questions restores native-only play and does not delete completed game history. Session history must remain interpretable if a personal question is later removed.
+- A game session counts a question as repeated when it was answered or timed out in an earlier session. At five repeated questions, one non-blocking expansion suggestion is shown during feedback and may be dismissed. Suggestions point to affected ordinary banks; ordinary games preselect the affected bank and tournaments recommend the responsible banks. The workflow remains available from Results and Settings. Suggestions never change an active game's selected questions. New questions become eligible in later games.
+- Settings supports personal-bank export, import, and reset. Full backups include personal questions. Resetting personal questions restores native-only selection and preserves saved session snapshots and history, even when removed questions appear in a saved game.
 
 ## M3 game-domain decisions
 
@@ -86,7 +86,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - Main-category icon and arrow accents have theme-specific values. Their dark-theme colors keep clear separation from the dark card surfaces.
 - The main menu links to New Game/category browsing, History, Settings, and About. It contains no resume card, fabricated stats, or synthetic history. Child-category cards are informational until a later gameplay milestone.
 - Appearance preference is stored as one `light`, `dark`, or `system` value in localStorage under `mind-olympiad-appearance`. A pre-hydration script applies saved or system appearance before the page paints; the provider updates when the OS preference changes. Storage failures fall back to an in-memory selection and system CSS behavior.
-- This localStorage key is a narrow appearance-only exception. It is not authoritative profile/game persistence and must be considered by future backup/reset work without duplicating it as a second preference record.
+- This localStorage key is the sole authoritative persistent appearance preference. M8 backup/reset operations include it without introducing a second persistent preference record.
 - UI icons use the installed Lucide package. Display/body fonts use Cinzel and Inter when locally available, with system serif/sans-serif fallbacks; no remote font service is required.
 
 ## M7 local data decisions
@@ -94,4 +94,12 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - Display names are trimmed, limited to 40 characters and safely rendered as text. Blank names use Champion. No other personal details are requested.
 - IndexedDB schema version 1 stores profile, sessions, encounters, personal questions, and app metadata. An expected metadata revision is checked in the same transaction as each write. Gameplay mutations wait for a successful commit; a failed write leaves the previous committed state intact and offers refresh.
 - Persist the exact selected questions, permutations, requested/effective mode, Custom Mix IDs, score, answers, deadlines and repeat state. Restored feedback uses stored answer records. A reload or closed tab consumes at most the one expired active question before manual progression.
-- History displays the latest 50 entries by update time without deleting older records. Completed final feedback can be resumed; completed results can be viewed by saved session ID; abandoned sessions remain read-only history entries. Personal imports and backup/restore remain M8 work.
+- History displays the latest 50 entries by update time without deleting older records. Completed final feedback can be resumed; completed results can be viewed by saved session ID; abandoned sessions remain read-only history entries.
+
+## M8 file and recovery decisions
+
+- Guided generation supports all 36 ordinary banks, three difficulties and 1–100 questions, with 12 suggested. A copyable prompt requests a downloadable version-1 personal pack and unreviewed AI provenance. Tournament formats cannot own generated questions.
+- Pack review partitions rows into accepted, duplicate and invalid counts. Cross-category prompt matches are separate diagnostics. Partial valid imports require confirmation and are revalidated within the revision-checked write. Reimporting the same pack adds no records.
+- A full backup is `mind-olympiad-backup` version 1 and contains the exact complete local data snapshot, excluding revision and standalone native records. Restoration is a confirmed replacement. The current revision is checked in the transaction and a fresh local revision is assigned.
+- Reset Progress clears encounters, in-progress sessions and setup/current reference; completed final feedback becomes a completed results record. Personal reset preserves session snapshots. Full reset preserves the native corpus and unrelated localStorage values and returns the player to Champion and System appearance.
+- IndexedDB and localStorage cannot participate in one native transaction. Apply appearance only after the database commit, and report appearance failure as partial success with a retry. Browser-local timestamps govern restored deadlines. Both file directions enforce 16 MiB question-pack and 128 MiB backup limits; larger files are rejected explicitly.

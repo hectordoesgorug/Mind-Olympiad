@@ -2,6 +2,8 @@ import { MonitorCog } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ThemeSelector } from "@/components/theme-selector";
 import { ProfileSettings } from "@/components/profile-settings";
+import { QuestionBankSettings } from "@/components/question-bank-settings";
+import { DataManagement } from "@/components/data-management";
 
 export default function SettingsPage() {
   return (
@@ -20,6 +22,8 @@ export default function SettingsPage() {
         <ThemeSelector />
         <p className="settings-footnote">Your appearance choice is saved in this browser. It is separate from game and question data.</p>
       </section>
+      <QuestionBankSettings />
+      <DataManagement />
     </AppShell>
   );
 }

@@ -1,6 +1,6 @@
 # Mind Olympiad
 
-Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 108-question pilot supports ordinary games and eligible Subject and Grand Tournaments. Profiles, sessions, question encounters, and personal questions are stored locally in IndexedDB, including saved results and resumable games.
+Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 108-question pilot supports ordinary games and eligible Subject and Grand Tournaments. Profiles, sessions, question encounters, and personal questions are stored locally in IndexedDB, including saved results and resumable games. Settings supports local question-pack import/export, guided external prompt generation, full backup and restoration, and scoped resets.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ The approved product requirements and exact category taxonomy are recorded in [D
 
 ## Privacy and security
 
-The app has no account system, backend, analytics, or ads. Player data stays in the browser's `mind-olympiad` IndexedDB database (schema version 1); appearance uses the separate `mind-olympiad-appearance` localStorage key. Data can be lost through browser-data deletion, eviction, private-session termination, or changing origin. Backup and restore controls are planned for M8. See [Security](SECURITY.md) and [File Safety](docs/FILE_SAFETY.md).
+The app has no account system, backend, analytics, or ads. Player data stays in the browser's `mind-olympiad` IndexedDB database (schema version 1); appearance uses the separate `mind-olympiad-appearance` localStorage key. Data can be lost through browser-data deletion, eviction, private-session termination, or changing origin. Version-1 JSON backups contain readable questions and answers and can restore compatible local data. Question generation is an external, manually copied prompt workflow. See [Security](SECURITY.md) and [File Safety](docs/FILE_SAFETY.md).
 
 ## License
 

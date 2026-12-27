@@ -100,10 +100,12 @@ export function validateQuestionPack(
       .filter(({ code }) => code !== "CROSS_CATEGORY_PROMPT")
       .map((issue) => issue.index),
   );
+  const invalidRecordIndexes = new Set(collection.issues.filter(({ code }) => code !== "DUPLICATE_ID" && code !== "DUPLICATE_PROMPT" && code !== "CROSS_CATEGORY_PROMPT").map(({ index }) => index));
   rawQuestions.forEach((rawQuestion: unknown, index: number) => {
     if (!isObject(rawQuestion)) return;
     if (typeof rawQuestion.subcategoryId === "string" && !declared.has(rawQuestion.subcategoryId)) {
       invalidIndexes.add(index);
+      invalidRecordIndexes.add(index);
       issues.push({
         path: `questions[${index}].subcategoryId`,
         code: "PACK_CATEGORY_MISMATCH",
@@ -126,14 +128,16 @@ export function validateQuestionPack(
   }
 
   const acceptedQuestions: QuestionRecord[] = [];
-  let duplicateCount = collection.duplicateCount;
+  // Count each rejected record in one summary bucket, even if it has both errors and collisions.
+  let duplicateCount = new Set(collection.issues.filter(({ index, code }) => !invalidRecordIndexes.has(index) && (code === "DUPLICATE_ID" || code === "DUPLICATE_PROMPT")).map(({ index }) => index)).size;
+  const validRecords = new Set<unknown>(collection.validQuestions);
   let crossCategoryDuplicateCount = 0;
   const acceptedIds = new Set<string>();
   const acceptedPrompts = new Set<string>();
   for (let index = 0; index < rawQuestions.length; index += 1) {
     if (invalidIndexes.has(index)) continue;
-    const question = collection.validQuestions.find((candidate) => candidate === rawQuestions[index]);
-    if (!question) continue;
+    if (!validRecords.has(rawQuestions[index])) continue;
+    const question = rawQuestions[index] as QuestionRecord;
     const bankPrompt = `${question.subcategoryId}\u0000${normalizedPromptFingerprint(question.prompt)}`;
     if (existingIds.has(question.id) || acceptedIds.has(question.id) || existingSameBankPrompts.has(bankPrompt) || acceptedPrompts.has(bankPrompt)) {
       duplicateCount += 1;
@@ -144,25 +148,16 @@ export function validateQuestionPack(
     const fingerprint = normalizedPromptFingerprint(question.prompt);
     const matchesOtherCategory = [...existingFingerprintsByBank.entries()].some(
       ([bankId, fingerprints]) => bankId !== question.subcategoryId && fingerprints.has(fingerprint),
-    ) || acceptedQuestions.some(
-      (prior) => prior.subcategoryId !== question.subcategoryId && normalizedPromptFingerprint(prior.prompt) === fingerprint,
     );
     if (matchesOtherCategory) crossCategoryDuplicateCount += 1;
     acceptedQuestions.push(question);
     acceptedIds.add(question.id);
     acceptedPrompts.add(bankPrompt);
+    const bankFingerprints = existingFingerprintsByBank.get(question.subcategoryId) ?? new Set<string>();
+    bankFingerprints.add(fingerprint);
+    existingFingerprintsByBank.set(question.subcategoryId, bankFingerprints);
   }
 
-  const invalidRecordIndexes = new Set(
-    collection.issues
-      .filter(({ code }) => code !== "DUPLICATE_ID" && code !== "DUPLICATE_PROMPT" && code !== "CROSS_CATEGORY_PROMPT")
-      .map(({ index }) => index),
-  );
-  for (const index of invalidIndexes) {
-    if (rawQuestions[index] && isObject(rawQuestions[index]) && typeof rawQuestions[index].subcategoryId === "string" && !declared.has(rawQuestions[index].subcategoryId as string)) {
-      invalidRecordIndexes.add(index);
-    }
-  }
   const invalidCount = invalidRecordIndexes.size;
   return {
     validPackEnvelope: true,

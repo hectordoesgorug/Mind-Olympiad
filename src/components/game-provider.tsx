@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { combineQuestionBanks, loadNativeQuestionBank } from "@/lib/questions";
+import { combineQuestionBanks, loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
 import { abandonSession, advanceSession, processTimeout, restoreFeedback, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
 import type { GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
-import { readStorage, saveGame, saveProfile, StorageError } from "@/lib/persistence/database";
+import { addPersonalQuestions, readStorage, resetData, restoreBackup, saveGame, saveProfile, StorageError, type ResetScope } from "@/lib/persistence/database";
+import type { BackupV1 } from "@/lib/persistence/backup";
 import { emptyMetadata, normalizeDisplayName, resumable, type StorageSnapshot, type StoredSession } from "@/lib/persistence/model";
 
 type StartResult = { ok: true; id: string } | { ok: false; error: string };
@@ -24,6 +25,10 @@ interface GameContextValue {
   dismissSuggestion(sessionId: string): Promise<boolean>;
   enterResults(sessionId: string): Promise<boolean>;
   updateProfile(name: string): Promise<boolean>;
+  importQuestions(records: readonly QuestionRecord[], expectedRevision: number): Promise<boolean>;
+  exportSnapshot(): Promise<StorageSnapshot | null>;
+  restoreData(backup: BackupV1, expectedRevision: number): Promise<boolean>;
+  resetSavedData(scope: ResetScope, expectedRevision: number): Promise<boolean>;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -45,6 +50,18 @@ function updatedSnapshot(snapshot: StorageSnapshot, metadata: StorageSnapshot["m
 
 function messageFor(error: unknown): string { return error instanceof StorageError ? error.message : "Saved storage could not be accessed. Refresh saved state and try again."; }
 
+async function recoverExpired(snapshot: StorageSnapshot): Promise<StorageSnapshot> {
+  const session = currentRecord(snapshot)?.session;
+  const at = now();
+  if (session?.phase !== "question" || !session.currentDeadlineAt || Date.parse(at) < Date.parse(session.currentDeadlineAt)) return snapshot;
+  const outcome = processTimeout(session, snapshot.encounters, at);
+  if (!outcome.ok) return snapshot;
+  const record = feedbackRecord(outcome.value.session);
+  const encounter = outcome.value.history.find((item) => item.questionId === outcome.value.feedback.questionId)!;
+  const metadata = await saveGame(snapshot.metadata.revision, record, encounter);
+  return updatedSnapshot(snapshot, metadata, record, encounter);
+}
+
 export function GameProvider({ children }: { readonly children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<StorageSnapshot>(emptySnapshot);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -62,18 +79,7 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
     busyRef.current = true;
     setPending(true);
     try {
-      let loaded = await readStorage();
-      const session = currentRecord(loaded)?.session;
-      const at = now();
-      if (session?.phase === "question" && session.currentDeadlineAt && Date.parse(at) >= Date.parse(session.currentDeadlineAt)) {
-        const outcome = processTimeout(session, loaded.encounters, at);
-        if (outcome.ok) {
-          const record = feedbackRecord(outcome.value.session);
-          const encounter = outcome.value.history.find((item) => item.questionId === outcome.value.feedback.questionId)!;
-          const metadata = await saveGame(loaded.metadata.revision, record, encounter);
-          loaded = updatedSnapshot(loaded, metadata, record, encounter);
-        }
-      }
+      const loaded = await recoverExpired(await readStorage());
       publish(loaded);
       readyRef.current = true;
       setStatus("ready");
@@ -92,6 +98,27 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
   }, [refresh]);
 
   function canWrite() { return readyRef.current && !busyRef.current; }
+
+  async function changeData(expectedRevision: number, work: (previous: StorageSnapshot) => Promise<StorageSnapshot>, recover = false): Promise<boolean> {
+    if (!canWrite()) return false;
+    const previous = snapshotRef.current;
+    if (previous.metadata.revision !== expectedRevision) {
+      fail(new StorageError("conflict", "Saved data changed since confirmation. Refresh saved state and review the operation again."));
+      return false;
+    }
+    busyRef.current = true;
+    setPending(true);
+    try {
+      const committed = await work(previous);
+      publish(committed);
+      if (recover) {
+        // Restoration has already committed. A separate timeout failure must not be reported as a failed restore.
+        try { publish(await recoverExpired(committed)); } catch (cause) { fail(cause); }
+      }
+      return true;
+    } catch (cause) { fail(cause); return false; }
+    finally { busyRef.current = false; setPending(false); }
+  }
 
   async function commit(record: StoredSession, encounter?: QuestionEncounter): Promise<boolean> {
     if (!canWrite()) return false;
@@ -177,6 +204,25 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
         return true;
       } catch (cause) { fail(cause); return false; }
       finally { busyRef.current = false; setPending(false); }
+    },
+    importQuestions(records, expectedRevision) {
+      return changeData(expectedRevision, async (previous) => {
+        const metadata = await addPersonalQuestions(expectedRevision, records);
+        return { ...previous, metadata, personalQuestions: [...previous.personalQuestions, ...records] };
+      });
+    },
+    async exportSnapshot() {
+      if (!canWrite()) return null;
+      busyRef.current = true;
+      setPending(true);
+      try { return await readStorage(); } catch (cause) { fail(cause); return null; }
+      finally { busyRef.current = false; setPending(false); }
+    },
+    restoreData(backup, expectedRevision) {
+      return changeData(expectedRevision, () => restoreBackup(expectedRevision, backup), true);
+    },
+    resetSavedData(scope, expectedRevision) {
+      return changeData(expectedRevision, () => resetData(expectedRevision, scope));
     },
   };
 

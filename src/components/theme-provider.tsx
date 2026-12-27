@@ -2,12 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
-export type AppearancePreference = "light" | "dark" | "system";
+import type { AppearancePreference } from "@/lib/persistence/backup";
+export type { AppearancePreference } from "@/lib/persistence/backup";
 const STORAGE_KEY = "mind-olympiad-appearance";
 
 interface ThemeContextValue {
   readonly preference: AppearancePreference;
-  readonly setPreference: (preference: AppearancePreference) => void;
+  readonly setPreference: (preference: AppearancePreference) => boolean;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -62,12 +63,15 @@ export function ThemeProvider({ children }: Readonly<{ children: React.ReactNode
 
   const setPreference = useCallback((next: AppearancePreference) => {
     memoryPreference = next;
+    let persisted = true;
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Keep the selected appearance in memory if browser storage is unavailable.
+      persisted = false;
     }
     notifyPreferenceChange();
+    return persisted;
   }, []);
 
   const value = useMemo(() => ({ preference, setPreference }), [preference, setPreference]);

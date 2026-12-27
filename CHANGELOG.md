@@ -23,3 +23,5 @@ Notable changes to Mind Olympiad are recorded here.
 - Added coverage-driven Subject and Grand Tournament setup and allocation, including split group quotas, Lightning Mix timers, 900-point Expert Mix, and replayable Custom Mix selections using the shared engine and routes.
 - Added native IndexedDB v1 storage for local profiles, sessions, encounters, personal questions and metadata, with atomic outcome writes, stale revision protection and recoverable storage errors.
 - Added persisted profile greetings, latest-50 game history, saved result links, exact resume and timed reload recovery.
+- Added Question Bank settings, ordinary-bank prompt generation, spoiler-free personal-pack review and atomic import, export, and repeat-suggestion expansion links.
+- Added version-1 complete backups, transactional replacement restoration, scoped resets and separate appearance-persistence recovery feedback.

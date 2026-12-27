@@ -1,6 +1,7 @@
 import { combineQuestionBanks, loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
-import { setExpansionSuggestion, type QuestionEncounter } from "@/lib/game";
-import { emptyMetadata, normalizeDisplayName, resumable, savedSetup, validEncounter, validMetadata, validProfile, validStoredSession, type AppMetadata, type PlayerProfile, type StorageSnapshot, type StoredSession } from "./model";
+import { advanceSession, setExpansionSuggestion, type QuestionEncounter } from "@/lib/game";
+import { emptyMetadata, normalizeDisplayName, resumable, savedSetup, validEncounter, validMetadata, validProfile, validSnapshot, validStoredSession, type AppMetadata, type PlayerProfile, type StorageSnapshot, type StoredSession } from "./model";
+import { validateBackup } from "./backup";
 
 export const DATABASE_NAME = "mind-olympiad";
 export const DATABASE_VERSION = 1;
@@ -80,17 +81,16 @@ function validatedPersonal(input: unknown[]): QuestionRecord[] {
   return [...combined.personalQuestions];
 }
 
-export async function readStorage(name = DATABASE_NAME): Promise<StorageSnapshot> {
-  return transaction(name, Object.values(stores), "readonly", async (tx) => {
+async function readSnapshot(tx: IDBTransaction): Promise<StorageSnapshot> {
     const [metadataRows, profiles, sessions, encounters, personal] = await Promise.all([stores.metadata, stores.profile, stores.sessions, stores.encounters, stores.personal].map((store) => value(tx.objectStore(store).getAll())));
     if (metadataRows.length > 1 || profiles.length > 1 || (metadataRows.length === 0 && (profiles.length || sessions.length || encounters.length || personal.length))) inconsistent();
-    const metadata: unknown = metadataRows[0] ?? emptyMetadata;
-    if (!validMetadata(metadata) || !sessions.every(validStoredSession) || !encounters.every(validEncounter) || !profiles.every(validProfile)) inconsistent();
-    const unfinished = sessions.filter((record) => resumable(record.session));
-    if (unfinished.length > 1 || (unfinished.length && unfinished[0].id !== metadata.currentSessionId)) inconsistent();
-    if (metadata.currentSessionId !== null && !sessions.some((record) => record.id === metadata.currentSessionId && record.session.status !== "abandoned")) inconsistent();
-    return { metadata, profile: profiles[0] ?? null, sessions, encounters, personalQuestions: validatedPersonal(personal) };
-  });
+    const snapshot = { metadata: metadataRows[0] ?? emptyMetadata, profile: profiles[0] ?? null, sessions, encounters, personalQuestions: validatedPersonal(personal) };
+    if (!validSnapshot(snapshot)) inconsistent();
+    return snapshot;
+}
+
+export async function readStorage(name = DATABASE_NAME): Promise<StorageSnapshot> {
+  return transaction(name, Object.values(stores), "readonly", readSnapshot);
 }
 
 async function checkedMetadata(tx: IDBTransaction, expectedRevision: number): Promise<AppMetadata> {
@@ -174,5 +174,65 @@ export async function addPersonalQuestions(expectedRevision: number, records: re
     const nextMetadata = { ...metadata, revision: metadata.revision + 1 };
     await value(tx.objectStore(stores.metadata).put(nextMetadata));
     return nextMetadata;
+  });
+}
+
+async function replaceRecords(tx: IDBTransaction, storeName: string, records: readonly unknown[]) {
+  const store = tx.objectStore(storeName);
+  await value(store.clear());
+  for (const record of records) await value(store.add(record));
+}
+
+/** Restore the complete validated payload under a fresh local revision in one transaction. */
+export async function restoreBackup(expectedRevision: number, backup: unknown, name = DATABASE_NAME): Promise<StorageSnapshot> {
+  const validated = validateBackup(backup, loadNativeQuestionBank().questions);
+  if (!validated.valid) throw new StorageError("inconsistent", validated.error);
+  return transaction(name, Object.values(stores), "readwrite", async (tx) => {
+    const prior = await checkedMetadata(tx, expectedRevision);
+    const snapshot = { ...validated.snapshot, metadata: { ...validated.snapshot.metadata, revision: prior.revision + 1 } };
+    if (!validSnapshot(snapshot)) inconsistent();
+    await replaceRecords(tx, stores.profile, snapshot.profile ? [snapshot.profile] : []);
+    await replaceRecords(tx, stores.sessions, snapshot.sessions);
+    await replaceRecords(tx, stores.encounters, snapshot.encounters);
+    await replaceRecords(tx, stores.personal, snapshot.personalQuestions);
+    await replaceRecords(tx, stores.metadata, [snapshot.metadata]);
+    return snapshot;
+  });
+}
+
+export type ResetScope = "progress" | "personal" | "all";
+
+export async function resetData(expectedRevision: number, scope: ResetScope, name = DATABASE_NAME): Promise<StorageSnapshot> {
+  return transaction(name, Object.values(stores), "readwrite", async (tx) => {
+    const prior = await checkedMetadata(tx, expectedRevision);
+    const current = await readSnapshot(tx);
+    const revision = prior.revision + 1;
+    let next: StorageSnapshot;
+    if (scope === "all") {
+      for (const store of [stores.profile, stores.sessions, stores.encounters, stores.personal]) await value(tx.objectStore(store).clear());
+      next = { metadata: { ...emptyMetadata, revision }, profile: null, sessions: [], encounters: [], personalQuestions: [] };
+    } else if (scope === "personal") {
+      await value(tx.objectStore(stores.personal).clear());
+      next = { ...current, metadata: { ...prior, revision }, personalQuestions: [] };
+    } else if (scope === "progress") {
+      const sessionStore = tx.objectStore(stores.sessions);
+      const retained: StoredSession[] = [];
+      for (const record of current.sessions) {
+        if (record.session.status === "in-progress") {
+          await value(sessionStore.delete(record.id));
+        } else if (record.session.phase === "feedback") {
+          const result = advanceSession(record.session, record.session.updatedAt);
+          if (!result.ok) inconsistent();
+          const completed = { ...record, session: result.value, suggestionVisible: false };
+          await value(sessionStore.put(completed));
+          retained.push(completed);
+        } else retained.push(record);
+      }
+      await value(tx.objectStore(stores.encounters).clear());
+      next = { ...current, metadata: { ...emptyMetadata, revision }, sessions: retained, encounters: [] };
+    } else inconsistent();
+    if (!validSnapshot(next)) inconsistent();
+    await value(tx.objectStore(stores.metadata).put(next.metadata));
+    return next;
   });
 }

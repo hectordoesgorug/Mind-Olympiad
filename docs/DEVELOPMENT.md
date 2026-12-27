@@ -38,7 +38,7 @@ git diff --check
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
 - Game tests use deterministic random sources and explicit timestamps. `GameProvider` bridges the pure engine to the IndexedDB persistence module, then publishes committed state to the UI. Time Crunch recovers elapsed absolute deadlines on initialization and on resuming a question.
 - `src/data/question-packs/native/` contains three version-1 packs for `sci-general`, `sci-biology`, and `hist-ancient` with 36 read-only native records each. Native loading and cross-pack structural tests are in `src/lib/questions/native*.ts`.
-- `src/lib/persistence/` owns the `mind-olympiad` IndexedDB v1 schema, validation, revision checks, transaction handling, profile saves, game saves and validated personal-question addition. Native and personal questions are combined at selection time. No storage dependency or personal import/export UI is required.
+- `src/lib/persistence/` owns the `mind-olympiad` IndexedDB v1 schema, validation, revision checks, transactions, profile/game saves, personal-question addition, complete backup replacement and scoped resets. Native and personal questions are combined at selection time. No storage dependency is required.
 
 Question-pack JSON uses the version-1 envelope:
 
@@ -58,6 +58,10 @@ Question records require a bank `origin` (`native` or `personal`) matching a nam
 `npm run test:e2e` checks shell navigation, category setup, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus, and responsive gameplay using isolated Chromium contexts. It also exercises real tournament gameplay, forced mode and timers, Expert Mix scoring, Custom Mix limits and replay, and mixed-bank repeat suggestions. Representative M6 previews are captured under ignored `test-results/m6-previews/`.
 
 M7 adds real-browser persistence module tests using unique test database names and isolated Chromium contexts, plus reload, timer recovery, history, profiles, interrupted writes, unavailable storage, stale-tab conflict and personal-data protection checks. Synthetic fixtures are confined to tests. M7 previews are captured under `test-results/m7-previews/`.
+
+M8 adds unit coverage for prompt construction, pack round trips and complete backup validation. `e2e/expansion-recovery.spec.ts` exercises the normal file-input and download workflows in isolated Chromium contexts, restoration of sessions beyond the History display limit, transaction interruption, stale revision safety, resets, and independent appearance failures. `e2e/gameplay.spec.ts` checks navigation from the repeat suggestion and exact resume. M8 previews are under `test-results/m8-previews/`.
+
+The backup contract is `mind-olympiad-backup` schema version 1. See [Architecture](ARCHITECTURE.md) for its fields and transaction boundaries. Keep reset tests isolated from real browser storage. To repeat the full Chromium suite with hosted worker settings and retries disabled, run `npm run test:e2e -- --workers=2 --retries=0` twice.
 
 ## Dependency policy
 

@@ -353,6 +353,47 @@ html[data-theme="dark"] .category-card { --category-current: var(--category-acce
 .profile-form input { width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.65rem; color: var(--text); background: var(--surface); font: inherit; }
 .profile-form small { color: var(--text-muted); font-size: 0.78rem; }
 .profile-form .primary-button { justify-self: start; }
+.data-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; scroll-margin-top: 1rem; }
+.settings-panel + .data-panel { margin-top: 1rem; }
+.data-panel > h2, .data-panel h3, .data-panel h4 { margin: 0; font-family: Cinzel, Georgia, serif; font-weight: 650; }
+.data-panel h3 { font-size: 1rem; }
+.data-panel h4 { font-size: 0.9rem; }
+.data-panel p { margin: 0; }
+.data-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0; }
+.data-counts > div { padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--surface-soft); }
+.data-counts dt { color: var(--text-muted); font-size: 0.78rem; overflow-wrap: anywhere; }
+.data-counts dd { font-size: 1.35rem; font-weight: 700; margin: 0.15rem 0 0; }
+.data-counts.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.data-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+.data-actions [aria-pressed="true"] { border-color: var(--gold); background: var(--surface-soft); }
+.data-form { display: grid; gap: 0.55rem; }
+.data-form label { font-weight: 700; font-size: 0.88rem; }
+.data-form input, .data-form select, .data-panel textarea { width: 100%; min-width: 0; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--surface); color: var(--text); font: inherit; }
+.data-form input[type="file"] { font-size: 0.85rem; }
+.data-form small, .data-panel small { color: var(--text-muted); font-size: 0.78rem; }
+.data-form button { justify-self: start; }
+.data-panel textarea { resize: vertical; font-size: 0.83rem; line-height: 1.5; }
+.data-instructions { list-style: decimal; margin: 0; padding-inline-start: 1.3rem; display: grid; gap: 0.6rem; color: var(--text-muted); font-size: 0.9rem; }
+.data-review { padding: 1rem; border-radius: 0.8rem; border: 1px solid var(--border); display: grid; gap: 0.75rem; background: var(--surface-soft); }
+.data-success { color: var(--text); font-weight: 700; font-size: 0.9rem; }
+.coverage-details { min-width: 0; border: 1px solid var(--border); border-radius: 0.7rem; padding: 0.8rem; }
+.coverage-details summary { cursor: pointer; font-weight: 700; }
+.coverage-details > p { margin-top: 0.7rem; color: var(--text-muted); font-size: 0.8rem; }
+.coverage-group { margin-top: 1rem; }
+.coverage-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+.coverage-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+.coverage-table th, .coverage-table td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.coverage-table td small { display: block; font-size: 0.7rem; min-width: 4.5rem; }
+.reset-section { border-top: 1px solid var(--border); padding-top: 1rem; display: grid; gap: 0.75rem; }
+.reset-row { display: grid; gap: 0.65rem; grid-template-columns: 1fr auto; align-items: center; padding: 0.75rem; border: 1px solid var(--border); border-radius: 0.75rem; scroll-margin-top: 1rem; }
+.reset-row p { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.25rem; }
+.data-dialog { color: var(--text); margin: auto; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.data-dialog p { margin: 0.55rem 0 0.8rem; }
+.data-dialog::backdrop { background: rgb(8 10 20 / 70%); }
+.data-dialog .dialog-actions { margin-top: 1rem; }
+.data-panel button:disabled, .data-dialog button:disabled { opacity: 0.48; cursor: not-allowed; }
+.recommended-banks { border: 1px solid var(--border); border-radius: 0.7rem; padding: 0.8rem; display: grid; gap: 0.65rem; }
+@media (max-width: 520px) { .reset-row { grid-template-columns: 1fr; } .reset-row button { justify-self: start; } .data-actions > * { max-width: 100%; } .data-counts { gap: 0.35rem; } .data-counts > div { padding: 0.5rem; } }
 .history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
 .history-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 0.8rem; }
 .history-card h2 { margin: 0; font-family: Cinzel, Georgia, serif; font-size: 1.05rem; }
