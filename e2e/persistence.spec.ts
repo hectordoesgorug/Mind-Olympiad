@@ -166,10 +166,9 @@ test("exact progress, feedback, final feedback, history, anti-recycling and save
 });
 
 for (const lightning of [false, true]) test(`${lightning ? "Lightning Mix" : "Ordinary Time Crunch"} recovers exactly one expired deadline on reload`, async ({ page }) => {
-  await setup(page, "Time Crunch", lightning);
   const start = new Date("2026-12-27T03:00:00Z");
-  await page.clock.install({ time: start });
-  await page.clock.pauseAt(new Date(start.getTime() + 5000));
+  await page.clock.setFixedTime(start);
+  await setup(page, "Time Crunch", lightning);
   await begin(page);
   const duration = lightning ? 7 : 10;
   await expect(page.getByRole("timer")).toHaveText(`${duration} sec`);
@@ -177,7 +176,7 @@ for (const lightning of [false, true]) test(`${lightning ? "Lightning Mix" : "Or
   const original = before.sessions[0].session;
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Resume" })).toBeVisible();
-  await page.clock.fastForward((duration + 2) * 1000);
+  await page.clock.setFixedTime(new Date(start.getTime() + (duration + 2) * 1000));
   await page.reload();
   const resume = page.getByRole("link", { name: "Resume" });
   await expect(resume).toHaveAttribute("href", `/play?session=${original.id}`);

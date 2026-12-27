@@ -4,6 +4,7 @@ import pilot from "@/data/question-packs/native/general-science-pilot.v1.json";
 import biology from "@/data/question-packs/native/biology-pilot.v1.json";
 import ancient from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
 import { getCategoryById } from "@/lib/catalog";
+import { savedData } from "./persistence-helpers";
 
 const modeNames = ["Standard", "Time Crunch", "One Piece", "No Choice"] as const;
 type PilotRecord = (typeof pilot.questions)[number];
@@ -128,16 +129,21 @@ test("setup lists ordered banks and four modes, starts the pilot, and blocks inc
   await expect(page.getByRole("radiogroup", { name: "Game selection" }).getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
 });
 
-test("all four ordinary modes create the intended question interactions", async ({ page }) => {
-  for (const name of modeNames) {
-    await setup(page, name);
+for (const name of modeNames) {
+  test(`ordinary mode ${name} creates the intended question interactions`, async ({ page }) => {
     if (name === "Time Crunch") {
-      const time = new Date("2026-12-26T20:00:00.000Z");
-      await page.clock.install({ time });
-      await page.clock.pauseAt(new Date(time.getTime() + 5000));
+      // Fix the game clock while allowing Next.js navigation timers to run.
+      await page.clock.setFixedTime(new Date("2026-12-26T20:00:00.000Z"));
     }
-    await startSelected(page);
+    await begin(page, name);
+    await expect(page.locator(".mode-pill")).toHaveText(name);
     await expect(page.getByRole("button", { name: /Quit Game/ })).toBeVisible();
+    const initial = await savedData(page);
+    expect(initial.sessions).toHaveLength(1);
+    const session = initial.sessions[0].session;
+    expect(initial.metadata.currentSessionId).toBe(session.id);
+    expect(session).toMatchObject({ mode: name.toLowerCase().replace(" ", "-"), status: "in-progress", phase: "question", answers: [] });
+    expect(initial.encounters).toEqual([]);
     if (name === "No Choice") {
       await expect(page.getByLabel("Your answer")).toBeVisible();
       await expect(page.locator(".answer-choice")).toHaveCount(0);
@@ -145,7 +151,13 @@ test("all four ordinary modes create the intended question interactions", async 
       await expect(page.locator(".answer-choice")).toHaveCount(4);
       await expect(page.locator("#question-prompt")).toBeVisible();
     }
-    if (name === "Time Crunch") await expect(page.getByRole("timer")).toContainText("10 sec");
+    if (name === "Time Crunch") {
+      await expect(page.getByRole("timer")).toHaveText("10 sec");
+      expect(session.currentDeadlineAt).toBe(new Date(Date.parse(session.updatedAt) + 10_000).toISOString());
+    } else {
+      await expect(page.getByRole("timer")).toHaveCount(0);
+      expect(session.currentDeadlineAt).toBeNull();
+    }
     if (name === "No Choice") {
       const record = await currentRecord(page);
       await page.getByLabel("Your answer").fill(record.acceptedAliases?.[0] ?? record.canonicalAnswer);
@@ -153,11 +165,22 @@ test("all four ordinary modes create the intended question interactions", async 
     } else {
       await answerCurrent(page, true);
     }
+    await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Next Question" })).toBeVisible();
     await page.getByRole("button", { name: "Quit Game" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Quit Game" }).click();
-  }
-});
+    await expect(page).toHaveURL(/\/$/);
+
+    const saved = await savedData(page);
+    expect(saved.metadata.currentSessionId).toBeNull();
+    expect(saved.sessions).toHaveLength(1);
+    expect(saved.sessions[0].session).toMatchObject({
+      id: session.id, status: "abandoned", phase: "abandoned", currentDeadlineAt: null,
+      answers: [expect.objectContaining({ questionId: session.questions[0].question.id, correct: true, timedOut: false })],
+    });
+    expect(saved.encounters).toEqual([expect.objectContaining({ questionId: session.questions[0].question.id, encounterCount: 1 })]);
+  });
+}
 
 test("correct and incorrect choice feedback is immediate, clear, and manually advanced", async ({ page }) => {
   await begin(page, "Standard");
@@ -199,17 +222,15 @@ test("No Choice rejects blank input, accepts exact aliases, and submits with Ent
 });
 
 test("Time Crunch expires against its absolute deadline and handles elapsed background time", async ({ page }) => {
-  await setup(page, "Time Crunch");
   const time = new Date("2026-12-26T20:00:00.000Z");
-  await page.clock.install({ time });
-  await page.clock.pauseAt(new Date(time.getTime() + 5000));
-  await startSelected(page);
+  await page.clock.setFixedTime(time);
+  await begin(page, "Time Crunch");
   await expect(page.getByRole("timer")).toContainText("10 sec");
-  await page.clock.fastForward(7500);
+  await page.clock.setFixedTime(new Date(time.getTime() + 7500));
   await expect(page.getByRole("timer")).toHaveClass(/is-warning/);
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await expect(page.getByRole("link", { name: "Resume" })).toBeVisible();
-  await page.clock.fastForward(3000);
+  await page.clock.setFixedTime(new Date(time.getTime() + 10_500));
   await page.getByRole("link", { name: "Resume" }).click();
   await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
   await expect(page.getByText("Correct answer:")).toBeVisible();
@@ -401,9 +422,17 @@ async function startSelected(page: Page) {
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
   await page.getByRole("button", { name: "Begin Game" }).click();
   const replace = page.getByRole("dialog", { name: "An unfinished game is active" });
-  await expect(replace.or(page.locator("#question-prompt"))).toBeVisible();
-  if (await replace.isVisible()) await replace.getByRole("button", { name: "Abandon and Start New Game" }).click();
+  const question = page.locator("#question-prompt");
+  const errors = page.locator(".storage-notice[role=alert], .form-error[role=alert]");
+  await expect(replace.or(question).or(errors.first()).first()).toBeVisible();
+  expect(await errors.allTextContents(), "Begin Game displayed an error").toEqual([]);
+  if (await replace.isVisible()) {
+    await replace.getByRole("button", { name: "Abandon and Start New Game" }).click();
+    await expect(question.or(errors.first()).first()).toBeVisible();
+    expect(await errors.allTextContents(), "Replacing the active game displayed an error").toEqual([]);
+  }
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
+  await expect(question).toBeVisible();
 }
 
 test("Science Subject Tournament uses sibling questions and incomplete tournaments are blocked", async ({ page }) => {
@@ -447,18 +476,17 @@ test("All Categories and Science vs Humanities use real mixed-bank questions", a
 });
 
 test("Lightning Mix forces its timer without changing ordinary Time Crunch", async ({ page }) => {
+  const time = new Date("2026-12-27T01:00:00Z");
+  await page.clock.setFixedTime(time);
   await selectTournament(page, "grand-tournament", /Lightning Mix/, "");
   const modeGroup = page.getByRole("radiogroup", { name: "Game mode" });
   await expect(modeGroup.getByRole("radio", { name: /Time Crunch/ })).toHaveAttribute("aria-checked", "true");
   for (const mode of ["Standard", "One Piece", "No Choice"]) await expect(modeGroup.getByRole("radio", { name: new RegExp(mode) })).toBeDisabled();
-  const time = new Date("2026-12-27T01:00:00Z");
-  await page.clock.install({ time });
-  await page.clock.pauseAt(new Date(time.getTime() + 5000));
   await startSelected(page);
   await expect(page.getByRole("heading", { name: "Lightning Mix" })).toBeVisible();
   await expect(page.getByRole("timer")).toContainText("7 sec");
   await preview(page, "04-lightning-play");
-  await page.clock.fastForward(7000);
+  await page.clock.setFixedTime(new Date(time.getTime() + 7000));
   await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
   await expect(page.getByRole("timer")).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();
