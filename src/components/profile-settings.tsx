@@ -5,12 +5,9 @@ import { UserRound } from "lucide-react";
 import { useGame } from "@/components/game-provider";
 import { StorageNotice } from "@/components/storage-notice";
 import { displayNameLimit, normalizeDisplayName } from "@/lib/persistence/model";
-import { loadNativeQuestionBank } from "@/lib/questions";
-
-const nativeCount = loadNativeQuestionBank().questions.length;
 
 export function ProfileSettings() {
-  const { snapshot, status, ready, updateProfile } = useGame();
+  const { snapshot, nativeBank, status, ready, updateProfile } = useGame();
   const savedName = snapshot.profile?.displayName ?? "Champion";
   const [draft, setDraft] = useState<{ basedOn: string; value: string } | null>(null);
   const [message, setMessage] = useState("");
@@ -32,7 +29,7 @@ export function ProfileSettings() {
       <button className="primary-button" type="submit" disabled={!ready}>Save profile</button>
       {message && <p role={message === "Profile saved." ? "status" : "alert"} className={message === "Profile saved." ? "settings-footnote" : "form-error"}>{message}</p>}
     </form>}
-    {status === "ready" && <p className="settings-footnote">Native questions: {nativeCount} · Personal questions: {snapshot.personalQuestions.length}</p>}
+    {status === "ready" && nativeBank && <p className="settings-footnote">Native questions: {nativeBank.questions.length} · Personal questions: {snapshot.personalQuestions.length}</p>}
     <p className="settings-footnote">Your profile and games stay in this browser. Browser data deletion or eviction can remove them.</p>
   </section>;
 }

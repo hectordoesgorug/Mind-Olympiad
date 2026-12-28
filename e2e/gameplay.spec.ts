@@ -1,7 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { getCategoryById, getSubjectTournamentBanks } from "@/lib/catalog";
-import { loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
+import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
+import { type QuestionRecord } from "@/lib/questions";
 import { savedData } from "./persistence-helpers";
 
 const modeNames = ["Standard", "Time Crunch", "One Piece", "No Choice"] as const;

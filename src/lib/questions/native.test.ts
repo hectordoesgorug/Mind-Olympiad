@@ -4,10 +4,19 @@ import biologyPack from "@/data/question-packs/native/biology-pilot.v1.json";
 import ancientPack from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
 import chemistryPack from "@/data/question-packs/native/chemistry.v1.json";
 import physicsPack from "@/data/question-packs/native/physics.v1.json";
-import { loadNativeQuestionBank, validateNativeQuestionPack, validateQuestionCollection } from "@/lib/questions";
+import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
+import { requestNativeBank } from "./native-loader";
+import { validateNativeQuestionPack, validateQuestionCollection } from "@/lib/questions";
 import { selectGameQuestions } from "@/lib/game";
 
 describe("native question corpus", () => {
+  it("shares the same pending and validated native bank across consumers", async () => {
+    const first = requestNativeBank();
+    expect(requestNativeBank()).toBe(first);
+    expect(await first).toBe(loadNativeQuestionBank());
+    expect(requestNativeBank()).toBe(first);
+  });
+
   it("reuses only the default corpus and checks supplied packs on every call", () => {
     expect(loadNativeQuestionBank()).toBe(loadNativeQuestionBank());
     const pack = structuredClone(nativePack);

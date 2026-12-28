@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { savedData } from "./persistence-helpers";
-import { loadNativeQuestionBank } from "@/lib/questions";
+import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
 import { makeCoverageFixture } from "@/lib/questions/fixtures/synthetic";
 import { abandonSession, selectOrdinaryQuestions, startSession } from "@/lib/game";
 import type { StoredSession } from "@/lib/persistence/model";
@@ -40,6 +40,57 @@ async function answer(page: Page, correct = true) {
   await expect(page.getByRole("heading", { name: correct ? "Correct answer" : "Not quite" })).toBeVisible();
   return record.id;
 }
+
+test("native loading gates setup and imports, while home and saved play need no pack", async ({ page }) => {
+  let requests = 0;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/*.js*", async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes(records[0].id)) {
+      requests++;
+      await gate;
+    }
+    await route.fulfill({ response });
+  });
+  try {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Welcome, Champion!" })).toBeVisible();
+    expect(requests).toBe(0);
+    await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => requests).toBeGreaterThan(0);
+    await expect(page.getByText("Loading native questions…")).toBeVisible();
+    await expect(page.locator("#pack-file")).toBeDisabled();
+    await expect(page.locator(".coverage-details")).toHaveCount(0);
+    release();
+    await expect(page.locator("#pack-file")).toBeEnabled();
+    await setup(page);
+    await begin(page);
+    const prompt = await page.locator("#question-prompt").innerText();
+    const count = requests;
+    await page.reload();
+    await expect(page.locator("#question-prompt")).toHaveText(prompt);
+    expect(requests).toBe(count);
+  } finally {
+    release();
+  }
+});
+
+test("failed native download offers retry without false readiness", async ({ page }) => {
+  let fail = true;
+  await page.route("**/*.js*", async (route) => {
+    const response = await route.fetch();
+    if (fail && (await response.text()).includes(records[0].id)) return route.abort();
+    await route.fulfill({ response });
+  });
+  await page.goto("/categories/science", { waitUntil: "domcontentloaded" });
+  await expect(page.getByText(/Native questions could not be loaded/)).toBeVisible();
+  await expect(page.getByText(/Not ready|Ready to play/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Reload to retry" }).click();
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
+});
 
 test("local profile validation and greeting survive reload, while empty history is truthful", async ({ page }) => {
   await page.goto("/");

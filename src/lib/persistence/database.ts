@@ -1,4 +1,5 @@
-import { combineQuestionBanks, loadNativeQuestionBank, validateQuestionCollection, type QuestionRecord } from "@/lib/questions";
+import { requestNativeBank } from "@/lib/questions/native-loader";
+import { combineQuestionBanks, validateQuestionCollection, type QuestionRecord } from "@/lib/questions";
 import { advanceSession, setExpansionSuggestion, type QuestionEncounter } from "@/lib/game";
 import { emptyMetadata, normalizeDisplayName, resumable, savedSetup, validEncounter, validMetadata, validProfile, validSnapshot, validStoredSession, type AppMetadata, type PlayerProfile, type StorageSnapshot, type StoredSession } from "./model";
 import { validateBackup } from "./backup";
@@ -165,6 +166,7 @@ export async function saveProfile(expectedRevision: number, displayName: string,
 
 /** Add validated personal-origin records without replacing any existing record. */
 export async function addPersonalQuestions(expectedRevision: number, records: readonly unknown[], name = DATABASE_NAME): Promise<AppMetadata> {
+  const native = await requestNativeBank();
   return transaction(name, [stores.personal, stores.metadata], "readwrite", async (tx) => {
     const metadata = await checkedMetadata(tx, expectedRevision);
     const personal = tx.objectStore(stores.personal);
@@ -172,7 +174,7 @@ export async function addPersonalQuestions(expectedRevision: number, records: re
     const combined = validatedPersonal([...existing, ...records]);
     const incoming = combined.slice(existing.length);
     // A native overlap in saved data is allowed, but newly admitted records must be playable.
-    if (combineQuestionBanks(loadNativeQuestionBank().questions, incoming).personalQuestions.length !== incoming.length) inconsistent();
+    if (combineQuestionBanks(native.questions, incoming).personalQuestions.length !== incoming.length) inconsistent();
     for (const record of incoming) await value(personal.add(record));
     const nextMetadata = { ...metadata, revision: metadata.revision + 1 };
     await value(tx.objectStore(stores.metadata).put(nextMetadata));

@@ -253,7 +253,11 @@ export function validateQuestionCollection(
     };
   }
 
-  const validated = input.map((record) => validateQuestionRecord(record, expectedOrigin));
+  return checkCollectionDuplicates(input.map((record) => validateQuestionRecord(record, expectedOrigin)));
+}
+
+/** Recheck IDs and prompts across packs whose individual records already passed validation. */
+export function checkCollectionDuplicates(validated: readonly SingleQuestionValidation[]): QuestionCollectionValidation {
   const indexedIssues: Array<ValidationIssue & { index: number }> = [];
   const rejectedIndexes = new Set<number>();
   validated.forEach((result, index) => {

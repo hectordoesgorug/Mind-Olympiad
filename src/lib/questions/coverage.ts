@@ -1,7 +1,7 @@
 import { getOrdinaryQuestionBanks } from "@/lib/catalog";
 import { questionDifficulties, type QuestionBankOrigin, type QuestionDifficulty, type QuestionRecord } from "./model";
 import { combineValidatedCollections } from "./combine";
-import { validateQuestionCollection } from "./validation";
+import { validateQuestionCollection, type QuestionCollectionValidation } from "./validation";
 
 export const MINIMUM_QUESTIONS_PER_BUCKET = 10;
 export const NATIVE_TARGET_QUESTIONS_PER_BUCKET = 12;
@@ -77,7 +77,10 @@ export function calculateQuestionCoverage(
   nativeInput: unknown,
   personalInput: unknown,
 ): QuestionCoverageReport {
-  const native = validateQuestionCollection(nativeInput, "native");
+  return coverageForValidatedNative(validateQuestionCollection(nativeInput, "native"), personalInput);
+}
+
+export function coverageForValidatedNative(native: QuestionCollectionValidation, personalInput: unknown): QuestionCoverageReport {
   const personal = validateQuestionCollection(personalInput, "personal");
   const combined = combineValidatedCollections(native, personal);
   return {

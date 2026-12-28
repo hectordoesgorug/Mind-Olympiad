@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.P — Corpus scalability and performance validation. See the [benchmark report](docs/M9P.md) for local evidence and remaining limits.
+M9.P1 — Startup and native corpus delivery optimization. The [benchmark report](docs/M9P.md) records the first-use trade-off and pending device and hosting checks. The proposed 5,400 remains under review.
 
 ## Implemented
 

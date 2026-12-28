@@ -1,5 +1,7 @@
 # M9.P — Corpus scalability
 
+The original M9.P findings follow. See [M9.P1](#startup-and-native-corpus-delivery) for the updated recommendation and first-use measurements.
+
 **Further investigation required.** At 5,400 questions the revised build opened Science in 52 ms and Settings in 39 ms on this desktop. Cold homepage traffic still reached 5.18 MB. With 4× CPU slowdown, readiness took 1.84 s and the median longest task was 1.18 s. Keep the existing 1,296 target pending delivery and device review.
 
 ## Method
@@ -122,10 +124,145 @@ The two larger original packs had slightly different filler (3,920,070 vs 3,935,
 
 ## Local verification
 
-Lint, type checking and 77 Vitest tests in 10 files passed. Two full Chromium runs passed 54/54 each with two workers and zero retries. New tests cover default cache reuse, rechecking supplied packs and ordered cross-bank matches with same-bank precedence. The genuine static build generated 20 pages, with 982,063 bytes of JavaScript. All 180 records extracted from its five packs matched the baseline by ID and content. No benchmark markers appeared in the export. Hosted M9.P checks remain pending.
+Lint, type checking and 77 Vitest tests in 10 files passed. Two full Chromium runs passed 54/54 each with two workers and zero retries. New tests cover default cache reuse, rechecking supplied packs and ordered cross-bank matches with same-bank precedence. The genuine static build generated 20 pages, with 982,063 bytes of JavaScript. All 180 records extracted from its five packs matched the baseline by ID and content. No benchmark markers appeared in the export. [Hosted M9.P CI run #18](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52287784991) passed at `b3c3af6`.
 
 ## Changes and decision
 
 - The old combine path normalized almost the entire native collection per personal question. At 1,000 personal records isolated combination took 12,409 ms (12,215–12,663) and fell to 80 ms. A fingerprint map preserves all native matches in order and same-bank precedence. ASCII uses equivalent lowercase conversion while other text retains English locale handling.
 - Coverage reuses validated collections. Default native loading is cached and explicit inputs always checked. Setup and start share the provider pool. Setup reuses allocation across modes with identical quotas. Failed selection still computes full diagnostics. Settings reuses native coverage for an empty personal bank.
 - Before adopting 5,400, compare compressed static hosting and deferred bank loading against the same flows. Check cold startup and timed play on Poco X6. Physical devices, real networks, native Firefox/Safari and M10 effects remain unverified. All three schemas stay at version 1 and ordinary games still draw 10 questions per difficulty.
+
+## Startup and native corpus delivery
+
+**M9.P1 recommendation. Conditionally approve 5,400 and retain the shared deferred load.** At that size the median cold homepage took 106 ms instead of 408 ms on local uncompressed delivery. First Science setup took 207 ms instead of 50 ms. The full cold journey to a playable question improved in each paired scenario below. Before adopting the target, verify compressed delivery on the intended host and test first setup, responsiveness and timed play on Poco X6 with representative authored content. No production target changed.
+
+### Why the homepage paid for all five packs
+
+The root layout mounts GameProvider. The provider and persistence code imported the native loader through the shared questions entry point. Static JSON imports and module-level validation put all packs on the startup path. A warm HTTP cache still left the browser to execute code and validate the corpus in each new document.
+
+Setup and Settings now request a single dynamic import. A shared promise covers concurrent callers and the cached result lasts for the document. The build can split this import across several files. Pack validation feeds cross-pack duplicate checks and coverage directly, avoiding repeat record validation. Explicit inputs still receive full checks. Indexed matching, personal exclusions, shared pools and allocation reuse remain in place. There is no background preload, separate hosting service or per-bank scheduler.
+
+### Method
+
+Compared the optimized M9.P export at `b3c3af6` with the candidate on the same M9.P machine and Chromium setup at 1440 × 900, light appearance. Used production exports for 180 genuine questions and the isolated 5,400 fixture. The loopback server resolved exported HTML and Next navigation payloads including dotted page paths. It served raw bytes, Node gzip defaults or Brotli quality 5 (br), with one-hour caching. Checked response Content-Encoding and Chromium encoded and decoded sizes. No missing routes or page errors were recorded.
+
+Each profile had three fresh contexts. Values are medians with observed ranges in parentheses where shown. Times are milliseconds. Network rows use 40 ms latency and 10/4 Mbps down/up. Other rows use loopback. Only rows marked 4× use CPU slowdown. Results are local samples and can vary with scheduling, cache state and garbage collection.
+
+### Cold journey without a reload
+
+An additional 18 runs measured elapsed time from navigation through the greeting, a 60 ms sampling pause, New Game, Science and Begin to the first enabled answer grid. This measures the whole path directly. The main series below reloads before navigation to capture warm startup.
+
+| 5,400 profile | Original | Deferred |
+| --- | --- | --- |
+| Raw | 849 (845–853) | 778 (759–795) |
+| Brotli network | 1527 (1458–1558) | 1440 (1422–1440) |
+| Brotli network 4× | 3071 (3066–3548) | 2523 (2489–2550) |
+
+### Transfer and processing
+
+All sizes below are bytes. Total transfer uses Chromium transferSize including navigation and estimated headers, sampled 60 ms after readiness, so prefetch timing matters. JS columns are cold body sizes. Pack columns count whole JS files containing pack JSON, including any other bundled code. Compact records alone occupy 167,646 and 4,449,073 bytes respectively.
+
+| Profile | Cold transfer | JS decoded | JS encoded | Warm transfer | Pack files decoded through setup | Pack files encoded through setup |
+| --- | --- | --- | --- | --- | --- | --- |
+| 180 original raw | 889288 | 760331 | 760331 | 24302 | 219805 | 219805 |
+| 180 deferred raw | 721655 | 592698 | 592698 | 24302 | 169272 | 169272 |
+| 5,400 original raw | 5176024 | 5045961 | 5045961 | 24637 | 4505435 | 4505435 |
+| 5,400 deferred raw | 721214 | 592731 | 592731 | 24302 | 4454902 | 4454902 |
+| 5,400 original gzip | 352785 | 5045961 | 314533 | 6182 | 4505435 | 145949 |
+| 5,400 deferred gzip | 222793 | 592731 | 185030 | 6145 | 4454902 | 131098 |
+| 5,400 original br | 280660 | 5045961 | 244236 | 5858 | 4505435 | 84992 |
+| 5,400 deferred br | 211055 | 592731 | 175135 | 5813 | 4454902 | 70825 |
+
+Originally every pack file arrived on the homepage. With deferral, cold and warm homepages contained zero pack bytes. Each distinct pack file arrived once across two starts in the same document (one file at 180, two at 5,400). Resume required none. The synthetic templates and repeated provenance compress exceptionally well. Independently authored content could transfer substantially more bytes.
+
+Readiness means the saved profile greeting was visible. Script is CDP ScriptDuration, heap is sampled JSHeapUsedSize in MiB without forced collection, and max is the longest observed main-thread long task (zero means none reached 50 ms). Compression reduced original transfer sharply but left 5,045,961 decoded JS bytes and substantial execution time at 5,400.
+
+| Profile | Cold ready | Script | Max | Heap | Warm ready | Script | Max | Heap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 180 original raw | 136.2 (135.2–156) | 40.9 | 0 (0–0) | 4.2 | 89.1 (85.7–96) | 23 | 0 (0–0) | 5.7 |
+| 180 deferred raw | 107.1 (102.7–122.7) | 22.2 | 0 (0–0) | 3.5 | 72.2 (70.6–79.3) | 7.5 | 0 (0–0) | 5.5 |
+| 180 original raw 4× | 626.5 (610–651.5) | 212.1 | 122 (115–124) | 4.2 | 271.4 (263.5–274.7) | 111.5 | 86 (77–93) | 5.7 |
+| 180 deferred raw 4× | 570.7 (568.5–575.2) | 124.4 | 124 (119–131) | 3.5 | 188.4 (164.7–209.7) | 30.6 | 0 (0–0) | 5.5 |
+| 5,400 original raw | 407.9 (383.6–722) | 285.9 | 262 (257–471) | 23.7 | 320.9 (305.2–362.1) | 247.1 | 242 (230–246) | 36.7 |
+| 5,400 deferred raw | 106.1 (87.3–117.9) | 21.2 | 0 (0–0) | 3.5 | 31.3 (30.5–33.7) | 5.3 | 0 (0–0) | 5.5 |
+| 5,400 original gzip | 371.8 (368.3–382.7) | 269.9 | 249 (248–265) | 23.7 | 315 (310.1–318.4) | 234.6 | 229 (222–239) | 36.9 |
+| 5,400 deferred gzip | 110.1 (90.2–114.3) | 21.4 | 0 (0–0) | 3.5 | 75.3 (47–89.9) | 6.4 | 0 (0–0) | 5.5 |
+| 5,400 original br | 383.6 (375.3–387.9) | 270.5 | 253 (249–265) | 23.5 | 313.6 (313.4–354.9) | 246.8 | 242 (235–272) | 36.7 |
+| 5,400 deferred br | 106.2 (105.7–107.1) | 21.7 | 0 (0–0) | 3.5 | 31.6 (31.5–89.8) | 5.3 | 0 (0–0) | 5.5 |
+| 5,400 original raw 4× | 1950.6 (1949.5–1971.4) | 1505.2 | 1387 (1380–1396) | 23.5 | 1633.8 (1628.7–1634.3) | 1291.7 | 1251 (1244–1297) | 40.2 |
+| 5,400 deferred raw 4× | 534.2 (513.5–547.1) | 119.3 | 121 (114–126) | 3.5 | 188.7 (183.2–191.2) | 30.6 | 0 (0–0) | 5.5 |
+| 5,400 original br 4× | 2004.2 (1846.6–2498.1) | 1575.9 | 1460 (1303–1926) | 23.6 | 1685.1 (1602.2–2027.1) | 1375.7 | 1339 (1242–1621) | 36.7 |
+| 5,400 deferred br 4× | 526.3 (515–539.7) | 116.8 | 126 (113–129) | 3.5 | 204 (184.3–215.7) | 30.8 | 0 (0–0) | 5.5 |
+| 5,400 original raw network | 4637.5 (4617.1–4654) | 279.1 | 252 (250–261) | 23.1 | 362.8 (351.3–421.1) | 243.6 | 239 (223–271) | 36.3 |
+| 5,400 deferred raw network | 734.9 (718.1–783.4) | 25.9 | 0 (0–0) | 3.2 | 104.9 (103.6–134.9) | 6.2 | 0 (0–0) | 4.9 |
+| 5,400 original gzip network | 785.8 (772.3–914.6) | 283.5 | 261 (251–359) | 23.1 | 379.9 (369–402.1) | 245 | 239 (227–240) | 36.3 |
+| 5,400 deferred gzip network | 433.4 (405.6–446) | 22.1 | 0 (0–75) | 3.2 | 110.8 (86.4–120.4) | 5.3 | 0 (0–0) | 4.8 |
+| 5,400 original br network | 771.6 (754.5–794.5) | 302.3 | 280 (255–285) | 23.1 | 363.8 (351.7–418.7) | 245.4 | 240 (231–294) | 36.3 |
+| 5,400 deferred br network | 402.9 (384.9–419.2) | 21.7 | 0 (0–0) | 3.2 | 103.5 (87.3–107.5) | 5.4 | 0 (0–0) | 4.8 |
+
+### Setup and game start
+
+Science measures category click to enabled Begin. Start measures Begin to the first enabled answer grid. After quitting, the same path ran again. Max covers navigation through the second start. Load runs from the first deferred pack request to enabled setup. Tail starts at the last pack response and includes processing, validation, rendering and observation. Original loads are part of startup.
+
+| Profile | Science | Repeat | Start | Restart | Max | Load | Tail |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 180 original raw | 41.4 (39.7–50) | 17 (16.6–17.8) | 327.3 (324.5–336.3) | 16.5 (15.8–17.4) | 0 (0–0) | — | — |
+| 180 deferred raw | 48.5 (43.8–51.3) | 18.3 (18.2–20.7) | 333.2 (329.8–366.4) | 15.3 (12.5–15.7) | 0 (0–0) | 27.1 (20.1–28) | 25.5 (18.5–26.4) |
+| 180 original raw 4× | 219.9 (212.2–240.3) | 72.7 (68.1–79.3) | 427.7 (416.6–437.4) | 66.4 (63.6–71.6) | 82 (78–87) | — | — |
+| 180 deferred raw 4× | 218.1 (205.1–218.9) | 68.8 (68.3–79.2) | 477.1 (474.6–480.7) | 71 (52.5–78.6) | 87 (86–89) | 90.9 (89.6–96) | 89.4 (88.1–94.7) |
+| 5,400 original raw | 49.8 (45.8–64.2) | 23.3 (21.6–24.4) | 349.8 (344–351.4) | 12.1 (11.8–25.7) | 0 (0–0) | — | — |
+| 5,400 deferred raw | 206.9 (205.4–235.1) | 26.6 (19.5–29.3) | 345.1 (343.8–360.6) | 13.4 (12.3–16.9) | 124 (123–144) | 186.3 (184.7–209.6) | 169.7 (166.5–193.3) |
+| 5,400 original gzip | 45.1 (44.9–53.2) | 19.7 (17.7–19.8) | 351.3 (345.8–354.4) | 15.3 (12.5–15.4) | 0 (0–0) | — | — |
+| 5,400 deferred gzip | 205.6 (203.4–210.2) | 19.3 (19.2–22) | 336.1 (332.4–337.3) | 13.8 (13.3–14.7) | 122 (121–122) | 180.3 (179.9–183) | 167.6 (166.4–168.9) |
+| 5,400 original br | 64.4 (50.7–70.1) | 20.6 (19.3–22.4) | 349 (345.5–389.9) | 13.1 (12.4–13.4) | 0 (0–0) | — | — |
+| 5,400 deferred br | 208.2 (203.3–211.9) | 20.2 (19.1–20.3) | 342.3 (331.2–348.4) | 13.3 (12.4–14.2) | 121 (120–123) | 180 (178.4–186.5) | 166.5 (165.4–171.5) |
+| 5,400 original raw 4× | 257.8 (237.5–263.4) | 102.1 (102–112) | 505.1 (502.2–510.1) | 61.5 (60.9–68.3) | 86 (84–92) | — | — |
+| 5,400 deferred raw 4× | 895.1 (841.1–895.5) | 92.7 (90.3–98) | 500.5 (498.3–509.8) | 65.2 (55.1–78.4) | 628 (597–644) | 741.7 (711.3–765.4) | 726.7 (696–749) |
+| 5,400 original br 4× | 260.8 (247.7–366.4) | 116.5 (98.3–122.7) | 521.1 (494.5–565.7) | 74.5 (69.7–82.9) | 88 (82–94) | — | — |
+| 5,400 deferred br 4× | 839.7 (833.1–862.6) | 87.8 (81.4–94.6) | 497.2 (490.7–513.5) | 62.5 (60.9–80.2) | 606 (600–617) | 716 (708.4–734.6) | 703.7 (695.6–721.8) |
+| 5,400 original raw network | 183 (175.6–199.3) | 20.3 (18–41.1) | 393.1 (384.9–395.3) | 79 (75.4–81.2) | 0 (0–0) | — | — |
+| 5,400 deferred raw network | 4049 (4048.3–4080) | 16.1 (15.5–17.7) | 404.6 (383.6–414.4) | 84 (82.4–84.1) | 130 (126–132) | 3883 (3866.8–3904.1) | 169 (165.5–194.5) |
+| 5,400 original gzip network | 178.6 (175.6–194.5) | 31.4 (18–33) | 402.8 (383.1–405.4) | 70.3 (66.3–100.5) | 0 (0–0) | — | — |
+| 5,400 deferred gzip network | 492.8 (476.1–510.2) | 16.4 (16.2–16.8) | 393.1 (392.9–419.1) | 83.7 (69.2–85.4) | 124 (121–126) | 329.9 (323.4–353.8) | 164.8 (158.3–170) |
+| 5,400 original br network | 165.9 (159.1–175.7) | 16.6 (16.5–24.4) | 383 (375–406.9) | 81.7 (67.7–96.8) | 0 (0–0) | — | — |
+| 5,400 deferred br network | 422.9 (408.9–456.4) | 16.4 (15.7–17.2) | 404.3 (397.4–411) | 82.6 (70.1–88.3) | 122 (120–124) | 291.1 (290.2–305.2) | 167.9 (163.4–177.5) |
+
+Uncompressed throttled delivery moved roughly four seconds to the first Science visit. With Brotli that visit took 423 ms. Under 4× CPU slowdown even local raw delivery produced a 628 ms median long task on first use. The combined Brotli network and CPU journey recorded a 653 ms median maximum during navigation and starts. This pause is the main remaining device risk. It occurs before the game clock starts.
+
+### Direct routes, recovery and play
+
+Direct Science and Settings used a cleared HTTP cache and waited for enabled Begin and import respectively. Resume reloaded the active game after five advances and checked question six. Heap samples include any retained browser allocations.
+
+| Profile | Science | Max | Heap | Settings | Max | Heap | Resume | Max | Heap |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 180 original raw | 69.9 (68.7–88) | 0 | 18.1 | 108.1 (86.4–118.2) | 0 | 14.7 | 60.8 (48.8–62.7) | 0 | 11.9 |
+| 180 deferred raw | 60.6 (58.3–65.3) | 0 | 15 | 68.1 (66–74.2) | 0 | 14.2 | 31.8 (31.3–32.8) | 0 | 10.8 |
+| 180 original raw 4× | 355.9 (333.4–369.6) | 83 | 17.6 | 357.9 (355.7–402.8) | 86 | 19.4 | 249.6 (246.3–268.6) | 98 | 11.2 |
+| 180 deferred raw 4× | 277.2 (274.9–290.2) | 0 | 14.7 | 308.9 (300.1–315) | 53 | 14.1 | 166.2 (162.6–168.9) | 0 | 10.5 |
+| 5,400 original raw | 349.9 (332.8–367.6) | 225 | 54.5 | 367.8 (346.4–383.7) | 235 | 64.1 | 265.9 (263.8–283.4) | 233 | 36.3 |
+| 5,400 deferred raw | 200.7 (198.7–206.4) | 101 | 28.3 | 221.8 (202.7–258) | 102 | 34.9 | 33.9 (30.8–73.7) | 0 | 24.8 |
+| 5,400 original raw 4× | 1622.9 (1591–1665.8) | 1256 | 37.4 | 1614.9 (1542.3–1712.2) | 1267 | 44.4 | 1476.8 (1460.3–1498.4) | 1308 | 50.1 |
+| 5,400 deferred raw 4× | 812.4 (776.7–818.7) | 540 | 18.2 | 840.1 (824.7–848.2) | 539 | 26.7 | 146.6 (145.3–180.2) | 0 | 23.6 |
+
+Frame intervals and response times pool five answer and advance cycles per run. Long tasks count those starting during active play.
+
+| Profile | Frame interval | Answer to feedback | Advance | Long tasks |
+| --- | --- | --- | --- | --- |
+| 180 original raw | 16.7 (16.6–16.8) | 17 (15.3–34) | 17.2 (14.6–33.5) | 0 |
+| 180 deferred raw | 16.7 (16.5–16.8) | 16.6 (14.9–32.4) | 17.2 (16.6–34.4) | 0 |
+| 180 original raw 4× | 16.7 (16.6–16.8) | 33.5 (30.7–40.7) | 34.1 (32.3–66.8) | 0 |
+| 180 deferred raw 4× | 16.7 (16.5–33.3) | 33.7 (31.7–52.6) | 33.7 (31.4–53.3) | 0 |
+| 5,400 original raw | 16.7 (16.6–16.8) | 16.7 (13.8–31.3) | 16.7 (15.4–33.3) | 0 |
+| 5,400 deferred raw | 16.7 (16.6–16.8) | 16.8 (14.1–39.9) | 16.9 (15.8–26.3) | 0 |
+| 5,400 original raw 4× | 16.7 (16.6–33.4) | 33.4 (30.9–46.6) | 34 (32–66.4) | 0 |
+| 5,400 deferred raw 4× | 16.7 (16.6–16.8) | 33.8 (30.2–53.5) | 33.7 (30.6–50.8) | 0 |
+| 5,400 original br network | 16.7 (16.6–16.7) | 16.9 (14.3–36.2) | 16.8 (15.1–33.1) | 0 |
+| 5,400 deferred br network | 16.7 (16.6–16.8) | 16.2 (12.2–17.9) | 17.1 (16.2–33.5) | 0 |
+| 5,400 original br 4× | 16.7 (16.6–50) | 37.9 (33.1–51.1) | 34.8 (32–105.9) | 0 |
+| 5,400 deferred br 4× | 16.7 (16.5–33.4) | 33.4 (20.5–45.2) | 33.6 (29.7–50.4) | 0 |
+
+### Safeguards and verification
+
+Storage, History, profile access and saved snapshots remain independent of native availability. Setup and import wait for validation. Coverage stays hidden while pending. A failure shows an alert and reload action because the module runtime can retain a failed download. Reload can lose unsaved edits. It does not reset stored records. Import resolves the bank before opening the revision-checked transaction. New timers start after selection and restored timers retain absolute deadlines. No schema, rule or native record changed.
+
+Local lint and type checking passed. Vitest passed 78/78 across 10 files. Two full Chromium runs passed 56/56 each with CI enabled, two workers and zero retries. New tests cover concurrent reuse, delayed delivery, hidden coverage, disabled admission, failed setup, retry and snapshot recovery. The original compatibility and performance tests remain. The final production build generated 20 static pages and 984,134 bytes of JavaScript. All five extracted packs validated without issues and contained exactly the original 180 records by ID and content. The export scan found no benchmark markers. Hosted M9.P1 CI and physical-device acceptance remain pending.

@@ -4,6 +4,7 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- Deferred native questions until setup or Settings and added loading and retry feedback. Saved games can resume independently.
 - Indexed native prompts for personal-bank checks and reused native validation, playable pools and setup coverage to reduce repeated work.
 
 - Established the Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint, Vitest, and Playwright foundation.

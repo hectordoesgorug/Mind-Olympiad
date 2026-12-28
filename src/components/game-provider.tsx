@@ -1,7 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { combineQuestionBanks, loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
+import { usePathname } from "next/navigation";
+import { requestNativeBank } from "@/lib/questions/native-loader";
+import type { NativeQuestionBank } from "@/lib/questions/native-bank";
+import { combineQuestionBanks, type QuestionRecord } from "@/lib/questions";
 import { abandonSession, advanceSession, processTimeout, restoreFeedback, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
 import type { GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
 import { addPersonalQuestions, readStorage, resetData, restoreBackup, saveGame, saveProfile, StorageError, type ResetScope } from "@/lib/persistence/database";
@@ -16,6 +19,7 @@ interface GameContextValue {
   readonly pending: boolean;
   readonly error: string | null;
   readonly ready: boolean;
+  readonly nativeBank: NativeQuestionBank | null | undefined;
   readonly questions: readonly QuestionRecord[];
   refresh(): Promise<void>;
   startGame(categoryId: string, mode: GameMode, customBankIds: readonly string[]): Promise<StartResult>;
@@ -33,7 +37,6 @@ interface GameContextValue {
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
-const nativeBank = loadNativeQuestionBank();
 const emptySnapshot: StorageSnapshot = { metadata: emptyMetadata, profile: null, sessions: [], encounters: [], personalQuestions: [] };
 
 function now(): string { return new Date().toISOString(); }
@@ -72,9 +75,21 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
   const readyRef = useRef(false);
   const busyRef = useRef(false);
 
-  const questions = useMemo(() => snapshot.personalQuestions.length
+  const path = usePathname();
+  const [nativeBank, setNativeBank] = useState<NativeQuestionBank | null>();
+  useEffect(() => {
+    if (nativeBank !== undefined || !(path === "/settings" || path.startsWith("/categories/"))) return;
+    let active = true;
+    requestNativeBank().then(
+      (bank) => { if (active) setNativeBank(bank); },
+      () => { if (active) setNativeBank(null); },
+    );
+    return () => { active = false; };
+  }, [path, nativeBank]);
+
+  const questions = useMemo(() => !nativeBank ? [] : snapshot.personalQuestions.length
     ? combineQuestionBanks(nativeBank.questions, snapshot.personalQuestions).questions
-    : nativeBank.questions, [snapshot.personalQuestions]);
+    : nativeBank.questions, [nativeBank, snapshot.personalQuestions]);
 
   const publish = useCallback((next: StorageSnapshot) => { snapshotRef.current = next; setSnapshot(next); }, []);
   const fail = useCallback((cause: unknown) => { readyRef.current = false; setStatus("error"); setError(messageFor(cause)); }, []);
@@ -148,8 +163,9 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
   const active = (id: string) => { const current = currentRecord(snapshotRef.current); return current?.id === id ? current : undefined; };
 
   const context: GameContextValue = {
-    state, snapshot, status, pending, error, ready: status === "ready" && !pending, questions, refresh,
+    state, snapshot, status, pending, error, ready: status === "ready" && !pending, nativeBank, questions, refresh,
     async startGame(categoryId, mode, customBankIds) {
+      if (!nativeBank) return { ok: false, error: "native" };
       if (!canWrite()) return { ok: false, error: "storage" };
       const current = snapshotRef.current;
       const old = currentRecord(current);
@@ -210,6 +226,7 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       finally { busyRef.current = false; setPending(false); }
     },
     importQuestions(records, expectedRevision) {
+      if (!nativeBank) return Promise.resolve(false);
       return changeData(expectedRevision, async (previous) => {
         const metadata = await addPersonalQuestions(expectedRevision, records);
         return { ...previous, metadata, personalQuestions: [...previous.personalQuestions, ...records] };

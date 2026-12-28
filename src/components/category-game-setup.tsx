@@ -9,6 +9,7 @@ import { getCategoryById, getOrdinaryQuestionBanks, type CategoryRecord } from "
 import { selectGameQuestions, type GameMode, type SelectionResult } from "@/lib/game";
 import { summarizeCoverage } from "@/lib/questions/coverage";
 import { savedSetup, sessionHref, validSessionId, type SavedSetup } from "@/lib/persistence/model";
+import { NativeNotice } from "./native-notice";
 import { StorageNotice } from "@/components/storage-notice";
 
 const formatDescriptions: Readonly<Record<string, string>> = {
@@ -35,8 +36,9 @@ export function CategoryGameSetup({ category, items }: { readonly category: Cate
 }
 
 function SetupWithSavedSelection({ category, items }: { readonly category: CategoryRecord; readonly items: readonly CategoryRecord[] }) {
-  const { snapshot, state } = useGame();
+  const { snapshot, state, nativeBank } = useGame();
   const params = useSearchParams();
+  if (!nativeBank) return <AppShell title={category.name + " setup"} backHref="/categories" backLabel="All categories"><StorageNotice /><NativeNotice /></AppShell>;
   const id = params.get("replay");
   const replay = validSessionId(id) ? snapshot.sessions.find((record) => record.id === id && record.session.status === "completed" && record.session.phase === "results") : undefined;
   const candidate = replay ? savedSetup(replay.session) : state.lastSetup;

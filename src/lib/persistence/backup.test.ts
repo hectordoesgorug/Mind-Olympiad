@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { abandonSession, advanceSession, selectOrdinaryQuestions, startSession, submitAnswer, type GameSession } from "@/lib/game";
 import { makeCoverageFixture, makeSyntheticQuestion } from "@/lib/questions/fixtures/synthetic";
-import { loadNativeQuestionBank } from "@/lib/questions";
+import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
 import { createBackup, validateBackup } from "./backup";
 import { emptyMetadata, savedSetup, type StorageSnapshot } from "./model";
 import { readJsonFile } from "./files";
