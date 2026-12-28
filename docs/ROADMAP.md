@@ -36,25 +36,33 @@ Settings includes ordinary-bank coverage, guided external prompt generation, val
 
 M9.0 implemented the compatibility safeguard. Existing personal records and full backups remain valid when a native release introduces overlapping same-bank prompts. Native records take precedence in new gameplay; strict import admission and saved snapshots are preserved. Hosted [run #16](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52129596574) passed all checks.
 
-M9.1 completed all four Science banks with Chemistry and Physics. Hosted [run #17](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52193808137) passed. [M9.P](M9P.md) evaluates a larger proposal in isolation. The corpus now contains 180 of the target 1,296 native questions across five ordinary banks. The original 108 records are preserved. M9.2 through M9.10 remain planned, with 1,116 questions still to add across the remaining 31 ordinary banks, each with 12 questions per difficulty.
+M9.1 added Chemistry and Physics. Hosted [run #17](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52193808137) passed. [M9.P and M9.P1](M9P.md) measured scalability and deferred native loading. Hosted [run #19](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52291779543) passed for M9.P1.
 
-| Milestone | Subject or scope | Additional questions |
-|---|---|---:|
-| M9.0 | Compatibility safeguard | 0 |
-| M9.1 | Science | 72 |
-| M9.2 | History | 108 |
-| M9.3 | Philosophy & Society | 144 |
-| M9.4 | General Knowledge | 144 |
-| M9.5 | Mathematics | 144 |
-| M9.6 | Technology | 144 |
-| M9.7 | Language & Literature | 144 |
-| M9.8 | Arts & Culture | 144 |
-| M9.9 | Sports & Games | 144 |
-| M9.10 | Final corpus audit and regression testing | 0 |
+M9.1A.1 raised the native target to 50 easy, 50 medium and 50 hard questions per ordinary bank. General Science is the first bank to reach 150. The current corpus has 98 questions per difficulty. Rows after M9.1A.1 are planned.
 
-## Later milestones
+| Milestone | Subject or scope | Additional questions | Cumulative |
+|---|---|---:|---:|
+| M9.0 | Compatibility safeguard | 0 | 108 |
+| M9.1 | Chemistry and Physics | 72 | 180 |
+| M9.P1 | Startup optimization | 0 | 180 |
+| M9.1A.1 | General Science | 114 | 294 |
+| M9.1A.2 | Biology | 114 | 408 |
+| M9.1A.3 | Chemistry | 114 | 522 |
+| M9.1A.4 | Physics | 114 | 636 |
+| M9.2 | History | 564 | 1,200 |
+| M9.3 | Philosophy & Society | 600 | 1,800 |
+| M9.4 | General Knowledge | 600 | 2,400 |
+| M9.5 | Mathematics | 600 | 3,000 |
+| M9.6 | Technology | 600 | 3,600 |
+| M9.7 | Language & Literature | 600 | 4,200 |
+| M9.8 | Arts & Culture | 600 | 4,800 |
+| M9.9 | Sports & Games | 600 | 5,400 |
+| M9.10 | Final corpus audit and regression testing | 0 | 5,400 |
 
-- M10 — visual refinement and final platform acceptance.
-- M11 — deployment and release.
+## Release acceptance requirements
+
+- M9.10 — audit and benchmark the complete authored corpus.
+- M10 — test performance and animations on a physical Poco X6 during final platform acceptance.
+- M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

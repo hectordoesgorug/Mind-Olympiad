@@ -24,17 +24,17 @@ describe("question coverage reports", () => {
     expect(partial.combined.countsBySubcategory["sci-physics"].medium).toBe(1);
   });
 
-  it("distinguishes the ten-question minimum from the twelve-question native target", () => {
+  it("distinguishes the ten-question minimum from the 50-question native target", () => {
     const minimum = calculateQuestionCoverage(minimumReadyNativeFixture, []);
     expect(minimum.native.totalValidQuestions).toBe(1080);
     expect(minimum.native.readyForTenQuestionMinimum).toBe(true);
-    expect(minimum.native.readyForTwelveQuestionNativeTarget).toBe(false);
+    expect(minimum.native.readyForNativeTarget).toBe(false);
     expect(minimum.native.deficientNativeTargetBuckets).toHaveLength(108);
 
     const target = calculateQuestionCoverage(targetReadyNativeFixture, []);
-    expect(target.native.totalValidQuestions).toBe(1296);
-    expect(target.native.countsByDifficulty).toEqual({ easy: 432, medium: 432, hard: 432 });
-    expect(target.native.readyForTwelveQuestionNativeTarget).toBe(true);
+    expect(target.native.totalValidQuestions).toBe(5400);
+    expect(target.native.countsByDifficulty).toEqual({ easy: 1800, medium: 1800, hard: 1800 });
+    expect(target.native.readyForNativeTarget).toBe(true);
     expect(target.native.deficientNativeTargetBuckets).toHaveLength(0);
   });
 

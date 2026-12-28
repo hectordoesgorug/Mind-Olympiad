@@ -93,7 +93,7 @@ export function makeCoverageFixture(origin: QuestionBankOrigin, perBucket: numbe
 }
 
 export const minimumReadyNativeFixture = makeCoverageFixture("native", 10);
-export const targetReadyNativeFixture = makeCoverageFixture("native", 12);
+export const targetReadyNativeFixture = makeCoverageFixture("native", 50);
 export const emptyQuestionFixture: readonly QuestionRecord[] = [];
 export const partialNativeFixture = nativeExamples;
 

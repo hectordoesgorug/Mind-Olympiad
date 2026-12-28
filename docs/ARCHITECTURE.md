@@ -4,7 +4,7 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-The app includes local question-bank management, guided expansion, backup and recovery for persisted gameplay. The M9.1 native corpus contains five ordinary banks. All nine Subject and five Grand Tournament formats use actual distinct-question coverage to determine playability.
+The app includes local question-bank management, guided expansion, backup and recovery for persisted gameplay. The M9.1A.1 native corpus contains five ordinary banks. All nine Subject and five Grand Tournament formats use actual distinct-question coverage to determine playability.
 
 ## Approved boundaries
 
@@ -22,7 +22,7 @@ The app includes local question-bank management, guided expansion, backup and re
 - `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
 - Category detail pages show ordered banks, tournament variants, combined-bank coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` loads persisted sessions, profile, and encounter records before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the category setup route to restore saved selections. Static routes are retained.
 - `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and advances only on player action. `/result` uses engine result classification and score. On the fifth repeated outcome, the coordinator records suggestion presentation and publishes the suggestion together with answer or timeout feedback in one state update. Advance or dismissal hides it for the rest of the session.
-- Category setup and Settings request a shared dynamic import of `src/lib/questions/native-bank.ts`. Its five bundled packs contain 180 records, 12 per difficulty in General Science, Biology, Chemistry, Physics and Ancient & Prehistory. Each pack validates its envelope and records before collection-wide duplicate checks and coverage. The default result is cached per module. Explicit inputs are checked each time. The provider reuses the playable pool by personal array and setup reuses allocations. Settings reuses native coverage when there are no personal records.
+- Category setup and Settings request a shared dynamic import of `src/lib/questions/native-bank.ts`. Its five bundled packs contain 294 records. General Science has 50 per difficulty. Biology, Chemistry, Physics and Ancient & Prehistory each have 12 per difficulty. Each pack validates its envelope and records before collection-wide duplicate checks and coverage. The default result is cached per module. Explicit inputs are checked each time. The provider reuses the playable pool by personal array and setup reuses allocations. Settings reuses native coverage when there are no personal records.
 - Native availability is independent of storage. A failed load offers a reload and blocks new games and question admission. Admission awaits the bank before opening its write transaction. Saved games use their own snapshots and deadlines.
 
 ## Planned application areas
@@ -34,7 +34,7 @@ The app includes local question-bank management, guided expansion, backup and re
 - `src/lib/questions/validation.ts` validates records and collections, creates the deterministic normalized-prompt key, and reports same-bank duplicates separately from cross-category prompt matches.
 - `src/lib/questions/combine.ts` exposes a selection-facing native + personal pool and reports valid personal records excluded by a native same-bank prompt. Native records win the overlap in new gameplay; cross-category prompt matches remain available and are reported for review.
 - `src/lib/questions/pack.ts` parses JSON as untrusted input and validates version-1 personal packs against native data and all stored personal records, including excluded records.
-- `src/lib/questions/coverage.ts` reports native, stored personal, playable personal, excluded personal count, and combined playable coverage with 10/12-per-bucket readiness.
+- `src/lib/questions/coverage.ts` reports native, stored personal, playable personal, excluded personal count, and combined playable coverage against a minimum of 10 playable questions and a target of 50 native questions per difficulty in each ordinary bank.
 - Synthetic fixtures are isolated under `src/lib/questions/fixtures/`. Bundled production question packs live under `src/data/question-packs/native/`.
 
 Native questions are bundled, read-only data. Validated personal questions are stored separately in IndexedDB through the append-only import API. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.

@@ -4,15 +4,29 @@ Version-controlled native question-pack JSON lives here. Native records are read
 
 | Pack | Bank | Easy | Medium | Hard |
 |---|---|---:|---:|---:|
-| `general-science-pilot.v1.json` | `sci-general` | 12 | 12 | 12 |
+| `general-science-pilot.v1.json` | `sci-general` | 50 | 50 | 50 |
 | `biology-pilot.v1.json` | `sci-biology` | 12 | 12 | 12 |
 | `chemistry.v1.json` | `sci-chemistry` | 12 | 12 | 12 |
 | `physics.v1.json` | `sci-physics` | 12 | 12 | 12 |
 | `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 12 | 12 | 12 |
 
-The 180-record corpus leaves 1,116 records for the complete 1,296-question target. Per-record explanations cite reviewed sources, including OpenStax, Biology LibreTexts and NHGRI's Talking Glossary of Genetic Terms. The native loader validates the full collection for ID collisions across packs.
+## General Science expansion (M9.1A.1)
 
-Native provenance identifies AI authorship and editorial/source review. Independent subject-matter fact-checking remains outstanding. The other 31 ordinary banks have no native records.
+The approved target is 5,400 native questions. The current 294 leave 5,106 to add. General Science retains the original 36 records and adds `native:gs-037` through `native:gs-150`. The editorial groupings below count each question once and do not change the catalog. Geology includes solid Earth and rock processes. Water includes changes of state and salinity. Astronomy includes seasons and planetary atmospheres.
+
+| Topic | Original | Added easy | Added medium | Added hard | Total |
+|---|---:|---:|---:|---:|---:|
+| Measurement, methods and data | 0 | 7 | 6 | 6 | 19 |
+| Astronomy and space | 8 | 7 | 6 | 6 | 27 |
+| Water and hydrology | 5 | 6 | 7 | 6 | 24 |
+| Weather and climate | 3 | 6 | 7 | 6 | 22 |
+| Life science and ecology | 5 | 6 | 6 | 7 | 24 |
+| Geology, matter and energy | 15 | 6 | 6 | 7 | 34 |
+| Total | 36 | 38 | 38 | 38 | 150 |
+
+OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
+
+The native loader checks for ID collisions across all five packs. The other 31 ordinary banks have no native records.
 
 ## Science expansion (M9.1)
 

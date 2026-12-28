@@ -107,7 +107,7 @@ async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>,
     await expect(suggestion).toHaveCount(0);
     await page.getByRole("button", { name: "Next Question" }).click();
   }
-  throw new Error("The second game did not reach five previously encountered question IDs");
+  throw new Error("The replay did not reach five previously encountered question IDs");
 }
 
 test("setup lists ordered banks and four modes, starts the pilot, and blocks incomplete banks", async ({ page }) => {
@@ -117,7 +117,7 @@ test("setup lists ordered banks and four modes, starts the pilot, and blocks inc
   await expect(banks.nth(0)).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio")).toHaveCount(4);
   await expect(page.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
-  await expect(banks.nth(0)).toContainText("Ready to play · Easy 12/10 · Medium 12/10 · Hard 12/10");
+  await expect(banks.nth(0)).toContainText("Ready to play · Easy 50/10 · Medium 50/10 · Hard 50/10");
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   await expect(page.getByRole("heading", { name: "Question 1 of 30" })).toHaveCount(0);
@@ -289,10 +289,17 @@ test("five repeated questions raise one dismissible suggestion across later game
   test.setTimeout(120_000);
   await begin(page, "Standard");
   const priorIds = await finishGame(page);
+  for (let game = 2; game <= 5; game++) {
+    await page.getByRole("button", { name: "Play Again" }).click();
+    await startSelected(page);
+    for (const id of await finishGame(page)) priorIds.add(id);
+    expect(priorIds.size).toBe(game * 30);
+  }
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   const visibleAt = await answerUntilFifthRepeat(page, priorIds);
+  expect(visibleAt).toBe(4);
   await expect(repeatSuggestion(page).getByRole("link", { name: "Expand Question Bank" })).toHaveAttribute("href", "/expand?bank=sci-general");
   await page.reload();
   await expect(repeatSuggestion(page)).toBeVisible();
@@ -325,7 +332,7 @@ test("five repeated questions raise one dismissible suggestion across later game
 
 test("fifth repeat timeout presents once and advancing without dismissal does not bring it back", async ({ page }) => {
   test.setTimeout(120_000);
-  await begin(page, "Standard");
+  await begin(page, "Standard", "Biology");
   const priorIds = await finishGame(page);
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("radio", { name: /Time Crunch/ }).click();
@@ -408,7 +415,7 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
   await page.getByRole("dialog").getByRole("button", { name: "Quit Game" }).click();
 
   await page.goto("/categories/science");
-  await begin(page);
+  await begin(page, "Standard", "Biology");
   const priorIds = await finishGame(page);
   for (const id of earlierIds) priorIds.add(id);
   await page.screenshot({ path: `${previewDir}/07-results.png`, fullPage: true });
@@ -534,13 +541,15 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // The expanded native corpus has 60 hard records. Replay consumes the 30 unseen records first.
-  const secondIds = await finishGame(page);
-  expect([...secondIds].every((id) => !priorIds.has(id))).toBe(true);
-  for (const id of secondIds) priorIds.add(id);
-  await page.getByRole("button", { name: "Play Again" }).click();
-  await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
-  await startSelected(page);
+  // The first three games use 90 of the 98 hard questions.
+  for (let game = 2; game <= 3; game++) {
+    const ids = await finishGame(page);
+    expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
+    for (const id of ids) priorIds.add(id);
+    await page.getByRole("button", { name: "Play Again" }).click();
+    await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
+    await startSelected(page);
+  }
   await answerUntilFifthRepeat(page, priorIds);
   await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory/);
   await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();

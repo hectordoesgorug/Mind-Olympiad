@@ -41,7 +41,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 
 ## Question and session requirements
 
-- The future initial corpus target is 1,296 independently authored English questions: 12 per difficulty in each of 36 ordinary banks.
+- M9.1A.1 raised the approved native corpus target from 1,296 to 5,400 questions.
 - Validate accuracy, difficulty, accepted answer aliases, choices, and duplication. Do not generate questions at runtime.
 - Select unseen questions first, then least frequently seen, then least recently seen. Do not repeat a question in a game. Refuse to start when the required quota cannot be met.
 - Persist profile, sessions/history, encounters and personal questions in IndexedDB. Appearance remains in the existing localStorage key and is included in manual backups. No cloud synchronization.
@@ -51,7 +51,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 
 ## M2 question-bank architecture
 
-- The native question bank is bundled, read-only application data, updated only through releases. The release target is 12 independently authored English questions for each difficulty in each of 36 ordinary banks: 432 easy, 432 medium, 432 hard, 1,296 total.
+- The native question bank is bundled, read-only application data, updated only through releases. The release target is 50 independently authored English questions per difficulty in each of 36 ordinary banks. This gives 150 per bank, 1,800 per difficulty and 5,400 total.
 - The personal question bank contains player-owned additions separately from native records. M7 provides validated append-only storage, used by M8 personal imports. M8 provides personal export and reset controls.
 - The shared question record stores a logical bank origin, stable namespaced ID, ordinary subcategory ID, difficulty, plain-text prompt, four distinct choices, correct choice index, canonical answer, up to six aliases, optional explanation, provenance, and canonical UTC creation timestamp. Bank origin is independent of authorship and factual-review status.
 - Native IDs use `native:<stable-id>`; personal IDs use `personal:<stable-id>`. IDs do not derive from file names, positions, prompt text, or answer positions. The namespace and collision checks prevent imports from replacing native or existing personal records.
@@ -59,7 +59,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 - Version-1 JSON packs use `{ "format": "mind-olympiad-question-pack", "schemaVersion": 1, "subcategoryIds": [...], "questions": [...] }`. All listed subcategories and question references must be ordinary banks. Unsupported pack versions and malformed envelopes are rejected; malformed records are excluded while valid records can be accepted.
 - Prompt fingerprints use NFC Unicode normalization, case folding, trimming, and whitespace collapsing. Punctuation and mathematical symbols remain significant. Exact same-bank duplicates within a collection or in new imports are rejected; exact cross-category matches are reported separately for review. No semantic duplicate or factual check is claimed.
 - Combined pool functions accept native and personal collections, validate each collection, and give native records precedence for same-bank prompt matches. Previously valid personal records remain stored when later native content overlaps and are dynamically excluded from new games. Cross-category prompt matches remain available for review.
-- Coverage reports counts by bank and difficulty for native, stored personal, playable personal, and combined data. Settings shows the number of excluded stored personal records without revealing prompts or answers. Readiness is measured against 10 playable questions per bucket and the native release target of 12.
+- Coverage reports counts by bank and difficulty for native, stored personal, playable personal, and combined data. Settings shows the number of excluded stored personal records without revealing prompts or answers. Readiness is measured against 10 playable questions per bucket and the native release target of 50. Personal question generation retains its separate default of 12.
 - Synthetic fixtures are development-only and must never enter the bundled native question corpus.
 
 ## Question expansion and management (M8)

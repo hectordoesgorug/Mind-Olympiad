@@ -4,12 +4,12 @@ import { combineValidatedCollections } from "./combine";
 import { validateQuestionCollection, type QuestionCollectionValidation } from "./validation";
 
 export const MINIMUM_QUESTIONS_PER_BUCKET = 10;
-export const NATIVE_TARGET_QUESTIONS_PER_BUCKET = 12;
+export const NATIVE_TARGET_QUESTIONS_PER_BUCKET = 50;
 export const NATIVE_TARGET_COUNTS = {
-  easy: 432,
-  medium: 432,
-  hard: 432,
-  total: 1296,
+  easy: 1800,
+  medium: 1800,
+  hard: 1800,
+  total: 5400,
 } as const;
 
 export interface CoverageBucket {
@@ -26,7 +26,7 @@ export interface QuestionCoverageSet {
   readonly deficientMinimumBuckets: readonly CoverageBucket[];
   readonly deficientNativeTargetBuckets: readonly CoverageBucket[];
   readonly readyForTenQuestionMinimum: boolean;
-  readonly readyForTwelveQuestionNativeTarget: boolean;
+  readonly readyForNativeTarget: boolean;
 }
 
 export interface QuestionCoverageReport {
@@ -69,7 +69,7 @@ export function summarizeCoverage(
     deficientMinimumBuckets,
     deficientNativeTargetBuckets,
     readyForTenQuestionMinimum: deficientMinimumBuckets.length === 0,
-    readyForTwelveQuestionNativeTarget: deficientNativeTargetBuckets.length === 0,
+    readyForNativeTarget: deficientNativeTargetBuckets.length === 0,
   };
 }
 

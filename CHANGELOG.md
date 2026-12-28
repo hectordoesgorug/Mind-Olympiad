@@ -4,6 +4,8 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- Raised the native target to 5,400 and added 114 General Science questions. A new player can complete five ordinary General Science games before repeats. The gameplay minimum remains 10 questions per difficulty.
+
 - Deferred native questions until setup or Settings and added loading and retry feedback. Saved games can resume independently.
 - Indexed native prompts for personal-bank checks and reused native validation, playable pools and setup coverage to reduce repeated work.
 
