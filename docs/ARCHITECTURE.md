@@ -4,7 +4,7 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-M8 adds local question-bank management, guided expansion, backup and recovery to the existing persisted gameplay and static routes. The native pilot contains three ordinary banks and supports all fourteen tournament formats according to actual distinct-question coverage.
+The app includes local question-bank management, guided expansion, backup and recovery for persisted gameplay. The M9.1 native corpus contains five ordinary banks. All nine Subject and five Grand Tournament formats use actual distinct-question coverage to determine playability.
 
 ## Approved boundaries
 
@@ -22,7 +22,7 @@ M8 adds local question-bank management, guided expansion, backup and recovery to
 - `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
 - Category detail pages show ordered banks, tournament variants, combined-bank coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` loads persisted sessions, profile, and encounter records before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the category setup route to restore saved selections. Static routes are retained.
 - `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and advances only on player action. `/result` uses engine result classification and score. On the fifth repeated outcome, the coordinator records suggestion presentation and publishes the suggestion together with answer or timeout feedback in one state update. Advance or dismissal hides it for the rest of the session.
-- Native JSON is loaded statically through `src/lib/questions/native-bank.ts`, which validates each envelope and the combined collection, including cross-pack ID collisions. Malformed native data fails safely to an empty playable pool. The three pilot packs contain 108 records, 12 per difficulty in General Science, Biology, and Ancient & Prehistory.
+- Native JSON is loaded statically through `src/lib/questions/native-bank.ts`, which validates each envelope and the combined collection, including cross-pack ID collisions. Malformed native data fails safely to an empty playable pool. The five packs contain 180 records, 12 per difficulty in General Science, Biology, Chemistry, Physics, and Ancient & Prehistory.
 
 ## Planned application areas
 
@@ -38,7 +38,7 @@ M8 adds local question-bank management, guided expansion, backup and recovery to
 
 Native questions are bundled, read-only data. Validated personal questions are stored separately in IndexedDB through the append-only import API. Question IDs use `native:<stable-id>` and `personal:<stable-id>` namespaces. Provenance records authorship, generation, and factual review independently; import validation never marks content factually reviewed.
 
-The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates within a collection or in new imports to the same ordinary bank are rejected. A valid saved personal record that overlaps a later native release remains stored. The combined pool derives exclusions on demand without a schema change. Cross-category matches are reported separately for review. Structural validation does not independently establish factual accuracy; the pilot's provenance reports editorial/source review rather than independent subject-matter verification.
+The exact prompt duplicate key applies NFC Unicode normalization, case folding, trimming, and whitespace collapsing while preserving punctuation and mathematical symbols. It is deterministic and not a cryptographic digest. Exact duplicates within a collection or in new imports to the same ordinary bank are rejected. A valid saved personal record that overlaps a later native release remains stored. The combined pool derives exclusions on demand without a schema change. Cross-category matches are reported separately for review. The native corpus records editorial/source review in provenance; independent subject-matter verification remains outstanding.
 
 ## Game domain (M3–M6)
 

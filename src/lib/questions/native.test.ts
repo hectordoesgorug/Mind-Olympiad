@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import nativePack from "@/data/question-packs/native/general-science-pilot.v1.json";
 import biologyPack from "@/data/question-packs/native/biology-pilot.v1.json";
 import ancientPack from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
+import chemistryPack from "@/data/question-packs/native/chemistry.v1.json";
+import physicsPack from "@/data/question-packs/native/physics.v1.json";
 import { loadNativeQuestionBank, validateNativeQuestionPack, validateQuestionCollection } from "@/lib/questions";
+import { selectGameQuestions } from "@/lib/game";
 
-describe("native pilot corpus", () => {
+describe("native question corpus", () => {
   it("contains exactly 36 valid, uniquely identified General Science records balanced 12 per difficulty", () => {
     const validation = validateNativeQuestionPack(nativePack);
     expect(validation.validPackEnvelope).toBe(true);
@@ -25,16 +28,30 @@ describe("native pilot corpus", () => {
   it("loads valid data and exposes only banks with the engine's required coverage", () => {
     const bank = loadNativeQuestionBank();
     expect(bank.issues).toEqual([]);
-    expect(bank.questions).toHaveLength(108);
-    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "hist-ancient"]);
-    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(108);
-    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(108);
-    for (const pack of [nativePack, biologyPack, ancientPack]) {
+    expect(bank.questions).toHaveLength(180);
+    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient"]);
+    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 60, medium: 60, hard: 60 });
+    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(180);
+    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(180);
+    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack]) {
       const validated = validateNativeQuestionPack(pack);
       expect(validated.issues).toEqual([]);
       expect(validated.questions).toHaveLength(36);
       expect(bank.coverage.native.countsBySubcategory[pack.subcategoryIds[0]]).toEqual({ easy: 12, medium: 12, hard: 12 });
       expect(validated.questions.every((question) => question.origin === "native" && question.id.startsWith("native:") && question.choices[question.correctChoiceIndex] === question.canonicalAnswer && question.provenance.factualReview.status === "editorially-reviewed" && question.provenance.authorship.attribution === "OpenAI Codex" && question.explanation?.includes("https://"))).toBe(true);
+    }
+  });
+
+  it("can select an entire Science Subject Tournament from any of its four populated sibling banks", () => {
+    const bank = loadNativeQuestionBank();
+    for (const ordinary of ["sci-general", "sci-biology", "sci-chemistry", "sci-physics"]) {
+      const history = bank.questions.filter((q) => q.subcategoryId !== ordinary).map((q) => ({ questionId: q.id, encounterCount: 1, lastEncounterAt: "2026-12-27T01:00:00.000Z" }));
+      const result = selectGameQuestions(bank.questions, "sci-tournament", "standard", [], history, () => 0.5);
+      expect(result.ok).toBe(true);
+      if (!result.ok) throw new Error(result.error);
+      expect(result.buckets.map((bucket) => bucket.available)).toEqual([48, 48, 48]);
+      expect(result.questions).toHaveLength(30);
+      expect(result.questions.every(({ question }) => question.subcategoryId === ordinary && question.origin === "native")).toBe(true);
     }
   });
 

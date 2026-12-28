@@ -1,13 +1,11 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import pilot from "@/data/question-packs/native/general-science-pilot.v1.json";
-import biology from "@/data/question-packs/native/biology-pilot.v1.json";
-import ancient from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
-import { getCategoryById } from "@/lib/catalog";
+import { getCategoryById, getSubjectTournamentBanks } from "@/lib/catalog";
+import { loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
 import { savedData } from "./persistence-helpers";
 
 const modeNames = ["Standard", "Time Crunch", "One Piece", "No Choice"] as const;
-type PilotRecord = (typeof pilot.questions)[number];
+const native = loadNativeQuestionBank().questions;
 
 async function setup(page: Page, mode = "Standard", bankName = "General Science") {
   await page.goto("/categories/science");
@@ -21,13 +19,13 @@ async function begin(page: Page, mode = "Standard", bankName = "General Science"
   await startSelected(page);
 }
 
-function recordFor(prompt: string): PilotRecord {
-  const record = [...pilot.questions, ...biology.questions, ...ancient.questions].find((item) => item.prompt === prompt);
-  if (!record) throw new Error(`No pilot record matches prompt: ${prompt}`);
+function recordFor(prompt: string): QuestionRecord {
+  const record = native.find((item) => item.prompt === prompt);
+  if (!record) throw new Error(`No native record matches prompt: ${prompt}`);
   return record;
 }
 
-async function currentRecord(page: Page): Promise<PilotRecord> {
+async function currentRecord(page: Page): Promise<QuestionRecord> {
   return recordFor((await page.locator("#question-prompt").innerText()).trim());
 }
 
@@ -129,13 +127,22 @@ test("setup lists ordered banks and four modes, starts the pilot, and blocks inc
   await expect(page.getByRole("radiogroup", { name: "Game selection" }).getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
 });
 
-for (const name of modeNames) {
-  test(`ordinary mode ${name} creates the intended question interactions`, async ({ page }) => {
+for (const [bankName, bankId] of [["General Science", "sci-general"], ["Chemistry", "sci-chemistry"], ["Physics", "sci-physics"]] as const) for (const name of modeNames) {
+  test(`${bankName} ordinary mode ${name} creates the intended question interactions`, async ({ page }) => {
     if (name === "Time Crunch") {
       // Fix the game clock while allowing Next.js navigation timers to run.
       await page.clock.setFixedTime(new Date("2026-12-26T20:00:00.000Z"));
     }
-    await begin(page, name);
+    await setup(page, name, bankName);
+    if (bankName !== "General Science" && name === "Standard") {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await mkdir("test-results/m9.1-previews", { recursive: true });
+      await page.screenshot({ path: `test-results/m9.1-previews/${bankId}-setup.png`, fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
+    }
+    await startSelected(page);
+    if (bankName !== "General Science" && name === "Standard") {
+      await page.screenshot({ path: `test-results/m9.1-previews/${bankId}-gameplay.png`, fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
+    }
     await expect(page.locator(".mode-pill")).toHaveText(name);
     await expect(page.getByRole("button", { name: /Quit Game/ })).toBeVisible();
     const initial = await savedData(page);
@@ -143,6 +150,9 @@ for (const name of modeNames) {
     const session = initial.sessions[0].session;
     expect(initial.metadata.currentSessionId).toBe(session.id);
     expect(session).toMatchObject({ mode: name.toLowerCase().replace(" ", "-"), status: "in-progress", phase: "question", answers: [] });
+    expect(session.questions).toHaveLength(30);
+    expect(session.questions.every(({ question }) => question.origin === "native" && question.subcategoryId === bankId)).toBe(true);
+    for (const difficulty of ["easy", "medium", "hard"]) expect(session.questions.filter(({ question }) => question.difficulty === difficulty)).toHaveLength(10);
     expect(initial.encounters).toEqual([]);
     if (name === "No Choice") {
       await expect(page.getByLabel("Your answer")).toBeVisible();
@@ -451,7 +461,12 @@ test("Science Subject Tournament uses sibling questions and incomplete tournamen
   await preview(page, "01-subject-setup");
   await startSelected(page);
   await expect(page.getByRole("heading", { name: "Science Tournament" })).toBeVisible();
-  expect(["sci-general", "sci-biology"]).toContain((await currentRecord(page)).subcategoryId);
+  const siblings = getSubjectTournamentBanks("sci-tournament").map(({ id }) => id);
+  expect(siblings).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics"]);
+  const session = (await savedData(page)).sessions[0].session;
+  expect(session.questions).toHaveLength(30);
+  expect(session.questions.every(({ question }) => siblings.includes(question.subcategoryId))).toBe(true);
+  expect(siblings).toContain((await currentRecord(page)).subcategoryId);
   await expect(page.locator(".question-origin")).toBeVisible();
   await answerCurrent(page);
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
@@ -518,8 +533,15 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
+  // The expanded native corpus has 60 hard records. Replay consumes the 30 unseen records first.
+  const secondIds = await finishGame(page);
+  expect([...secondIds].every((id) => !priorIds.has(id))).toBe(true);
+  for (const id of secondIds) priorIds.add(id);
+  await page.getByRole("button", { name: "Play Again" }).click();
+  await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
+  await startSelected(page);
   await answerUntilFifthRepeat(page, priorIds);
-  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Ancient & Prehistory/);
+  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory/);
   await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
   await expect(repeatSuggestion(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();
@@ -536,11 +558,18 @@ test("Custom Mix enforces the picker limits, supports resume, and restores bank 
   const history = picker.getByRole("checkbox", { name: /Ancient & Prehistory/ });
   const physics = picker.getByRole("checkbox", { name: /Physics/ });
   const chemistry = picker.getByRole("checkbox", { name: /Chemistry/ });
+  const medieval = picker.getByRole("checkbox", { name: /Medieval & Early Modern/ });
+  const modern = picker.getByRole("checkbox", { name: /Modern World/ });
   await expect(picker.getByRole("checkbox")).toHaveCount(36);
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await medieval.check();
+  await modern.check();
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await medieval.uncheck();
+  await modern.uncheck();
   await chemistry.check();
   await physics.check();
-  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
   await chemistry.uncheck();
   await physics.uncheck();
   await general.check();

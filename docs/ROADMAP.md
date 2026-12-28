@@ -22,7 +22,7 @@ The static-compatible setup, `/play`, and `/result` routes connect the game engi
 
 ## M6 — Subject and Grand Tournaments (complete)
 
-The three-bank pilot contains 108 of 1,296 native questions, with 1,188 remaining. All nine Subject Tournaments and five Grand variants share the same engine and routes; current coverage enables Science and History Subject Tournaments plus all Grand formats with a valid Custom Mix selection. Hosted [run #12](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52034719120) passed on the M6 commit, and tournament gameplay and visuals were accepted.
+The three-bank pilot introduced 108 of 1,296 native questions. All nine Subject Tournaments and five Grand variants share the same engine and routes; M6 coverage enabled Science and History Subject Tournaments plus all Grand formats with a valid Custom Mix selection. Hosted [run #12](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52034719120) passed on the M6 commit, and tournament gameplay and visuals were accepted.
 
 ## M7 — Persistence, Profiles and History (complete)
 
@@ -34,9 +34,9 @@ Settings includes ordinary-bank coverage, guided external prompt generation, val
 
 ## M9 — Native corpus expansion
 
-M9.0 implements the compatibility safeguard for local review. Existing personal records and full backups remain valid when a native release introduces overlapping same-bank prompts. Native records take precedence in new gameplay; strict import admission and saved snapshots are preserved.
+M9.0 implemented the compatibility safeguard. Existing personal records and full backups remain valid when a native release introduces overlapping same-bank prompts. Native records take precedence in new gameplay; strict import admission and saved snapshots are preserved. Hosted [run #16](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52129596574) passed all checks.
 
-The remaining milestones are planned. The final corpus target is 1,296 native questions across 36 ordinary banks, with 12 per difficulty per bank. The existing 108 native pilot questions are retained.
+M9.1 adds Chemistry and Physics for local review, completing all four Science banks. The corpus now contains 180 of the target 1,296 native questions across five ordinary banks. The original 108 records are preserved. M9.2 through M9.10 remain planned, with 1,116 questions still to add across the remaining 31 ordinary banks, each with 12 questions per difficulty.
 
 | Milestone | Subject or scope | Additional questions |
 |---|---|---:|

@@ -10,7 +10,7 @@ import { installStorageTestModule, savedData } from "./persistence-helpers";
 
 const at = "2026-12-26T12:00:00.000Z";
 const native = loadNativeQuestionBank().questions;
-const personal = makeCoverageFixture("personal", 10).filter((q) => q.subcategoryId === "sci-physics");
+const personal = makeCoverageFixture("personal", 10).filter((q) => q.subcategoryId === "hist-medieval");
 const settings = (page: Page) => page.getByRole("region", { name: "Data Management" });
 
 async function readySettings(page: Page) {
@@ -50,7 +50,7 @@ async function preview(page: Page, name: string, selector?: string) {
   else { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await page.screenshot({ ...options, fullPage: true }); }
 }
 
-function start(id: string, mode: GameMode = "standard", bank = "sci-physics", pool = personal, custom: readonly string[] = [], encounters: readonly QuestionEncounter[] = []): GameSession {
+function start(id: string, mode: GameMode = "standard", bank = "hist-medieval", pool = personal, custom: readonly string[] = [], encounters: readonly QuestionEncounter[] = []): GameSession {
   const selected = selectGameQuestions(pool, bank, mode, custom, encounters, () => 0.5);
   if (!selected.ok) throw new Error(selected.error);
   const result = startSession(id, bank, mode, selected.questions, encounters, at, custom);
@@ -85,7 +85,7 @@ function record(session: GameSession, suggestionVisible = false): StoredSession 
 
 function backupFixture(historyCount = 1, finalFeedback = false): BackupV1 {
   const finished = finish(start("game-completed"), [], finalFeedback);
-  const activeOutcome = finalFeedback ? null : answer(start("game-active", "standard", "sci-physics", personal, [], finished.encounters), finished.encounters);
+  const activeOutcome = finalFeedback ? null : answer(start("game-active", "standard", "hist-medieval", personal, [], finished.encounters), finished.encounters);
   const current = activeOutcome?.session ?? finished.session;
   const historical = Array.from({ length: historyCount }, (_, index) => {
     const abandoned = abandonSession(start(`game-abandoned-${index}`), at);
@@ -103,8 +103,9 @@ function backupFixture(historyCount = 1, finalFeedback = false): BackupV1 {
 
 test("native corpus expansion preserves previously imported records and reports playable coverage", async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
-  const addedNative = native[0];
-  const priorNative = native.filter((question) => question.id !== addedNative.id);
+  const addedNative = native.find((question) => question.subcategoryId === "sci-physics" && question.difficulty === "easy")!;
+  const priorNative = native.filter((question) => !["sci-chemistry", "sci-physics"].includes(question.subcategoryId));
+  expect(priorNative).toHaveLength(108);
   const collision = makeSyntheticQuestion("personal", "prior-release", addedNative.subcategoryId, addedNative.difficulty, { prompt: `  ${addedNative.prompt.toUpperCase()}  ` });
   const pool = [collision, ...makeCoverageFixture("personal", 10).filter((question) => question.subcategoryId === addedNative.subcategoryId && question.id !== `personal:coverage-${addedNative.subcategoryId}-${addedNative.difficulty}-1`)];
   const finished = finish(start("game-upgrade-completed", "standard", addedNative.subcategoryId, pool));
@@ -133,7 +134,7 @@ test("native corpus expansion preserves previously imported records and reports 
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
   await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  const row = bank.getByRole("row", { name: /^General Science/ });
+  const row = bank.getByRole("row", { name: /^Physics/ });
   await expect(row).toContainText("12 + 9 = 21");
   await expect(bank).not.toContainText(collision.prompt.trim());
   await expect(bank).not.toContainText(collision.canonicalAnswer);
@@ -185,7 +186,7 @@ test("native corpus expansion preserves previously imported records and reports 
     await expect(secondBank.getByText("Imported 1 personal question.")).toBeVisible();
     expect((await savedData(second)).personalQuestions).toEqual(expect.arrayContaining([...original.personalQuestions, unrelated]));
 
-    const anotherNative = native[1];
+    const anotherNative = native.find((question) => question.subcategoryId === "sci-chemistry")!;
     const anotherCollision = makeSyntheticQuestion("personal", "another-prior-release", anotherNative.subcategoryId, anotherNative.difficulty, { prompt: anotherNative.prompt });
     const pluralBackup = { ...validated.backup, personalQuestions: [...validated.backup.personalQuestions, anotherCollision] };
     await restore(second, pluralBackup);
@@ -253,7 +254,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   await expect(section.getByRole("alert")).toContainText("version");
   expect(await savedData(page)).toEqual(original);
   const duplicate = makeSyntheticQuestion("personal", "native-collision", native[0].subcategoryId, "easy", { prompt: native[0].prompt });
-  const cross = makeSyntheticQuestion("personal", "cross-physics", "sci-physics", "easy", { prompt: native[0].prompt });
+  const cross = makeSyntheticQuestion("personal", "cross-medieval", "hist-medieval", "easy", { prompt: native[0].prompt });
   const invalid = { ...personal[0], id: "personal:invalid", choices: ["bad"] };
   const pack = { ...personalQuestionPack([...personal, duplicate, cross]), questions: [...personal, duplicate, cross, invalid] };
   await upload(page, "Import Question Pack", pack);
@@ -268,7 +269,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   expect(saved.sessions).toEqual(original.sessions);
   expect(saved.personalQuestions).toHaveLength(31);
   await section.getByText("Coverage by ordinary bank and difficulty").click();
-  await expect(section.getByRole("row", { name: /Physics/ })).toContainText("0 + 11 = 11");
+  await expect(section.getByRole("row", { name: /Medieval & Early Modern/ })).toContainText("0 + 11 = 11");
   await preview(page, "04-question-bank-settings", "#question-bank");
   await section.getByText("Coverage by ordinary bank and difficulty").click();
   await preview(page, "05-import-success", "#question-bank");
@@ -289,12 +290,12 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
     await expect(second.getByRole("region", { name: "Import review" }).locator("dd")).toHaveText(["31", "0", "0", "1"]);
     await second.getByRole("button", { name: "Confirm Import" }).click();
     await expect(second.getByText("Imported 31 personal questions.")).toBeVisible();
-    await second.goto("/categories/science");
-    await second.getByRole("radio", { name: /Physics/ }).click();
+    await second.goto("/categories/history");
+    await second.getByRole("radio", { name: /Medieval & Early Modern/ }).click();
     await second.getByRole("button", { name: "Begin Game" }).click();
     await expect(second.locator("#question-prompt")).toBeVisible();
     const started = (await savedData(second)).sessions[0].session;
-    expect(started.questions.every(({ question }) => question.origin === "personal" && question.subcategoryId === "sci-physics")).toBe(true);
+    expect(started.questions.every(({ question }) => question.origin === "personal" && question.subcategoryId === "hist-medieval")).toBe(true);
   } finally { await other.close(); }
 });
 
@@ -348,7 +349,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
     expect(choices.map((choice) => choice.slice(1).trim())).toEqual(question.choiceOrder!.map((index) => question.question.choices[index]));
     await second.goto("/result?session=game-completed");
     await expect(second.getByText("100% mastery")).toBeVisible();
-    await expect(second.getByRole("link", { name: "Generate Question Pack" })).toHaveAttribute("href", "/expand?bank=sci-physics");
+    await expect(second.getByRole("link", { name: "Generate Question Pack" })).toHaveAttribute("href", "/expand?bank=hist-medieval");
   } finally { await other.close(); }
 });
 
@@ -387,8 +388,8 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   expect(withoutPersonal).toEqual({ ...original, metadata: { ...original.metadata, revision: original.metadata.revision + 1 }, personalQuestions: [] });
   await page.goto("/result?session=game-completed");
   await expect(page.getByText("100% mastery")).toBeVisible();
-  await page.goto("/categories/science");
-  await page.getByRole("radio", { name: /Physics/ }).click();
+  await page.goto("/categories/history");
+  await page.getByRole("radio", { name: /Medieval & Early Modern/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
   await readySettings(page);
   await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();

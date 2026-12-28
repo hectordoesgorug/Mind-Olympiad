@@ -37,7 +37,7 @@ git diff --check
 - `src/app/categories/[mainSlug]/page.tsx` statically generates one setup route for each main category in the registry. Playability follows validated pooled coverage and format-specific quotas.
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
 - Game tests use deterministic random sources and explicit timestamps. `GameProvider` bridges the pure engine to the IndexedDB persistence module, then publishes committed state to the UI. Time Crunch recovers elapsed absolute deadlines on initialization and on resuming a question.
-- `src/data/question-packs/native/` contains three version-1 packs for `sci-general`, `sci-biology`, and `hist-ancient` with 36 read-only native records each. Native loading and cross-pack structural tests are in `src/lib/questions/native*.ts`.
+- `src/data/question-packs/native/` contains five version-1 packs for `sci-general`, `sci-biology`, `sci-chemistry`, `sci-physics`, and `hist-ancient` with 36 read-only native records each. Native loading and cross-pack structural tests are in `src/lib/questions/native*.ts`.
 - `src/lib/persistence/` owns the `mind-olympiad` IndexedDB v1 schema, validation, revision checks, transactions, profile/game saves, personal-question addition, complete backup replacement and scoped resets. Native and personal questions are combined at selection time. No storage dependency is required.
 
 Question-pack JSON uses the version-1 envelope:
@@ -62,6 +62,8 @@ M7 adds real-browser persistence module tests using unique test database names a
 M8 adds unit coverage for prompt construction, pack round trips and complete backup validation. `e2e/expansion-recovery.spec.ts` exercises the normal file-input and download workflows in isolated Chromium contexts, restoration of sessions beyond the History display limit, transaction interruption, stale revision safety, resets, and independent appearance failures. `e2e/gameplay.spec.ts` checks navigation from the repeat suggestion and exact resume. M8 previews are under `test-results/m8-previews/`.
 
 M9.0 adds native-corpus compatibility regression coverage in question combination, coverage, backup and selection tests. `e2e/storage.spec.ts` and `e2e/expansion-recovery.spec.ts` simulate earlier and expanded native corpora in isolated browser storage, including strict import admission after exclusions, retained snapshots and encounters, export and restoration, scoped resets, and count-only Settings presentation in Light and Dark. The test-only module loader supplies the earlier corpus without editing native JSON files. Preview screenshots are under `test-results/m9.0-previews/`.
+
+M9.1 validates the complete five-bank corpus and Science Tournament allocation. `e2e/gameplay.spec.ts` exercises all four ordinary modes in Chemistry and Physics, while the corpus-upgrade regression uses the M9.0 corpus and M9.1 Physics overlap. The personal-only browser game and reset shortfall use a still-unpopulated History bank. Representative Science setup and gameplay previews are under `test-results/m9.1-previews/`.
 
 The backup contract is `mind-olympiad-backup` schema version 1. See [Architecture](ARCHITECTURE.md) for its fields and transaction boundaries. Keep reset tests isolated from real browser storage. To repeat the full Chromium suite with hosted worker settings and retries disabled, run `npm run test:e2e -- --workers=2 --retries=0` twice.
 

@@ -26,3 +26,4 @@ Notable changes to Mind Olympiad are recorded here.
 - Added Question Bank settings, ordinary-bank prompt generation, spoiler-free personal-pack review and atomic import, export, and repeat-suggestion expansion links.
 - Added version-1 complete backups, transactional replacement restoration, scoped resets and separate appearance-persistence recovery feedback.
 - Preserved valid personal questions across native corpus expansions, with native precedence in new games, strict import collision checks, complete exports and backups, and count-only Settings exclusion reporting.
+- Added 36 native Chemistry questions and 36 native Physics questions, completing all four Science banks and increasing native coverage to 180 questions across five ordinary banks.

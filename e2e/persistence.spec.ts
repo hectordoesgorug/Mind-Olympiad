@@ -1,14 +1,12 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { savedData } from "./persistence-helpers";
-import general from "@/data/question-packs/native/general-science-pilot.v1.json";
-import biology from "@/data/question-packs/native/biology-pilot.v1.json";
-import ancient from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
+import { loadNativeQuestionBank } from "@/lib/questions";
 import { makeCoverageFixture } from "@/lib/questions/fixtures/synthetic";
 import { abandonSession, selectOrdinaryQuestions, startSession } from "@/lib/game";
 import type { StoredSession } from "@/lib/persistence/model";
 
-const records = [...general.questions, ...biology.questions, ...ancient.questions];
+const records = loadNativeQuestionBank().questions;
 
 async function preview(page: Page, name: string) {
   await mkdir("test-results/m7-previews", { recursive: true });

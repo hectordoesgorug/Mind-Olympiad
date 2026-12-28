@@ -21,7 +21,7 @@ export default function AboutPage() {
           <article className="about-card" key={title}><span className="about-icon"><Icon aria-hidden="true" size={21} /></span><h2>{title}</h2><p>{text}</p></article>
         ))}
       </section>
-      <p className="informational-note">A 108-question pilot across General Science, Biology, and Ancient &amp; Prehistory powers current gameplay. The planned native corpus contains 1,296 questions; 1,188 remain. Personal question packs can expand eligible banks through local import and external prompt generation.</p>
+      <p className="informational-note">180 native questions across all four Science banks and Ancient &amp; Prehistory power current gameplay. The planned native corpus contains 1,296 questions; 1,116 remain. Personal question packs can expand eligible banks through local import and external prompt generation.</p>
     </AppShell>
   );
 }
