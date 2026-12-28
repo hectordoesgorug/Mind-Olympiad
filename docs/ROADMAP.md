@@ -38,7 +38,7 @@ M9.0 implemented the compatibility safeguard. Existing personal records and full
 
 M9.1 added Chemistry and Physics. Hosted [run #17](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52193808137) passed. [M9.P and M9.P1](M9P.md) measured scalability and deferred native loading. Hosted [run #19](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52291779543) passed for M9.P1.
 
-M9.1A.1 raised the native target to 50 easy, 50 medium and 50 hard questions per ordinary bank. General Science is the first bank to reach 150. The current corpus has 98 questions per difficulty. Rows after M9.1A.1 are planned.
+M9.1A.1 raised the native target to 50 easy, 50 medium and 50 hard questions per ordinary bank. [Hosted run #20](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52297999214) passed for General Science. M9.1A.2 brought Biology to the same 150-question target. The five populated banks now contain 408 questions, 136 per difficulty. Another 4,992 remain. Rows after M9.1A.2 are planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|

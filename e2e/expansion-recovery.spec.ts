@@ -105,7 +105,8 @@ function backupFixture(historyCount = 1, finalFeedback = false): BackupV1 {
 test("native corpus expansion preserves previously imported records and reports playable coverage", async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
   const addedNative = native.find((question) => question.subcategoryId === "sci-physics" && question.difficulty === "easy")!;
-  const priorNative = native.filter((question) => ["sci-biology", "hist-ancient"].includes(question.subcategoryId) || (question.subcategoryId === "sci-general" && Number(question.id.slice("native:gs-".length)) <= 36));
+  const priorNative = native.filter((question) => question.subcategoryId === "hist-ancient" ||
+    (["sci-general", "sci-biology"].includes(question.subcategoryId) && Number(question.id.split("-").at(-1)) <= 36));
   expect(priorNative).toHaveLength(108);
   const collision = makeSyntheticQuestion("personal", "prior-release", addedNative.subcategoryId, addedNative.difficulty, { prompt: `  ${addedNative.prompt.toUpperCase()}  ` });
   const pool = [collision, ...makeCoverageFixture("personal", 10).filter((question) => question.subcategoryId === addedNative.subcategoryId && question.id !== `personal:coverage-${addedNative.subcategoryId}-${addedNative.difficulty}-1`)];
@@ -135,8 +136,9 @@ test("native corpus expansion preserves previously imported records and reports 
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
   await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  const general = bank.getByRole("row", { name: /^General Science/ });
-  await expect(general.getByText(/Ready · Target met/)).toHaveCount(3);
+  for (const name of [/^General Science/, /^Biology/]) {
+    await expect(bank.getByRole("row", { name }).getByText(/Ready · Target met/)).toHaveCount(3);
+  }
   const row = bank.getByRole("row", { name: /^Physics/ });
   await expect(row.getByText(/Ready · Below native target/)).toHaveCount(3);
   await expect(row).toContainText("12 + 9 = 21");

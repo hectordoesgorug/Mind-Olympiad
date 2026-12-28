@@ -9,36 +9,38 @@ const coverage = makeCoverageFixture("native", 10);
 const fixedRandom = () => 0.31;
 
 describe("ordinary selection", () => {
-  it.each(["standard", "time-crunch", "one-piece", "no-choice"] as const)("exhausts General Science in five complete %s games before repeating", (mode) => {
-    const pool = loadNativeQuestionBank().questions;
-    let history: readonly QuestionEncounter[] = [];
-    for (let game = 1; game <= 6; game++) {
-      const selection = selectOrdinaryQuestions(pool, "sci-general", mode, history, fixedRandom);
-      if (!selection.ok) throw new Error(selection.error);
-      expect(selection.questions).toHaveLength(30);
-      for (const difficulty of ["easy", "medium", "hard"]) {
-        expect(selection.questions.filter(({ question }) => question.difficulty === difficulty)).toHaveLength(10);
+  describe.each(["sci-general", "sci-biology"])("%s", (bankId) => {
+    it.each(["standard", "time-crunch", "one-piece", "no-choice"] as const)("exhausts the bank in five complete %s games before repeating", (mode) => {
+      const pool = loadNativeQuestionBank().questions;
+      let history: readonly QuestionEncounter[] = [];
+      for (let game = 1; game <= 6; game++) {
+        const selection = selectOrdinaryQuestions(pool, bankId, mode, history, fixedRandom);
+        if (!selection.ok) throw new Error(selection.error);
+        expect(selection.questions).toHaveLength(30);
+        for (const difficulty of ["easy", "medium", "hard"]) {
+          expect(selection.questions.filter(({ question }) => question.difficulty === difficulty)).toHaveLength(10);
+        }
+        const started = startSession("game-" + game, bankId, mode, selection.questions, history, at);
+        if (!started.ok) throw new Error(started.error);
+        let session = started.value;
+        for (const [index, { question, choiceOrder }] of selection.questions.entries()) {
+          expect(question).toMatchObject({ origin: "native", subcategoryId: bankId });
+          expect(history.some((entry) => entry.questionId === question.id)).toBe(game === 6);
+          const answer = submitAnswer(session, history, question.id, index, choiceOrder
+            ? { kind: "choice", displayedChoiceIndex: choiceOrder.indexOf(question.correctChoiceIndex) }
+            : { kind: "typed", text: question.canonicalAnswer }, at);
+          if (!answer.ok) throw new Error(answer.error);
+          history = answer.value.history;
+          expect(answer.value.session.repeatTracking.suggestionStatus).toBe(game === 6 && index >= 4 ? "available" : "not-available");
+          const next = advanceSession(answer.value.session, at);
+          if (!next.ok) throw new Error(next.error);
+          session = next.value;
+        }
+        expect(session.status).toBe("completed");
+        expect(session.repeatTracking.repeatCount).toBe(game === 6 ? 30 : 0);
+        expect(new Set(history.map((entry) => entry.questionId)).size).toBe(Math.min(game * 30, 150));
       }
-      const started = startSession("game-" + game, "sci-general", mode, selection.questions, history, at);
-      if (!started.ok) throw new Error(started.error);
-      let session = started.value;
-      for (const [index, { question, choiceOrder }] of selection.questions.entries()) {
-        expect(question).toMatchObject({ origin: "native", subcategoryId: "sci-general" });
-        expect(history.some((entry) => entry.questionId === question.id)).toBe(game === 6);
-        const answer = submitAnswer(session, history, question.id, index, choiceOrder
-          ? { kind: "choice", displayedChoiceIndex: choiceOrder.indexOf(question.correctChoiceIndex) }
-          : { kind: "typed", text: question.canonicalAnswer }, at);
-        if (!answer.ok) throw new Error(answer.error);
-        history = answer.value.history;
-        expect(answer.value.session.repeatTracking.suggestionStatus).toBe(game === 6 && index >= 4 ? "available" : "not-available");
-        const next = advanceSession(answer.value.session, at);
-        if (!next.ok) throw new Error(next.error);
-        session = next.value;
-      }
-      expect(session.status).toBe("completed");
-      expect(session.repeatTracking.repeatCount).toBe(game === 6 ? 30 : 0);
-      expect(new Set(history.map((entry) => entry.questionId)).size).toBe(Math.min(game * 30, 150));
-    }
+    });
   });
 
   it("selects 10 of each difficulty, preserves progressive order, and snapshots shuffled choices", () => {

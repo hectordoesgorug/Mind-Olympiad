@@ -25,15 +25,15 @@ describe("native question corpus", () => {
     expect(loadNativeQuestionBank([pack]).questions).toHaveLength(0);
   });
 
-  it("contains exactly 150 valid, uniquely identified General Science records balanced 50 per difficulty", () => {
-    const validation = validateNativeQuestionPack(nativePack);
+  it.each([["sci-general", nativePack], ["sci-biology", biologyPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
+    const validation = validateNativeQuestionPack(pack);
     expect(validation.validPackEnvelope).toBe(true);
     expect(validation.issues).toEqual([]);
     expect(validation.questions).toHaveLength(150);
     expect(validateQuestionCollection(validation.questions, "native").validQuestions).toHaveLength(150);
     expect(new Set(validation.questions.map(({ id }) => id)).size).toBe(150);
     expect(new Set(validation.questions.map(({ prompt }) => prompt.normalize("NFC").toLocaleLowerCase("en-US").trim().replace(/\s+/gu, " "))).size).toBe(150);
-    expect(validation.questions.every(({ id, subcategoryId, origin }) => id.startsWith("native:") && subcategoryId === "sci-general" && origin === "native")).toBe(true);
+    expect(validation.questions.every(({ id, subcategoryId, origin }) => id.startsWith("native:") && subcategoryId === bankId && origin === "native")).toBe(true);
     expect(validation.questions.every(({ choices, correctChoiceIndex, canonicalAnswer, acceptedAliases, provenance }) =>
       choices.length === 4 && new Set(choices.map((choice) => choice.toLocaleLowerCase("en-US").trim())).size === 4 &&
       choices[correctChoiceIndex] === canonicalAnswer && (acceptedAliases?.length ?? 0) > 0 && provenance.factualReview.status === "editorially-reviewed" &&
@@ -45,17 +45,17 @@ describe("native question corpus", () => {
   it("loads valid data and exposes only banks with the engine's required coverage", () => {
     const bank = loadNativeQuestionBank();
     expect(bank.issues).toEqual([]);
-    expect(bank.questions).toHaveLength(294);
+    expect(bank.questions).toHaveLength(408);
     expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient"]);
-    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 98, medium: 98, hard: 98 });
-    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(294);
-    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(294);
-    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(105);
-    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => bucket.subcategoryId === "sci-general")).toBe(false);
+    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 136, medium: 136, hard: 136 });
+    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(408);
+    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(408);
+    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(102);
+    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology"].includes(bucket.subcategoryId))).toBe(false);
     for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack]) {
       const validated = validateNativeQuestionPack(pack);
       expect(validated.issues).toEqual([]);
-      const perDifficulty = pack === nativePack ? 50 : 12;
+      const perDifficulty = pack === nativePack || pack === biologyPack ? 50 : 12;
       expect(validated.questions).toHaveLength(perDifficulty * 3);
       expect(bank.coverage.native.countsBySubcategory[pack.subcategoryIds[0]]).toEqual({ easy: perDifficulty, medium: perDifficulty, hard: perDifficulty });
       expect(validated.questions.every((question) => question.origin === "native" && question.id.startsWith("native:") && question.choices[question.correctChoiceIndex] === question.canonicalAnswer && question.provenance.factualReview.status === "editorially-reviewed" && question.provenance.authorship.attribution === "OpenAI Codex" && question.explanation?.includes("https://"))).toBe(true);
@@ -69,7 +69,7 @@ describe("native question corpus", () => {
       const result = selectGameQuestions(bank.questions, "sci-tournament", "standard", [], history, () => 0.5);
       expect(result.ok).toBe(true);
       if (!result.ok) throw new Error(result.error);
-      expect(result.buckets.map((bucket) => bucket.available)).toEqual([86, 86, 86]);
+      expect(result.buckets.map((bucket) => bucket.available)).toEqual([124, 124, 124]);
       expect(result.questions).toHaveLength(30);
       expect(result.questions.every(({ question }) => question.subcategoryId === ordinary && question.origin === "native")).toBe(true);
     }

@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.1A.1 — General Science has reached 150 questions. The five native banks now contain 294 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.1A.2 — Biology and General Science each have 150 questions. The five native banks now contain 408 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
 
 ## Implemented
 
@@ -125,11 +125,17 @@ M9.1A.1 — General Science has reached 150 questions. The five native banks now
 - [M9.P1 hosted run #19](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52291779543) passed at `5422c87`. The [benchmark report](docs/M9P.md) records the startup results and release checks.
 - Added 38 questions per difficulty in [General Science](src/data/question-packs/native/README.md). All 180 original records retained their IDs and content. The separate audit checked 114 new records against 20 source URLs and recalculated 12 numerical answers. The 294 native IDs and normalized prompts are unique.
 - Each ordinary mode completed five games with 150 distinct native questions in the domain tests. The sixth game repeated questions and enabled the suggestion at the fifth repeat. The Standard browser sequence also verified the suggestion and dismissal.
-- Local lint and type checking passed. Vitest passed 82/82 and Chromium passed 56/56 twice with two workers and zero retries. The build generated 20 static pages. The exported questions matched all 294 source records. A local production check loaded no packs on cold or warm homepages or saved-game reload, restored the exact sixth prompt, and verified setup and Settings. Hosted M9.1A.1 CI remains pending.
+- Local lint and type checking passed. Vitest passed 82/82 and Chromium passed 56/56 twice with two workers and zero retries. The build generated 20 static pages. The exported questions matched all 294 source records. A local production check loaded no packs on cold or warm homepages or saved-game reload, restored the exact sixth prompt, and verified setup and Settings. [Hosted M9.1A.1 run #20](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52297999214) passed at `17ac3c7` with a Node.js 20 action deprecation warning.
+
+## M9.1A.2 Biology
+
+- Added 38 [Biology questions](src/data/question-packs/native/README.md) per difficulty. The audit compared all 294 earlier records with `17ac3c7`, including IDs and provenance. All 408 IDs and normalized prompts are unique.
+- In every ordinary mode, both full banks supplied 150 distinct questions across five completed games. Game six triggered the suggestion on the fifth repeat. Chromium covered the Biology timeout and General Science dismissal paths.
+- Local lint and type checking passed. Vitest passed 87/87 and Chromium passed 56/56 twice with two workers and zero retries. The 20-page production build contained exactly the 408 source records. Two Biology starts shared one pack download. Cold and warm homepages and the restored sixth question required none. Hosted M9.1A.2 CI remains pending.
 
 ## Still not implemented
 
-- 5,106 additional native questions across 35 banks (M9.1A.2 through M9.9).
+- 4,992 additional native questions across 34 banks (M9.1A.3 through M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

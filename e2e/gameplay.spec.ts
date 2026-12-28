@@ -285,9 +285,8 @@ test("unfinished sessions resume, quit can be cancelled or confirmed, and missin
   await expect(page.getByRole("link", { name: "Return to the main menu" })).toHaveAttribute("href", "/");
 });
 
-test("five repeated questions raise one dismissible suggestion across later games", async ({ page }) => {
-  test.setTimeout(120_000);
-  await begin(page, "Standard");
+async function finishFiveGames(page: Page, bankName: string) {
+  await begin(page, "Standard", bankName);
   const priorIds = await finishGame(page);
   for (let game = 2; game <= 5; game++) {
     await page.getByRole("button", { name: "Play Again" }).click();
@@ -295,6 +294,12 @@ test("five repeated questions raise one dismissible suggestion across later game
     for (const id of await finishGame(page)) priorIds.add(id);
     expect(priorIds.size).toBe(game * 30);
   }
+  return priorIds;
+}
+
+test("five repeated questions raise one dismissible suggestion across later games", async ({ page }) => {
+  test.setTimeout(120_000);
+  const priorIds = await finishFiveGames(page, "General Science");
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
@@ -332,14 +337,14 @@ test("five repeated questions raise one dismissible suggestion across later game
 
 test("fifth repeat timeout presents once and advancing without dismissal does not bring it back", async ({ page }) => {
   test.setTimeout(120_000);
-  await begin(page, "Standard", "Biology");
-  const priorIds = await finishGame(page);
+  const priorIds = await finishFiveGames(page, "Biology");
   await page.getByRole("button", { name: "Play Again" }).click();
   await page.getByRole("radio", { name: /Time Crunch/ }).click();
   await page.clock.install();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   const visibleAt = await answerUntilFifthRepeat(page, priorIds, true);
+  expect(visibleAt).toBe(4);
   await expect(page.getByRole("timer")).toHaveCount(0);
 
   for (let index = visibleAt; index < 29; index += 1) {
@@ -415,7 +420,7 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
   await page.getByRole("dialog").getByRole("button", { name: "Quit Game" }).click();
 
   await page.goto("/categories/science");
-  await begin(page, "Standard", "Biology");
+  await begin(page, "Standard", "Chemistry");
   const priorIds = await finishGame(page);
   for (const id of earlierIds) priorIds.add(id);
   await page.screenshot({ path: `${previewDir}/07-results.png`, fullPage: true });
@@ -541,8 +546,8 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // The first three games use 90 of the 98 hard questions.
-  for (let game = 2; game <= 3; game++) {
+  // The first four games use 120 of the 136 hard questions.
+  for (let game = 2; game <= 4; game++) {
     const ids = await finishGame(page);
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);

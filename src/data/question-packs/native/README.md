@@ -5,14 +5,31 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | Pack | Bank | Easy | Medium | Hard |
 |---|---|---:|---:|---:|
 | `general-science-pilot.v1.json` | `sci-general` | 50 | 50 | 50 |
-| `biology-pilot.v1.json` | `sci-biology` | 12 | 12 | 12 |
+| `biology-pilot.v1.json` | `sci-biology` | 50 | 50 | 50 |
 | `chemistry.v1.json` | `sci-chemistry` | 12 | 12 | 12 |
 | `physics.v1.json` | `sci-physics` | 12 | 12 | 12 |
 | `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 12 | 12 | 12 |
 
+## Biology expansion (M9.1A.2)
+
+The five packs contain 408 native questions, with 136 per difficulty and 4,992 remaining toward 5,400. Biology retains the original 36 questions and adds `native:bio-037` through `native:bio-150`. Each record counts once under its primary topic. The plant group includes flowering plant reproduction. The genetics group includes meiosis and chromosome inheritance.
+
+| Topic | Original | Added easy | Added medium | Added hard | Total |
+|---|---:|---:|---:|---:|---:|
+| Cell biology and biochemistry | 6 | 7 | 6 | 6 | 25 |
+| Molecular genetics and heredity | 14 | 7 | 6 | 6 | 33 |
+| Evolution, ecology, behavior and classification | 7 | 6 | 7 | 6 | 26 |
+| Botany and plant physiology | 9 | 6 | 7 | 6 | 28 |
+| Animal structure, physiology and immunity | 0 | 8 | 6 | 8 | 22 |
+| Microbiology, virology and fungi | 0 | 2 | 4 | 2 | 8 |
+| Reproduction and development | 0 | 2 | 2 | 4 | 8 |
+| Total | 36 | 38 | 38 | 38 | 150 |
+
+OpenAI Codex authored and reviewed six batches of 19 against 38 pages of OpenStax *Biology 2e*. Each explanation cites its source. Review covered terminology, species and conditions, distractors, typed aliases, difficulty and overlap with earlier prompts. Separate calculations checked glycolysis products, gamete combinations, endosperm chromosome sets, cardiac output and vital capacity. The records identify AI authorship and editorial review. Independent specialist review and timed play calibration with players remain pending.
+
 ## General Science expansion (M9.1A.1)
 
-The approved target is 5,400 native questions. The current 294 leave 5,106 to add. General Science retains the original 36 records and adds `native:gs-037` through `native:gs-150`. The editorial groupings below count each question once and do not change the catalog. Geology includes solid Earth and rock processes. Water includes changes of state and salinity. Astronomy includes seasons and planetary atmospheres.
+General Science retains the original 36 records and adds `native:gs-037` through `native:gs-150`. The editorial groupings below count each question once and do not change the catalog. Geology includes solid Earth and rock processes. Water includes changes of state and salinity. Astronomy includes seasons and planetary atmospheres.
 
 | Topic | Original | Added easy | Added medium | Added hard | Total |
 |---|---:|---:|---:|---:|---:|

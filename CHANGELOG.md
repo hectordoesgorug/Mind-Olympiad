@@ -4,6 +4,8 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- Added 114 Biology questions. Biology and General Science each support five repeat-free ordinary games for a new player. The five populated banks now contain 408 native questions.
+
 - Raised the native target to 5,400 and added 114 General Science questions. A new player can complete five ordinary General Science games before repeats. The gameplay minimum remains 10 questions per difficulty.
 
 - Deferred native questions until setup or Settings and added loading and retry feedback. Saved games can resume independently.
