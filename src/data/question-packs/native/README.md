@@ -7,12 +7,30 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `general-science-pilot.v1.json` | `sci-general` | 50 | 50 | 50 |
 | `biology-pilot.v1.json` | `sci-biology` | 50 | 50 | 50 |
 | `chemistry.v1.json` | `sci-chemistry` | 50 | 50 | 50 |
-| `physics.v1.json` | `sci-physics` | 12 | 12 | 12 |
+| `physics.v1.json` | `sci-physics` | 50 | 50 | 50 |
 | `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 12 | 12 | 12 |
+
+## Physics expansion (M9.1A.4)
+
+The four Science banks contain 600 questions. With Ancient & Prehistory, the five packs contain 636 questions, 212 per difficulty. Another 4,764 remain toward 5,400.
+
+Physics retains its original 36 records and adds `native:phys-037` through `native:phys-150`. Each question appears once under its primary topic. The rotation group includes centripetal acceleration. The historical M9.1 table below uses the original grouping.
+
+| Topic | Original | Added easy | Added medium | Added hard | Total |
+|---|---:|---:|---:|---:|---:|
+| Linear motion, forces, work, energy and momentum | 8 | 7 | 6 | 6 | 27 |
+| Rotation, gravitation and fluids | 2 | 7 | 6 | 6 | 21 |
+| Oscillations, waves, sound, thermodynamics and kinetic theory | 11 | 6 | 7 | 6 | 30 |
+| Electrostatics and circuits | 4 | 6 | 7 | 6 | 23 |
+| Magnetism, induction and optics | 7 | 6 | 6 | 7 | 26 |
+| Relativity, quantum, atomic and nuclear physics | 4 | 6 | 6 | 7 | 23 |
+| Total | 36 | 38 | 38 | 38 | 150 |
+
+OpenAI Codex authored and reviewed six batches of 19 questions against 58 pages of OpenStax *University Physics*, volumes 1–3. Each explanation links to the relevant definitions or equations. The editorial audit checked assumptions, units, signs, rounding, answer choices, typed aliases and conceptual overlap across banks. Separate calculations checked 48 numerical answers and 16 additional ratios, scaling rules and trends. Independent specialist review and timed difficulty calibration with players remain pending.
 
 ## Chemistry expansion (M9.1A.3)
 
-The five packs contain 522 native questions, with 174 per difficulty and 4,878 remaining toward 5,400. Chemistry keeps its original 36 records and adds `native:chem-037` through `native:chem-150`. This table groups the full bank by primary topic. The historical M9.1 table below describes the original batch.
+Chemistry keeps its original 36 records and adds `native:chem-037` through `native:chem-150`. This table groups the full bank by primary topic. The historical M9.1 table below describes the original batch.
 
 | Topic | Original | Added easy | Added medium | Added hard | Total |
 |---|---:|---:|---:|---:|---:|

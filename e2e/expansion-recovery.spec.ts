@@ -136,12 +136,12 @@ test("native corpus expansion preserves previously imported records and reports 
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
   await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  for (const name of [/^General Science/, /^Biology/, /^Chemistry/]) {
+  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/]) {
     await expect(bank.getByRole("row", { name }).getByText(/Ready · Target met/)).toHaveCount(3);
   }
-  const row = bank.getByRole("row", { name: /^Physics/ });
+  const row = bank.getByRole("row", { name: /^Ancient/ });
   await expect(row.getByText(/Ready · Below native target/)).toHaveCount(3);
-  await expect(row).toContainText("12 + 9 = 21");
+  await expect(bank.getByRole("row", { name: /^Physics/ })).toContainText("50 + 9 = 59");
   await expect(bank).not.toContainText(collision.prompt.trim());
   await expect(bank).not.toContainText(collision.canonicalAnswer);
   await mkdir("test-results/m9.0-previews", { recursive: true });

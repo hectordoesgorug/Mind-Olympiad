@@ -297,6 +297,15 @@ async function finishFiveGames(page: Page, bankName: string) {
   return priorIds;
 }
 
+test("Physics uses all 150 questions before suggesting expansion in game six", async ({ page }) => {
+  test.setTimeout(120_000);
+  const priorIds = await finishFiveGames(page, "Physics");
+  await page.getByRole("button", { name: "Play Again" }).click();
+  await startSelected(page);
+  expect(await answerUntilFifthRepeat(page, priorIds)).toBe(4);
+  await expect(repeatSuggestion(page).getByRole("link", { name: "Expand Question Bank" })).toHaveAttribute("href", "/expand?bank=sci-physics");
+});
+
 test("five repeated questions raise one dismissible suggestion across later games", async ({ page }) => {
   test.setTimeout(120_000);
   const priorIds = await finishFiveGames(page, "General Science");
@@ -545,8 +554,8 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // The first five games use 150 of the 174 hard questions.
-  for (let game = 2; game <= 5; game++) {
+  // The first seven games use 210 of the 212 hard questions.
+  for (let game = 2; game <= 7; game++) {
     const ids = await finishGame(page);
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);

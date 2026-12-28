@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.1A.3 — General Science, Biology and Chemistry each have 150 questions. The five native banks now contain 522 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.1A is complete. All four Science banks have 150 questions each, totaling 600. With 36 in Ancient & Prehistory, the five native banks contain 636 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
 
 ## Implemented
 
@@ -136,12 +136,19 @@ M9.1A.3 — General Science, Biology and Chemistry each have 150 questions. The 
 ## M9.1A.3 Chemistry
 
 - Added 38 [Chemistry questions](src/data/question-packs/native/README.md) per difficulty. The audit compared all 408 earlier records with `a1837b4`, reviewed 34 source pages and recalculated 27 numerical answers. All 522 IDs and normalized prompts are unique. The typed-answer evaluator accepted 114 canonical answers and 289 aliases and rejected all 342 distractors from this batch.
-- General Science, Biology and Chemistry each supplied 150 distinct questions across five games in every ordinary mode. Each sixth game triggered the suggestion on the fifth repeat. Expert Mix now draws from 174 hard questions.
-- Local lint and type checking passed. Vitest passed 92/92. Chromium passed 56/56 before the final editorial changes and 56/56 twice afterward with two workers and zero retries. The 20-page production build matched all 522 records. All ten category routes loaded. The homepages and restored sixth Chemistry question needed no native download. Hosted M9.1A.3 CI remains pending.
+- General Science, Biology and Chemistry each supplied 150 distinct questions across five games in every ordinary mode. Each sixth game triggered the suggestion on the fifth repeat. Expert Mix drew from 174 hard questions.
+- Local lint and type checking passed. Vitest passed 92/92. Chromium passed 56/56 before the final editorial changes and 56/56 twice afterward with two workers and zero retries. The 20-page production build matched all 522 records. All ten category routes loaded. The homepages and restored sixth Chemistry question needed no native download. [Hosted M9.1A.3 run #22](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52364123671) passed at `d6a65cc` with a Node.js 20 action deprecation warning.
+
+## M9.1A.4 Physics
+
+- Added 38 [Physics questions](src/data/question-packs/native/README.md) per difficulty. All 522 records from `d6a65cc` remain unchanged. All 636 IDs and normalized prompts are unique. The typed-answer evaluator accepted 114 canonical answers and 304 aliases and rejected all 342 distractors in the new batch.
+- Each Science bank supplied 150 distinct questions over five games in each ordinary mode, with ten questions per difficulty per game. The fifth repeat in game six triggered the suggestion. Expert Mix used 210 distinct hard questions in seven games before repeats in game eight.
+- Local lint and type checking passed. Vitest passed 97/97. Chromium passed 57/57 before the final editorial changes and 57/57 twice afterward with two workers and zero retries. The 20-page static export matched all 636 source records. All ten category routes returned HTTP 200 with the expected labels. Two Physics starts shared two pack files. Cold and warm homepages and the restored sixth Physics question loaded none.
+- Hosted M9.1A.4 CI, independent specialist review and timed difficulty calibration with players remain pending.
 
 ## Still not implemented
 
-- 4,878 additional native questions across 33 banks (M9.1A.4 through M9.9).
+- 4,764 additional native questions across 32 banks (M9.2 through M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status
