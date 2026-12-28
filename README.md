@@ -1,6 +1,6 @@
 # Mind Olympiad
 
-Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 750-question native corpus covers all four Science banks and Ancient & Prehistory, supporting ordinary games and eligible Subject and Grand Tournaments. Each of the five populated banks has 50 questions per difficulty. Science accounts for 600 questions and History for 150. The approved target is 5,400 native questions across 36 ordinary banks. Profiles, sessions, question encounters, and personal questions are stored locally in IndexedDB, including saved results and resumable games. Settings supports local question-pack import/export, guided external prompt generation, full backup and restoration, and scoped resets.
+Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 1,200 native questions cover all eight ordinary banks in Science and History. Each category has 600 questions and each bank has 50 per difficulty. Players can choose ordinary games, either Subject Tournament or eligible Grand Tournament formats. The approved target is 5,400 native questions across 36 ordinary banks. Profiles, sessions, question encounters, and personal questions are stored locally in IndexedDB, including saved results and resumable games. Settings supports local question-pack import/export, guided external prompt generation, full backup and restoration, and scoped resets.
 
 ## Requirements
 

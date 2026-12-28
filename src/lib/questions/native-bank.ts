@@ -3,6 +3,9 @@ import nativeBiologyPack from "@/data/question-packs/native/biology-pilot.v1.jso
 import nativeAncientPack from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
 import nativeChemistryPack from "@/data/question-packs/native/chemistry.v1.json";
 import nativePhysicsPack from "@/data/question-packs/native/physics.v1.json";
+import nativeMedievalPack from "@/data/question-packs/native/medieval-early-modern.v1.json";
+import nativeModernPack from "@/data/question-packs/native/modern-world.v1.json";
+import nativePhilippineAsianPack from "@/data/question-packs/native/philippine-asian-history.v1.json";
 import { coverageForValidatedNative } from "./coverage";
 import type { QuestionRecord, ValidationIssue } from "./model";
 import { validateNativeQuestionPack } from "./native";
@@ -16,7 +19,7 @@ export interface NativeQuestionBank {
 }
 
 /** Static-compatible, read-only native corpus boundary. Invalid data safely yields no playable questions. */
-const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack] as const;
+const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack] as const;
 let cachedDefaultBank: NativeQuestionBank | undefined;
 
 export function loadNativeQuestionBank(packs?: readonly unknown[]): NativeQuestionBank {

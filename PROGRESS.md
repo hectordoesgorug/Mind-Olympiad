@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.2.1 brought Ancient & Prehistory to 150 questions. M9.1A completed Science with 600 questions. All five populated banks meet the target and contain 750 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.2 is complete. Science and History each have 600 questions across four ordinary banks. All eight banks meet the native target, accounting for 1,200 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
 
 ## Implemented
 
@@ -151,11 +151,20 @@ M9.2.1 brought Ancient & Prehistory to 150 questions. M9.1A completed Science wi
 - Added 38 [Ancient & Prehistory questions](src/data/question-packs/native/README.md) per difficulty. All 636 records from `88f6ef2` remain unchanged. All 750 IDs and normalized prompts are unique. The typed-answer evaluator accepted 114 canonical answers and 292 aliases and rejected all 342 distractors in the new batch.
 - Each of the five banks supplied 150 distinct questions over five games in every ordinary mode, with ten per difficulty per game. Game six triggered the suggestion on the fifth repeat. History and Science Subject Tournament allocation passed. Expert Mix used 240 distinct hard questions across eight games before repeats in game nine.
 - Local lint and type checking passed. Vitest passed 103/103 and Chromium passed 58/58 twice with two workers and zero retries. All 750 exported records matched the source packs in the 20-page build. All ten category routes returned HTTP 200 with the expected labels. Two Ancient & Prehistory starts shared two pack files. Cold and warm homepages and the restored sixth question loaded none.
-- Hosted M9.2.1 CI, independent historical review and timed difficulty calibration with players remain pending.
+- [Hosted M9.2.1 run #24](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52401386526) passed at `0cb66a7` with a Node.js 20 action deprecation warning. Independent historical review and timed difficulty calibration with players remain pending.
+
+## M9.2.2–M9.2.4 History completion
+
+- Added 150 questions per [History bank](src/data/question-packs/native/README.md), 50 per difficulty. Medieval & Early Modern brought the total to 900 (47/47 focused tests), Modern World to 1,050 (52/52) and Philippine & Asian History to 1,200 (57/57). The initial Modern World run passed 52/53. A redundant test still expected the two-bank History pool. The allocation test now checks each populated sibling and the full pool.
+- All 750 records from `0cb66a7` remain unchanged. All 1,200 IDs and normalized prompts are unique. The typed-answer evaluator accepted 450 canonical answers and 906 aliases and rejected 1,350 distractors. Science and History each supply 600 questions, with 200 per difficulty for each Subject Tournament.
+- In all four ordinary modes, each of the eight banks supplied 150 distinct questions over five games with ten per difficulty per game. Game six raised the suggestion on repeat five. Expert Mix used 390 distinct hard questions over thirteen games and reached repeats in game fourteen.
+- Local lint and type checking passed. Vitest passed 118/118. Chromium passed 61/61 twice with two workers and zero retries. The development server logged a missing static parameter. All ten exported category routes returned HTTP 200 with the expected 50 labels.
+- The 20-page static build contained exactly the 1,200 source records and no synthetic benchmark records. All eight ordinary banks and both Subject Tournaments started with the expected coverage. Two Philippine & Asian History starts shared four pack files. Cold and warm homepages and saved-session recovery requested none. Recovery restored the exact sixth question.
+- Hosted CI for this expansion, independent specialist review and timed calibration with players remain pending.
 
 ## Still not implemented
 
-- 4,650 additional native questions across 31 banks (M9.2.2 through M9.9).
+- 4,200 additional native questions across 28 banks (M9.3 through M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

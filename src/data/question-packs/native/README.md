@@ -9,10 +9,31 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `chemistry.v1.json` | `sci-chemistry` | 50 | 50 | 50 |
 | `physics.v1.json` | `sci-physics` | 50 | 50 | 50 |
 | `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 50 | 50 | 50 |
+| `medieval-early-modern.v1.json` | `hist-medieval` | 50 | 50 | 50 |
+| `modern-world.v1.json` | `hist-modern` | 50 | 50 | 50 |
+| `philippine-asian-history.v1.json` | `hist-ph-asian` | 50 | 50 | 50 |
+
+The eight completed banks contain 1,200 questions, 400 per difficulty. Science and History each account for 600. Another 4,200 remain toward 5,400.
+
+## History expansion (M9.2.2–M9.2.4)
+
+Each topic cell represents 30 questions (10 easy, 10 medium and 10 hard). Count each question once under its primary topic. Within each pack, IDs 001–050 are easy, 051–100 medium and 101–150 hard. Each block follows the five rows in order, ten questions per row.
+
+| Medieval & Early Modern (med) | Modern World (mod) | Philippine & Asian History (pha) |
+|---|---|---|
+| Medieval Europe, Byzantium and Islamic societies | Revolutions and nation-building in Europe and the Americas | Early Philippine societies and trade, Spanish rule and reform |
+| African states and trade (16), Indigenous American civilizations (14) | Industrialization, labor and imperialism | Philippine Revolution, First Republic, US rule and Commonwealth |
+| Asian states, Mongol expansion and Eurasian exchange | World wars, interwar economies and diplomacy | Occupation, independence, postwar politics and Philippine cultural institutions |
+| Renaissance, Reformation, maritime expansion and Atlantic trade | Cold War, decolonization and civil rights | East Asian dynasties, state formation and modernization |
+| Early modern empires, scientific thought and Enlightenment | Social and cultural change, science, technology, global economy and environment | South, Central and Southeast Asia, including ASEAN |
+
+Philippine history accounts for 90 questions and wider Asia for 60. The three packs cite 35, 34 and 53 distinct URLs respectively, with 113 distinct URLs overall.
+
+OpenAI Codex authored and editorially reviewed the additions in batches. Review compared prompts, choices, aliases and explanations with historical accounts and checked for overlap with existing questions. Sources include OpenStax World History, Library of Congress country studies, the National Historical Commission of the Philippines, the National Museum of the Philippines, UNESCO and ASEAN. Some evidence came from indexed excerpts. Each explanation links to its source. The review distinguished traditional accounts from documented events and the Philippine declaration in 1898 from US recognition in 1946. A Mexican government account resolved conflicting dates for Hidalgo's call to revolt in favor of 1810.
+
+Difficulty reflects the specificity of the knowledge and reasoning required within the game timers. Independent specialist review and timed calibration with players remain pending.
 
 ## Ancient & Prehistory expansion (M9.2.1)
-
-The five completed banks contain 750 questions, 250 per difficulty. Science accounts for 600 and History for 150. Another 4,650 remain toward 5,400.
 
 Ancient & Prehistory retains its original 36 questions and adds `native:anc-037` through `native:anc-150`. Each record counts once by primary topic. The prehistory group includes early farming and migrations. Mehrgarh is grouped with South Asia, and the Punic Wars with Rome.
 
@@ -93,7 +114,7 @@ General Science retains the original 36 records and adds `native:gs-037` through
 
 OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
 
-The native loader checks for ID collisions across all five packs. The other 31 ordinary banks have no native records.
+The native loader checks for ID collisions across all eight packs. The other 28 ordinary banks have no native records.
 
 ## Science expansion (M9.1)
 

@@ -42,7 +42,9 @@ M9.1A.1 raised the native target to 50 easy, 50 medium and 50 hard questions per
 
 M9.1A.4 completed M9.1A by bringing Physics to 150. All four Science banks meet the target, with 600 questions in total. [Hosted run #23](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52374624022) passed for Physics.
 
-M9.2.1 brought Ancient & Prehistory to 150 questions. The five completed banks contain 750 questions, 250 per difficulty. Another 4,650 remain. Rows from M9.2.2 onward are planned.
+M9.2.1 brought Ancient & Prehistory to 150 questions. [Hosted run #24](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52401386526) passed for Ancient & Prehistory.
+
+M9.2.2 through M9.2.4 completed History. Science and History each have 600 questions across four ordinary banks. The eight packs contain 1,200 questions, 400 per difficulty. Another 4,200 remain. Rows from M9.3 onward are planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
