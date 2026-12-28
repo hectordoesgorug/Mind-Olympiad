@@ -38,7 +38,7 @@ test("main menu branding and all four destinations are real", async ({ page }) =
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await page.getByRole("link", { name: /About/ }).click();
   await expect(page.getByRole("heading", { name: "About Mind Olympiad" })).toBeVisible();
-  await expect(page.getByText(/636 native questions/)).toBeVisible();
+  await expect(page.getByText(/750 native questions/)).toBeVisible();
 });
 
 test("ten canonical categories and all ordered child collections are directly navigable", async ({ page }) => {

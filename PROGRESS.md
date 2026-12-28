@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.1A is complete. All four Science banks have 150 questions each, totaling 600. With 36 in Ancient & Prehistory, the five native banks contain 636 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.2.1 brought Ancient & Prehistory to 150 questions. M9.1A completed Science with 600 questions. All five populated banks meet the target and contain 750 of the approved 5,400 questions. See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
 
 ## Implemented
 
@@ -144,11 +144,18 @@ M9.1A is complete. All four Science banks have 150 questions each, totaling 600.
 - Added 38 [Physics questions](src/data/question-packs/native/README.md) per difficulty. All 522 records from `d6a65cc` remain unchanged. All 636 IDs and normalized prompts are unique. The typed-answer evaluator accepted 114 canonical answers and 304 aliases and rejected all 342 distractors in the new batch.
 - Each Science bank supplied 150 distinct questions over five games in each ordinary mode, with ten questions per difficulty per game. The fifth repeat in game six triggered the suggestion. Expert Mix used 210 distinct hard questions in seven games before repeats in game eight.
 - Local lint and type checking passed. Vitest passed 97/97. Chromium passed 57/57 before the final editorial changes and 57/57 twice afterward with two workers and zero retries. The 20-page static export matched all 636 source records. All ten category routes returned HTTP 200 with the expected labels. Two Physics starts shared two pack files. Cold and warm homepages and the restored sixth Physics question loaded none.
-- Hosted M9.1A.4 CI, independent specialist review and timed difficulty calibration with players remain pending.
+- [Hosted M9.1A.4 run #23](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52374624022) passed at `88f6ef2` with a Node.js 20 action deprecation warning. Independent specialist review and timed difficulty calibration with players remain pending.
+
+## M9.2.1 Ancient & Prehistory
+
+- Added 38 [Ancient & Prehistory questions](src/data/question-packs/native/README.md) per difficulty. All 636 records from `88f6ef2` remain unchanged. All 750 IDs and normalized prompts are unique. The typed-answer evaluator accepted 114 canonical answers and 292 aliases and rejected all 342 distractors in the new batch.
+- Each of the five banks supplied 150 distinct questions over five games in every ordinary mode, with ten per difficulty per game. Game six triggered the suggestion on the fifth repeat. History and Science Subject Tournament allocation passed. Expert Mix used 240 distinct hard questions across eight games before repeats in game nine.
+- Local lint and type checking passed. Vitest passed 103/103 and Chromium passed 58/58 twice with two workers and zero retries. All 750 exported records matched the source packs in the 20-page build. All ten category routes returned HTTP 200 with the expected labels. Two Ancient & Prehistory starts shared two pack files. Cold and warm homepages and the restored sixth question loaded none.
+- Hosted M9.2.1 CI, independent historical review and timed difficulty calibration with players remain pending.
 
 ## Still not implemented
 
-- 4,764 additional native questions across 32 banks (M9.2 through M9.9).
+- 4,650 additional native questions across 31 banks (M9.2.2 through M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

@@ -4,6 +4,8 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- Added 114 Ancient & Prehistory questions. New players can now complete five ordinary games without repeats in each of the five populated banks. The native corpus contains 750 questions.
+
 - Added 114 Physics questions, completing M9.1A. Each of the four Science banks now supports five repeat-free ordinary games for a new player. Science accounts for 600 of the 636 native questions.
 
 - Added 114 Chemistry questions. Chemistry now supports five repeat-free ordinary games for a new player. Three banks have reached 150 questions each.

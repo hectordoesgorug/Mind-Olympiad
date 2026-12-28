@@ -40,7 +40,9 @@ M9.1 added Chemistry and Physics. Hosted [run #17](https://github.com/hectordoes
 
 M9.1A.1 raised the native target to 50 easy, 50 medium and 50 hard questions per ordinary bank. [Hosted run #20](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52297999214) passed for General Science. M9.1A.2 brought Biology to the same 150-question target. [Hosted run #21](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52351009683) passed for Biology. M9.1A.3 brought Chemistry to 150. [Hosted run #22](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52364123671) passed for Chemistry.
 
-M9.1A.4 completed M9.1A by bringing Physics to 150. All four Science banks meet the target, with 600 questions in total. The five populated banks contain 636 questions, 212 per difficulty. Another 4,764 remain. Rows from M9.2 onward are planned.
+M9.1A.4 completed M9.1A by bringing Physics to 150. All four Science banks meet the target, with 600 questions in total. [Hosted run #23](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52374624022) passed for Physics.
+
+M9.2.1 brought Ancient & Prehistory to 150 questions. The five completed banks contain 750 questions, 250 per difficulty. Another 4,650 remain. Rows from M9.2.2 onward are planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
@@ -51,7 +53,10 @@ M9.1A.4 completed M9.1A by bringing Physics to 150. All four Science banks meet 
 | M9.1A.2 | Biology | 114 | 408 |
 | M9.1A.3 | Chemistry | 114 | 522 |
 | M9.1A.4 | Physics | 114 | 636 |
-| M9.2 | History | 564 | 1,200 |
+| M9.2.1 | Ancient & Prehistory | 114 | 750 |
+| M9.2.2 | Medieval & Early Modern | 150 | 900 |
+| M9.2.3 | Modern World | 150 | 1,050 |
+| M9.2.4 | Philippine & Asian History | 150 | 1,200 |
 | M9.3 | Philosophy & Society | 600 | 1,800 |
 | M9.4 | General Knowledge | 600 | 2,400 |
 | M9.5 | Mathematics | 600 | 3,000 |

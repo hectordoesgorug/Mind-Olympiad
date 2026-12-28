@@ -8,11 +8,27 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `biology-pilot.v1.json` | `sci-biology` | 50 | 50 | 50 |
 | `chemistry.v1.json` | `sci-chemistry` | 50 | 50 | 50 |
 | `physics.v1.json` | `sci-physics` | 50 | 50 | 50 |
-| `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 12 | 12 | 12 |
+| `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 50 | 50 | 50 |
+
+## Ancient & Prehistory expansion (M9.2.1)
+
+The five completed banks contain 750 questions, 250 per difficulty. Science accounts for 600 and History for 150. Another 4,650 remain toward 5,400.
+
+Ancient & Prehistory retains its original 36 questions and adds `native:anc-037` through `native:anc-150`. Each record counts once by primary topic. The prehistory group includes early farming and migrations. Mehrgarh is grouped with South Asia, and the Punic Wars with Rome.
+
+| Topic | Original | Added easy | Added medium | Added hard | Total |
+|---|---:|---:|---:|---:|---:|
+| Human origins, prehistoric societies, archaeology and historical methods | 3 | 7 | 6 | 6 | 22 |
+| Mesopotamia, Anatolia, Persia and the Levant | 5 | 7 | 6 | 6 | 24 |
+| Egypt, Nubia and other African societies | 6 | 6 | 7 | 6 | 25 |
+| South Asia, China and the Eurasian steppe | 8 | 6 | 7 | 6 | 27 |
+| North, Central and South American societies | 2 | 6 | 6 | 7 | 21 |
+| Aegean, Greek, Hellenistic and Roman history and Mediterranean exchange | 12 | 6 | 6 | 7 | 31 |
+| Total | 36 | 38 | 38 | 38 | 150 |
+
+OpenAI Codex authored and reviewed six batches of 19 questions using 27 sections of OpenStax *World History, Volume 1*, two Smithsonian Human Origins Program pages and a University of York report on Mesolithic finds. Each explanation cites its source. The editorial audit checked chronology, locations, terminology, transliterations, distractors and overlap with earlier records. Questions distinguish myths and royal accounts from archaeological evidence and flag uncertain interpretations, including the purpose of Jericho's tower. Independent historian or archaeologist review and timed difficulty calibration with players remain pending.
 
 ## Physics expansion (M9.1A.4)
-
-The four Science banks contain 600 questions. With Ancient & Prehistory, the five packs contain 636 questions, 212 per difficulty. Another 4,764 remain toward 5,400.
 
 Physics retains its original 36 records and adds `native:phys-037` through `native:phys-150`. Each question appears once under its primary topic. The rotation group includes centripetal acceleration. The historical M9.1 table below uses the original grouping.
 

@@ -105,8 +105,8 @@ function backupFixture(historyCount = 1, finalFeedback = false): BackupV1 {
 test("native corpus expansion preserves previously imported records and reports playable coverage", async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
   const addedNative = native.find((question) => question.subcategoryId === "sci-physics" && question.difficulty === "easy")!;
-  const priorNative = native.filter((question) => question.subcategoryId === "hist-ancient" ||
-    (["sci-general", "sci-biology"].includes(question.subcategoryId) && Number(question.id.split("-").at(-1)) <= 36));
+  const priorNative = native.filter((question) =>
+    ["hist-ancient", "sci-general", "sci-biology"].includes(question.subcategoryId) && Number(question.id.split("-").at(-1)) <= 36);
   expect(priorNative).toHaveLength(108);
   const collision = makeSyntheticQuestion("personal", "prior-release", addedNative.subcategoryId, addedNative.difficulty, { prompt: `  ${addedNative.prompt.toUpperCase()}  ` });
   const pool = [collision, ...makeCoverageFixture("personal", 10).filter((question) => question.subcategoryId === addedNative.subcategoryId && question.id !== `personal:coverage-${addedNative.subcategoryId}-${addedNative.difficulty}-1`)];
@@ -136,11 +136,9 @@ test("native corpus expansion preserves previously imported records and reports 
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
   await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/]) {
+  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/, /^Ancient/]) {
     await expect(bank.getByRole("row", { name }).getByText(/Ready · Target met/)).toHaveCount(3);
   }
-  const row = bank.getByRole("row", { name: /^Ancient/ });
-  await expect(row.getByText(/Ready · Below native target/)).toHaveCount(3);
   await expect(bank.getByRole("row", { name: /^Physics/ })).toContainText("50 + 9 = 59");
   await expect(bank).not.toContainText(collision.prompt.trim());
   await expect(bank).not.toContainText(collision.canonicalAnswer);
@@ -328,6 +326,8 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   const saved = await savedData(page);
   expect(saved.sessions).toHaveLength(54);
+  await page.getByText("Coverage by ordinary bank and difficulty").click();
+  await expect(page.getByRole("row", { name: /^Medieval/ }).getByText(/Ready · Below native target/)).toHaveCount(3);
   const exported = await download(page, "Export Backup");
   expect(exported.filename).toMatch(/^mind-olympiad-backup-/);
   const validation = validateBackup(exported.value);

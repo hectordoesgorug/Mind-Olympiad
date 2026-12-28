@@ -25,7 +25,7 @@ describe("native question corpus", () => {
     expect(loadNativeQuestionBank([pack]).questions).toHaveLength(0);
   });
 
-  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
+  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
     const validation = validateNativeQuestionPack(pack);
     expect(validation.validPackEnvelope).toBe(true);
     expect(validation.issues).toEqual([]);
@@ -45,22 +45,30 @@ describe("native question corpus", () => {
   it("loads valid data and exposes only banks with the engine's required coverage", () => {
     const bank = loadNativeQuestionBank();
     expect(bank.issues).toEqual([]);
-    expect(bank.questions).toHaveLength(636);
+    expect(bank.questions).toHaveLength(750);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("sci-"))).toHaveLength(600);
     expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient"]);
-    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 212, medium: 212, hard: 212 });
-    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(636);
-    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(636);
-    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(96);
-    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics"].includes(bucket.subcategoryId))).toBe(false);
+    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 250, medium: 250, hard: 250 });
+    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(750);
+    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(750);
+    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(93);
+    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient"].includes(bucket.subcategoryId))).toBe(false);
     for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack]) {
       const validated = validateNativeQuestionPack(pack);
       expect(validated.issues).toEqual([]);
-      const perDifficulty = pack === ancientPack ? 12 : 50;
+      const perDifficulty = 50;
       expect(validated.questions).toHaveLength(perDifficulty * 3);
       expect(bank.coverage.native.countsBySubcategory[pack.subcategoryIds[0]]).toEqual({ easy: perDifficulty, medium: perDifficulty, hard: perDifficulty });
       expect(validated.questions.every((question) => question.origin === "native" && question.id.startsWith("native:") && question.choices[question.correctChoiceIndex] === question.canonicalAnswer && question.provenance.factualReview.status === "editorially-reviewed" && question.provenance.authorship.attribution === "OpenAI Codex" && question.explanation?.includes("https://"))).toBe(true);
     }
+  });
+
+  it("allocates the History Subject Tournament from Ancient & Prehistory", () => {
+    const result = selectGameQuestions(loadNativeQuestionBank().questions, "hist-tournament", "standard", [], [], () => 0.5);
+    if (!result.ok) throw new Error(result.error);
+    expect(result.buckets.map((bucket) => bucket.available)).toEqual([50, 50, 50]);
+    expect(result.questions).toHaveLength(30);
+    expect(result.questions.every(({ question }) => question.subcategoryId === "hist-ancient")).toBe(true);
   });
 
   it("can select an entire Science Subject Tournament from any of its four populated sibling banks", () => {
