@@ -6,13 +6,29 @@ Version-controlled native question-pack JSON lives here. Native records are read
 |---|---|---:|---:|---:|
 | `general-science-pilot.v1.json` | `sci-general` | 50 | 50 | 50 |
 | `biology-pilot.v1.json` | `sci-biology` | 50 | 50 | 50 |
-| `chemistry.v1.json` | `sci-chemistry` | 12 | 12 | 12 |
+| `chemistry.v1.json` | `sci-chemistry` | 50 | 50 | 50 |
 | `physics.v1.json` | `sci-physics` | 12 | 12 | 12 |
 | `ancient-prehistory-pilot.v1.json` | `hist-ancient` | 12 | 12 | 12 |
 
+## Chemistry expansion (M9.1A.3)
+
+The five packs contain 522 native questions, with 174 per difficulty and 4,878 remaining toward 5,400. Chemistry keeps its original 36 records and adds `native:chem-037` through `native:chem-150`. This table groups the full bank by primary topic. The historical M9.1 table below describes the original batch.
+
+| Topic | Original | Added easy | Added medium | Added hard | Total |
+|---|---:|---:|---:|---:|---:|
+| Atomic structure, periodic properties and spectra | 4 | 7 | 6 | 6 | 23 |
+| Bonding, geometry and solid structure | 4 | 7 | 6 | 6 | 23 |
+| Reactions, stoichiometry, solutions and analysis | 9 | 6 | 7 | 6 | 28 |
+| Gases, phase changes and thermodynamics | 4 | 6 | 7 | 6 | 23 |
+| Acids, bases, equilibrium and kinetics | 10 | 6 | 6 | 7 | 29 |
+| Organic chemistry, redox and electrochemistry | 5 | 6 | 6 | 7 | 24 |
+| Total | 36 | 38 | 38 | 38 | 150 |
+
+OpenAI Codex authored and reviewed six batches of 19 against 34 pages of OpenStax *Chemistry 2e*. Each explanation cites its source. The audit checked scientific notation, units, assumptions, distractors, typed aliases and overlap with earlier questions. It recalculated 27 numerical answers and checked qualitative relationships including ionic size, gas solubility, effusion and equilibrium shifts. The provenance records AI authorship and editorial review. Independent specialist review and timed difficulty calibration with players remain pending.
+
 ## Biology expansion (M9.1A.2)
 
-The five packs contain 408 native questions, with 136 per difficulty and 4,992 remaining toward 5,400. Biology retains the original 36 questions and adds `native:bio-037` through `native:bio-150`. Each record counts once under its primary topic. The plant group includes flowering plant reproduction. The genetics group includes meiosis and chromosome inheritance.
+Biology retains the original 36 questions and adds `native:bio-037` through `native:bio-150`. Each record counts once under its primary topic. The plant group includes flowering plant reproduction. The genetics group includes meiosis and chromosome inheritance.
 
 | Topic | Original | Added easy | Added medium | Added hard | Total |
 |---|---:|---:|---:|---:|---:|

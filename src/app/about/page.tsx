@@ -21,7 +21,7 @@ export default function AboutPage() {
           <article className="about-card" key={title}><span className="about-icon"><Icon aria-hidden="true" size={21} /></span><h2>{title}</h2><p>{text}</p></article>
         ))}
       </section>
-      <p className="informational-note">408 native questions across all four Science banks and Ancient &amp; Prehistory power current gameplay. General Science and Biology each have 150 questions. The native target is 5,400 questions across 36 banks, with 4,992 still to add. Personal question packs can expand eligible banks through local import and external prompt generation.</p>
+      <p className="informational-note">522 native questions across all four Science banks and Ancient &amp; Prehistory power current gameplay. General Science, Biology and Chemistry each have 150 questions. The native target is 5,400 questions across 36 banks, with 4,878 still to add. Personal question packs can expand eligible banks through local import and external prompt generation.</p>
     </AppShell>
   );
 }

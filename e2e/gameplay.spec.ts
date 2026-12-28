@@ -420,8 +420,7 @@ test("M5 visual previews capture setup, play modes, feedback, results, repeats, 
   await page.getByRole("dialog").getByRole("button", { name: "Quit Game" }).click();
 
   await page.goto("/categories/science");
-  await begin(page, "Standard", "Chemistry");
-  const priorIds = await finishGame(page);
+  const priorIds = await finishFiveGames(page, "Chemistry");
   for (const id of earlierIds) priorIds.add(id);
   await page.screenshot({ path: `${previewDir}/07-results.png`, fullPage: true });
   await page.getByRole("button", { name: "Play Again" }).click();
@@ -546,8 +545,8 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // The first four games use 120 of the 136 hard questions.
-  for (let game = 2; game <= 4; game++) {
+  // The first five games use 150 of the 174 hard questions.
+  for (let game = 2; game <= 5; game++) {
     const ids = await finishGame(page);
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);
