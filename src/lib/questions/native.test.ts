@@ -8,6 +8,14 @@ import { loadNativeQuestionBank, validateNativeQuestionPack, validateQuestionCol
 import { selectGameQuestions } from "@/lib/game";
 
 describe("native question corpus", () => {
+  it("reuses only the default corpus and checks supplied packs on every call", () => {
+    expect(loadNativeQuestionBank()).toBe(loadNativeQuestionBank());
+    const pack = structuredClone(nativePack);
+    expect(loadNativeQuestionBank([pack]).questions).toHaveLength(36);
+    pack.questions[0].prompt = "";
+    expect(loadNativeQuestionBank([pack]).questions).toHaveLength(0);
+  });
+
   it("contains exactly 36 valid, uniquely identified General Science records balanced 12 per difficulty", () => {
     const validation = validateNativeQuestionPack(nativePack);
     expect(validation.validPackEnvelope).toBe(true);

@@ -83,9 +83,11 @@ export function selectGameQuestions(
   const uniquePool = [...new Map(pool.map((question) => [question.id, question])).values()];
   const candidates = setup.buckets.map((bucket) => uniquePool.filter((question) => question.difficulty === bucket.difficulty && bucket.bankIds.includes(question.subcategoryId)));
   const buckets = setup.buckets.map((bucket, index) => ({ ...bucket, available: new Set(candidates[index].map((question) => normalizedPromptFingerprint(question.prompt))).size }));
-  const coverage = Object.fromEntries(progressiveDifficultyOrder.map((difficulty) => [difficulty, new Set(candidates.flat().filter((question) => question.difficulty === difficulty).map((question) => normalizedPromptFingerprint(question.prompt))).size])) as Record<QuestionDifficulty, number>;
-  const insufficient = { ok: false, error: "INSUFFICIENT_COVERAGE", coverage, buckets } as const;
-  if (buckets.some((bucket) => bucket.available < bucket.required)) return insufficient;
+  function insufficient() {
+    const coverage = Object.fromEntries(progressiveDifficultyOrder.map((difficulty) => [difficulty, new Set(candidates.flat().filter((question) => question.difficulty === difficulty).map((question) => normalizedPromptFingerprint(question.prompt))).size])) as Record<QuestionDifficulty, number>;
+    return { ok: false, error: "INSUFFICIENT_COVERAGE", coverage, buckets } as const;
+  }
+  if (buckets.some((bucket) => bucket.available < bucket.required)) return insufficient();
 
   const prior = new Map(history.map((item) => [item.questionId, item]));
   const slots: QuestionRecord[][] = [];
@@ -95,7 +97,7 @@ export function selectGameQuestions(
     for (let count = 0; count < buckets[index].required; count++) slots.push(ordered);
   }
   let selected = allocate(slots);
-  if (!selected) return insufficient;
+  if (!selected) return insufficient();
   if (gameModeDefinitions[setup.mode].order === "shuffled") {
     selected = shuffled(selected, random);
     if (!selected) return { ok: false, error: "INVALID_RANDOM_SOURCE" };

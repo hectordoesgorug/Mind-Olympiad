@@ -49,6 +49,17 @@ describe("native and personal question-bank combination", () => {
     expect(result.crossCategoryDuplicates).toHaveLength(1);
   });
 
+  it("keeps every native cross-bank match in order and gives same-bank exclusions priority", () => {
+    const [first, personal] = crossCategoryDuplicateExamples;
+    const second = { ...first, id: "native:second", subcategoryId: "sport-esports" };
+    const other = { ...personal, subcategoryId: "math-geo", prompt: "  " + first.prompt.toUpperCase() };
+    const result = combineQuestionBanks([first, second], [other]);
+    expect(result.crossCategoryDuplicates.map((match) => match.nativeQuestionId)).toEqual([first.id, second.id]);
+    const excluded = combineQuestionBanks([first, second], [{ ...other, subcategoryId: second.subcategoryId }]);
+    expect(excluded.crossCategoryDuplicates).toEqual([]);
+    expect(excluded.excludedPersonalQuestions).toHaveLength(1);
+  });
+
   it("dynamically excludes a previously playable personal prompt after native expansion", () => {
     const previous = nativeExamples.slice(1);
     const personal = { ...personalUnicodeExample, subcategoryId: nativeExamples[0].subcategoryId, prompt: `  ${nativeExamples[0].prompt.toUpperCase()}  ` };

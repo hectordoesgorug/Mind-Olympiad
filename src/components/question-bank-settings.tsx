@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { getOrderedMainCategories, getOrdinaryQuestionBanks } from "@/lib/catalog";
 import { calculateQuestionCoverage, loadNativeQuestionBank, questionDifficulties, validateQuestionPack, type QuestionPackValidation } from "@/lib/questions";
@@ -9,7 +9,8 @@ import { personalQuestionPack } from "@/lib/questions/expansion";
 import { downloadJson, packFileLimit, readJsonFile } from "@/lib/persistence/files";
 import { useGame } from "./game-provider";
 
-const native = loadNativeQuestionBank().questions;
+const bank = loadNativeQuestionBank();
+const native = bank.questions;
 const ordinary = getOrdinaryQuestionBanks();
 const categories = getOrderedMainCategories().filter((category) => ordinary.some((bank) => bank.parentId === category.id));
 
@@ -18,7 +19,7 @@ export function QuestionBankSettings() {
   const [review, setReview] = useState<{ result: QuestionPackValidation; revision: number } | null>(null);
   const [reading, setReading] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
-  const coverage = calculateQuestionCoverage(native, snapshot.personalQuestions);
+  const coverage = useMemo(() => snapshot.personalQuestions.length ? calculateQuestionCoverage(native, snapshot.personalQuestions) : bank.coverage, [snapshot.personalQuestions]);
 
   async function inspect(file: File) {
     setReading(true); setReview(null); setMessage(null);

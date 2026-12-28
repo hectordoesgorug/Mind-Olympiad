@@ -1,6 +1,6 @@
 import { getOrdinaryQuestionBanks } from "@/lib/catalog";
 import { questionDifficulties, type QuestionBankOrigin, type QuestionDifficulty, type QuestionRecord } from "./model";
-import { combineQuestionBanks } from "./combine";
+import { combineValidatedCollections } from "./combine";
 import { validateQuestionCollection } from "./validation";
 
 export const MINIMUM_QUESTIONS_PER_BUCKET = 10;
@@ -38,7 +38,7 @@ export interface QuestionCoverageReport {
   readonly issues: readonly { readonly origin: "native" | "personal"; readonly code: string; readonly path: string }[];
 }
 
-function summarizeCoverage(
+export function summarizeCoverage(
   origin: QuestionCoverageSet["origin"],
   questions: readonly QuestionRecord[],
 ): QuestionCoverageSet {
@@ -79,7 +79,7 @@ export function calculateQuestionCoverage(
 ): QuestionCoverageReport {
   const native = validateQuestionCollection(nativeInput, "native");
   const personal = validateQuestionCollection(personalInput, "personal");
-  const combined = combineQuestionBanks(nativeInput, personalInput);
+  const combined = combineValidatedCollections(native, personal);
   return {
     native: summarizeCoverage("native", native.validQuestions),
     personal: summarizeCoverage("personal", personal.validQuestions),

@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.1 — Native Question Corpus Expansion: Science, implemented locally for review.
+M9.P — Corpus scalability and performance validation. See the [benchmark report](docs/M9P.md) for local evidence and remaining limits.
 
 ## Implemented
 
@@ -118,7 +118,7 @@ M9.1 — Native Question Corpus Expansion: Science, implemented locally for revi
 - All 72 new prompts, canonical answers, distractors, accepted aliases, explanations, source links, and difficulty assignments received editorial review. The review consulted 44 unique OpenStax textbook URLs and independently recomputed 39 numeric and quantitative relationships. The new question files identify AI authorship and editorial/source review. Independent subject-matter fact-checking and empirical player difficulty calibration remain outstanding.
 - Updated the native corpus and Science tournament tests to verify all five packs and allocation across the four Science banks. Browser regressions use an unpopulated History bank for personal-only play and reset shortfalls, exercise a real M9.0-to-M9.1 native/personal collision, and enable the two new banks in all four modes. Expert Mix replay now exhausts the initial 60 hard records across two games before testing the fifth repeat. Custom Mix retains insufficient-coverage and maximum-selection checks.
 - The initial CI-equivalent Chromium launch was blocked by an existing development server on port 3000. Reusing it at `127.0.0.1` produced loading timeouts and the run was interrupted. A temporary test configuration using `localhost` passed 54/54; its repeat run passed 26/54 before the server stopped, producing 28 failures including connection refusals. Once the port was free, the unmodified project configuration passed two consecutive complete Chromium runs (54/54 each, two workers, `CI=true`, zero retries). The temporary local configuration was removed.
-- Final lint, typecheck and Vitest passed (10 files, 75 tests). The production build generated 20 static pages. Documentation validation passed (11 required paths and links across 11 Markdown files), and whitespace checks passed. Four representative desktop setup and gameplay screenshots are in ignored `test-results/m9.1-previews/`. Visual review confirmed both new banks have 12 available native questions per difficulty, while the Science Tournament has 48 per difficulty. Hosted M9.1 CI and owner acceptance remain pending. Native Firefox/Safari, physical devices and manual screen-reader acceptance remain unverified.
+- Final lint, typecheck and Vitest passed (10 files, 75 tests). The production build generated 20 static pages. Documentation validation passed (11 required paths and links across 11 Markdown files), and whitespace checks passed. Four representative desktop setup and gameplay screenshots are in ignored `test-results/m9.1-previews/`. Visual review confirmed both new banks have 12 available native questions per difficulty, while the Science Tournament has 48 per difficulty. Hosted [M9.1 run #17](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52193808137) passed on `93cfc13`. Native Firefox/Safari, physical devices and manual screen-reader acceptance remain unverified.
 
 ## Still not implemented
 

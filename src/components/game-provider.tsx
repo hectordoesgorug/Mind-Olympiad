@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { combineQuestionBanks, loadNativeQuestionBank, type QuestionRecord } from "@/lib/questions";
 import { abandonSession, advanceSession, processTimeout, restoreFeedback, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
 import type { GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
@@ -16,6 +16,7 @@ interface GameContextValue {
   readonly pending: boolean;
   readonly error: string | null;
   readonly ready: boolean;
+  readonly questions: readonly QuestionRecord[];
   refresh(): Promise<void>;
   startGame(categoryId: string, mode: GameMode, customBankIds: readonly string[]): Promise<StartResult>;
   submit(sessionId: string, questionId: string, questionIndex: number, answer: SubmittedAnswer): Promise<boolean>;
@@ -70,6 +71,10 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
   const snapshotRef = useRef(snapshot);
   const readyRef = useRef(false);
   const busyRef = useRef(false);
+
+  const questions = useMemo(() => snapshot.personalQuestions.length
+    ? combineQuestionBanks(nativeBank.questions, snapshot.personalQuestions).questions
+    : nativeBank.questions, [snapshot.personalQuestions]);
 
   const publish = useCallback((next: StorageSnapshot) => { snapshotRef.current = next; setSnapshot(next); }, []);
   const fail = useCallback((cause: unknown) => { readyRef.current = false; setStatus("error"); setError(messageFor(cause)); }, []);
@@ -143,14 +148,13 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
   const active = (id: string) => { const current = currentRecord(snapshotRef.current); return current?.id === id ? current : undefined; };
 
   const context: GameContextValue = {
-    state, snapshot, status, pending, error, ready: status === "ready" && !pending, refresh,
+    state, snapshot, status, pending, error, ready: status === "ready" && !pending, questions, refresh,
     async startGame(categoryId, mode, customBankIds) {
       if (!canWrite()) return { ok: false, error: "storage" };
       const current = snapshotRef.current;
       const old = currentRecord(current);
       if (old && resumable(old.session)) return { ok: false, error: "unfinished-session" };
-      const pool = combineQuestionBanks(nativeBank.questions, current.personalQuestions);
-      const selected = selectGameQuestions(pool.questions, categoryId, mode, customBankIds, current.encounters);
+      const selected = selectGameQuestions(questions, categoryId, mode, customBankIds, current.encounters);
       if (!selected.ok) return { ok: false, error: selected.error };
       const started = startSession(sessionId(), categoryId, mode, selected.questions, current.encounters, now(), customBankIds);
       if (!started.ok) return { ok: false, error: started.error };

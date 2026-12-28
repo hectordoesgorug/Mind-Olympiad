@@ -16,7 +16,18 @@ export interface NativeQuestionBank {
 }
 
 /** Static-compatible, read-only native corpus boundary. Invalid data safely yields no playable questions. */
-export function loadNativeQuestionBank(packs: readonly unknown[] = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack]): NativeQuestionBank {
+const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack] as const;
+let cachedDefaultBank: NativeQuestionBank | undefined;
+
+export function loadNativeQuestionBank(packs?: readonly unknown[]): NativeQuestionBank {
+  if (packs === undefined) {
+    cachedDefaultBank ??= buildNativeQuestionBank(defaultPacks);
+    return cachedDefaultBank;
+  }
+  return buildNativeQuestionBank(packs);
+}
+
+function buildNativeQuestionBank(packs: readonly unknown[]): NativeQuestionBank {
   const validations = packs.map(validateNativeQuestionPack);
   const collection = validateQuestionCollection(validations.flatMap((pack) => pack.questions), "native");
   const issues = [...validations.flatMap((pack) => pack.issues), ...collection.issues];

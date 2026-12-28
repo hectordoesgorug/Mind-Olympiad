@@ -1,5 +1,5 @@
 import type { QuestionRecord, ValidationIssue } from "./model";
-import { normalizedPromptFingerprint, validateQuestionCollection } from "./validation";
+import { normalizedPromptFingerprint, validateQuestionCollection, type QuestionCollectionValidation } from "./validation";
 
 export interface CombinedQuestionPool {
   readonly nativeQuestions: readonly QuestionRecord[];
@@ -17,18 +17,23 @@ export interface CombinedQuestionPool {
 export function combineQuestionBanks(nativeInput: unknown, personalInput: unknown): CombinedQuestionPool {
   const native = validateQuestionCollection(nativeInput, "native");
   const personal = validateQuestionCollection(personalInput, "personal");
+  return combineValidatedCollections(native, personal);
+}
+
+export function combineValidatedCollections(native: QuestionCollectionValidation, personal: QuestionCollectionValidation): CombinedQuestionPool {
   const issues: Array<{ origin: "native" | "personal"; issue: ValidationIssue }> = [
     ...native.issues.map((issue) => ({ origin: "native" as const, issue })),
     ...personal.issues.map((issue) => ({ origin: "personal" as const, issue })),
   ];
 
   const nativeById = new Map(native.validQuestions.map((question) => [question.id, question]));
-  const nativeByBankPrompt = new Map(
-    native.validQuestions.map((question) => [
-      `${question.subcategoryId}\u0000${normalizedPromptFingerprint(question.prompt)}`,
-      question,
-    ]),
-  );
+  const nativeByPrompt = new Map<string, QuestionRecord[]>();
+  for (const question of native.validQuestions) {
+    const key = normalizedPromptFingerprint(question.prompt);
+    const matches = nativeByPrompt.get(key);
+    if (matches) matches.push(question);
+    else nativeByPrompt.set(key, [question]);
+  }
   const keptPersonal: QuestionRecord[] = [];
   const excludedPersonal: QuestionRecord[] = [];
   const crossCategoryDuplicates: Array<{
@@ -47,8 +52,8 @@ export function combineQuestionBanks(nativeInput: unknown, personalInput: unknow
     }
 
     const fingerprint = normalizedPromptFingerprint(question.prompt);
-    const sameBank = nativeByBankPrompt.get(`${question.subcategoryId}\u0000${fingerprint}`);
-    if (sameBank) {
+    const matches = nativeByPrompt.get(fingerprint) ?? [];
+    if (matches.some((nativeQuestion) => nativeQuestion.subcategoryId === question.subcategoryId)) {
       excludedPersonal.push(question);
       issues.push({
         origin: "personal",
@@ -57,12 +62,7 @@ export function combineQuestionBanks(nativeInput: unknown, personalInput: unknow
       continue;
     }
 
-    const crossCategoryMatches = native.validQuestions.filter(
-      (nativeQuestion) =>
-        nativeQuestion.subcategoryId !== question.subcategoryId &&
-        normalizedPromptFingerprint(nativeQuestion.prompt) === fingerprint,
-    );
-    for (const crossCategoryMatch of crossCategoryMatches) {
+    for (const crossCategoryMatch of matches) {
       crossCategoryDuplicates.push({
         nativeQuestionId: crossCategoryMatch.id,
         personalQuestionId: question.id,

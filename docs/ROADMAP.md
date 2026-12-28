@@ -36,7 +36,7 @@ Settings includes ordinary-bank coverage, guided external prompt generation, val
 
 M9.0 implemented the compatibility safeguard. Existing personal records and full backups remain valid when a native release introduces overlapping same-bank prompts. Native records take precedence in new gameplay; strict import admission and saved snapshots are preserved. Hosted [run #16](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52129596574) passed all checks.
 
-M9.1 adds Chemistry and Physics for local review, completing all four Science banks. The corpus now contains 180 of the target 1,296 native questions across five ordinary banks. The original 108 records are preserved. M9.2 through M9.10 remain planned, with 1,116 questions still to add across the remaining 31 ordinary banks, each with 12 questions per difficulty.
+M9.1 completed all four Science banks with Chemistry and Physics. Hosted [run #17](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52193808137) passed. [M9.P](M9P.md) evaluates a larger proposal in isolation. The corpus now contains 180 of the target 1,296 native questions across five ordinary banks. The original 108 records are preserved. M9.2 through M9.10 remain planned, with 1,116 questions still to add across the remaining 31 ordinary banks, each with 12 questions per difficulty.
 
 | Milestone | Subject or scope | Additional questions |
 |---|---|---:|

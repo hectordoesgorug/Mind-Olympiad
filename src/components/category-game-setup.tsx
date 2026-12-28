@@ -1,19 +1,16 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Crown, Landmark } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useGame } from "@/components/game-provider";
-import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
 import { getCategoryById, getOrdinaryQuestionBanks, type CategoryRecord } from "@/lib/catalog";
 import { selectGameQuestions, type GameMode, type SelectionResult } from "@/lib/game";
-import { combineQuestionBanks } from "@/lib/questions/combine";
-import { calculateQuestionCoverage } from "@/lib/questions/coverage";
+import { summarizeCoverage } from "@/lib/questions/coverage";
 import { savedSetup, sessionHref, validSessionId, type SavedSetup } from "@/lib/persistence/model";
 import { StorageNotice } from "@/components/storage-notice";
 
-const bank = loadNativeQuestionBank();
 const formatDescriptions: Readonly<Record<string, string>> = {
   "grand-all": "All ordinary banks · 10 Easy, 10 Medium, 10 Hard · 600 points",
   "grand-svsh": "Science, Mathematics, Technology vs History, Philosophy & Society, Language & Literature, Arts & Culture · 5 per group per difficulty · 600 points",
@@ -49,10 +46,8 @@ function SetupWithSavedSelection({ category, items }: { readonly category: Categ
 
 function SetupForm({ category, items, prior }: { readonly category: CategoryRecord; readonly items: readonly CategoryRecord[]; readonly prior: SavedSetup | null }) {
   const router = useRouter();
-  const { state, snapshot, status, ready, startGame, abandon } = useGame();
-  const combined = combineQuestionBanks(bank.questions, snapshot.personalQuestions);
-  const pool = combined.questions;
-  const countsByBank = calculateQuestionCoverage(bank.questions, snapshot.personalQuestions).combined.countsBySubcategory;
+  const { state, status, ready, startGame, abandon, questions: pool } = useGame();
+  const countsByBank = useMemo(() => summarizeCoverage("combined", pool).countsBySubcategory, [pool]);
   const [selectedBank, setSelectedBank] = useState(prior?.categoryId ?? items[0]?.id ?? "");
   const [mode, setMode] = useState<GameMode>(prior?.requestedMode ?? "standard");
   const [customBankIds, setCustomBankIds] = useState<readonly string[]>(prior?.customBankIds ?? []);
@@ -61,7 +56,15 @@ function SetupForm({ category, items, prior }: { readonly category: CategoryReco
   const chosenCustomIds = selectedBank === "grand-custom" ? customBankIds : [];
   const forced = selectedBank === "grand-lightning";
   const effectiveMode = forced ? "time-crunch" : mode;
-  const selectedCoverage = selectGameQuestions(pool, selectedBank, mode, chosenCustomIds, [], () => 0.5);
+  // Mode affects order and presentation only. All modes use the same quotas.
+  const coverageById = useMemo(
+    () => new Map(items.map((child) => [
+      child.id,
+      selectGameQuestions(pool, child.id, "standard", child.id === "grand-custom" ? customBankIds : [], [], () => 0.5),
+    ])),
+    [items, pool, customBankIds],
+  );
+  const selectedCoverage = coverageById.get(selectedBank) ?? selectGameQuestions(pool, selectedBank, mode, chosenCustomIds, [], () => 0.5);
   const playable = selectedCoverage.ok;
 
   function toggleCustomBank(id: string) {
@@ -108,7 +111,7 @@ function SetupForm({ category, items, prior }: { readonly category: CategoryReco
           {items.map((child, index) => {
             const isOrdinary = child.type === "ordinary-bank";
             const selected = child.id === selectedBank;
-            const coverage = selectGameQuestions(pool, child.id, mode, child.id === "grand-custom" ? customBankIds : [], [], () => 0.5);
+            const coverage = coverageById.get(child.id)!;
             const ready = coverage.ok;
             const description = child.type === "subject-tournament" ? `${category.name} Tournament · pooled from the four sibling banks · 10 per difficulty · 600 points` : formatDescriptions[child.id];
             const Icon = child.type === "ordinary-bank" ? BookOpen : child.type === "subject-tournament" ? Landmark : Crown;

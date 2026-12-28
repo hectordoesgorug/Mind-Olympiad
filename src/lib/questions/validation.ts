@@ -35,7 +35,9 @@ function characterCount(value: string): number {
 }
 
 function normalizeComparableText(value: string): string {
-  return value.normalize("NFC").trim().replace(/\s+/gu, " ").toLocaleLowerCase("en-US");
+  const text = value.normalize("NFC").trim().replace(/\s+/gu, " ");
+  // ASCII has identical casing in English and the default Unicode mapping.
+  return /^[\p{ASCII}]*$/u.test(text) ? text.toLowerCase() : text.toLocaleLowerCase("en-US");
 }
 
 /** Stable exact-prompt key: NFC, case-folded, and whitespace-collapsed; punctuation and symbols remain. */

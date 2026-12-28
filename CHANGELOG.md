@@ -4,6 +4,8 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- Indexed native prompts for personal-bank checks and reused native validation, playable pools and setup coverage to reduce repeated work.
+
 - Established the Next.js App Router, React, strict TypeScript, Tailwind CSS, ESLint, Vitest, and Playwright foundation.
 - Added a minimal identity page and static export configuration.
 - Added the ordered typed category registry and catalog access functions.
