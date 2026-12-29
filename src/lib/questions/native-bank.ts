@@ -1,3 +1,11 @@
+import nativeFoodPack from "@/data/question-packs/native/food-traditions.v1.json";
+import nativeFilmPack from "@/data/question-packs/native/film-theater.v1.json";
+import nativeMusicPack from "@/data/question-packs/native/music.v1.json";
+import nativeVisualPack from "@/data/question-packs/native/visual-arts.v1.json";
+import nativeRhetoricPack from "@/data/question-packs/native/rhetoric-writing.v1.json";
+import nativeMythologyPack from "@/data/question-packs/native/mythology.v1.json";
+import nativeLiteraturePack from "@/data/question-packs/native/world-literature.v1.json";
+import nativeEnglishPack from "@/data/question-packs/native/english-usage.v1.json";
 import nativeSpacePack from "@/data/question-packs/native/space-emerging-tech.v1.json";
 import nativeEngineeringPack from "@/data/question-packs/native/engineering.v1.json";
 import nativeInternetPack from "@/data/question-packs/native/internet-cybersecurity.v1.json";
@@ -35,7 +43,7 @@ export interface NativeQuestionBank {
 }
 
 /** Static-compatible, read-only native corpus boundary. Invalid data safely yields no playable questions. */
-const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack, nativeLogicPack, nativeEthicsPack, nativeSociologyPack, nativePsychologyPack, nativeTriviaPack, nativeGeographyPack, nativeArtsLitPack, nativePopPack, nativeArithmeticPack, nativeGeometryMathPack, nativeStatisticsPack, nativeProblemPack, nativeComputingPack, nativeInternetPack, nativeEngineeringPack, nativeSpacePack] as const;
+const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack, nativeLogicPack, nativeEthicsPack, nativeSociologyPack, nativePsychologyPack, nativeTriviaPack, nativeGeographyPack, nativeArtsLitPack, nativePopPack, nativeArithmeticPack, nativeGeometryMathPack, nativeStatisticsPack, nativeProblemPack, nativeComputingPack, nativeInternetPack, nativeEngineeringPack, nativeSpacePack, nativeEnglishPack, nativeLiteraturePack, nativeMythologyPack, nativeRhetoricPack, nativeVisualPack, nativeMusicPack, nativeFilmPack, nativeFoodPack] as const;
 let cachedDefaultBank: NativeQuestionBank | undefined;
 
 export function loadNativeQuestionBank(packs?: readonly unknown[]): NativeQuestionBank {

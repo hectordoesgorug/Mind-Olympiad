@@ -4,7 +4,11 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
-- Added 600 Technology questions across Computing, Internet & Cybersecurity, Engineering, and Space & Emerging Tech. The six populated Subject Tournaments each draw from 600 questions. Expert Mix now supports 40 repeat-free games from fresh history.
+- M9.8 added 600 Arts & Culture questions across Visual Arts, Music, Film & Theater, and Food & Traditions. The 32 populated banks now provide 4,800 questions and eight Subject Tournaments. Expert Mix supports 53 repeat-free games with fresh history.
+
+- M9.7 added 600 Language & Literature questions. English Usage, World Literature, Mythology, and Rhetoric & Writing brought the total to 4,200. With fresh history, Expert Mix delivered 46 games before the first repeat.
+
+- Added 600 Technology questions across Computing, Internet & Cybersecurity, Engineering, and Space & Emerging Tech. The six populated Subject Tournaments each drew from 600 questions. Expert Mix supported 40 repeat-free games from fresh history.
 
 - Added 600 Mathematics questions across Arithmetic & Algebra, Geometry, Statistics & Probability, and Problem Solving. The five populated Subject Tournaments each drew from 600 questions. Expert Mix then had 1,000 hard questions, enough for 33 repeat-free games with fresh history.
 

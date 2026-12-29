@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.6 adds Technology to Science, History, Philosophy & Society, General Knowledge, and Mathematics. Each category has 600 questions across four ordinary banks. The 24 completed banks account for 3,600 of the approved 5,400 questions (66.67%). See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.7 and M9.8 added Language & Literature and Arts & Culture in one local batch. Eight subjects each have 600 questions across four ordinary banks. The 32 completed banks account for 4,800 of the approved 5,400 questions (88.89%). See the [roadmap](docs/ROADMAP.md) for remaining work.
 
 ## Implemented
 
@@ -220,17 +220,58 @@ Each checkpoint validated the entire corpus, checked unique IDs and normalized p
 - The typed evaluator accepted 600 canonical answers and 1,230 aliases and rejected 1,800 distractors. The [pack guide](src/data/question-packs/native/README.md) records topics, technical references, time-sensitive safeguards and editorial boundaries.
 - Local checks covered all 25 Python-specific items using Python 3.14.6. Eight in-memory SQLite checks covered shared SQL behavior. PostgreSQL-specific semantics were reviewed against documentation without running a PostgreSQL server. No runtime code execution was added.
 - The preliminary Engineering pass had 135/135 unit tests in 3.25 s and one Chromium pass in 36.4 s. An overlap review then replaced four examples, including a resistor network already in Physics. All 62 calculations and the focused tests were checked again. Other draft revisions avoided repeating general algorithm, electricity, space history and geometry questions.
-- English Usage now supplies personal-only and shortfall scenarios. The empty Custom Mix pair uses English Usage and Mythology. Uploads still wait for the exact file input to be enabled. Science vs Humanities includes Technology on the science side.
+- At M9.6, English Usage supplied personal-only and shortfall scenarios. The empty Custom Mix pair used English Usage and Mythology. Uploads still wait for the exact file input to be enabled. Science vs Humanities includes Technology on the science side.
 - Lint and type checking passed. Vitest passed 202/202 tests across ten files in 2.64 s, including all four ordinary modes across 24 banks, all six populated Subject Tournaments and shared pending corpus requests.
 - Both final CI-mode Chromium runs passed 77/77 in 11.6 minutes each with two workers, zero retries and no skips. Expert Mix took 4.1 and 4.0 minutes versus 3.6 and 3.4 in M9.5 with seven fewer games. It used 1,200 distinct hard questions over 40 games and 30 repeats in game 41. Ordinary games retained ten per difficulty and the fifth-repeat prompt in game six. Mixed allocation, imports, exports, duplicate compatibility, backups, encounter history, transactions and all reset scopes passed.
 - The 20-page build took 8.05 s. Local static checks took 41.30 s. All 3,600 exported questions matched source records exactly and no synthetic benchmark markers were present. Both development runs logged the previous missing-parameter diagnostic for the literal `/categories/[mainSlug]` path. All ten valid exported routes returned 200 and matched the 50 expected labels. All 24 ordinary banks and six Subject Tournaments started.
 - Two Space & Emerging Tech starts shared ten pack resources, up from nine in M9.5. No packs were requested for cold or warm home or exact question-six recovery. In one local Chromium sample, cold and warm home were ready in 128 and 51 ms, Technology in 189 ms, Settings in 166 ms and resume in 42 ms. These observations cannot establish a loading-time trend or physical-device performance.
 - Documentation checks covered 11 required paths and links across 12 Markdown files. Git whitespace checks and a separate non-staging scan covered 14 modified files and four new packs for UTF-8, consistent LF, trailing whitespace and exactly one final newline.
-- Independent specialist review, player calibration and hosted M9.6 CI remain pending. M9.10 covers the full authored corpus audit and benchmark, M10 physical Poco X6 performance and animations, and M11 compressed delivery on the selected host.
+- Independent specialist review and player calibration remain pending. M9.10 covers the full authored corpus audit and benchmark, M10 physical Poco X6 performance and animations, and M11 compressed delivery on the selected host.
+
+## M9.7 Language & Literature
+
+[Hosted run #30](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52548797905) passed at `d8c1513` for M9.6. All 3,600 records from that baseline, including provenance, matched at every checkpoint. The [pack guide](src/data/question-packs/native/README.md) describes the five topic groups per bank, source choices and editorial boundaries.
+
+| Bank | Corpus | Source URLs | Typed aliases | Focused Vitest | Chromium replay |
+|---|---:|---:|---:|---|---:|
+| M9.7.1 English Usage | 3,750 | 67 | 194 | 146/146 in 2.15 s | 37.5 s |
+| M9.7.2 World Literature | 3,900 | 97 | 272 | 151/151 in 2.58 s | 37.3 s |
+| M9.7.3 Mythology | 4,050 | 105 | 312 | 156/156 in 2.42 s | 37.6 s |
+| M9.7.4 Rhetoric & Writing | 4,200 | 82 | 266 | 162/162 in 3.04 s | 36.2 s |
+
+- Each new bank passed one six-game Chromium replay. Each added 50 questions per difficulty. The evaluator accepted 600 canonical answers and 1,044 aliases and rejected 1,800 distractors.
+- The first Usage check found two prompts differing only by capitalization. The duplicate invalidated the collection and 109 of 146 focused tests failed in 1.09 s. Changing one example restored uniqueness. Draft review also replaced a Surrealism question and a Minotaur question already covered elsewhere.
+- The full corpus has 4,200 unique IDs and normalized prompts, 1,400 per difficulty across 28 banks. The personal-only and shortage tests now use Global Sports. The empty Custom Mix adds Olympics. The upload helper still waits for the input to become enabled.
+- Preliminary lint and type checking passed in 8.98 s and 6.64 s. Vitest passed 223/223 in 3.53 s. Chromium passed 80/81 in 14.3 minutes. An uppercase letter in the new cross-bank fixture ID caused one extra rejection. Changing it to `cross-global` restored the expected import counts without changing validation or assertions.
+- On rerun, lint passed in 6.61 s, type checking in 4.07 s and Vitest 223/223 in 3.50 s. Chromium passed 81/81 in 14.4 minutes with CI mode, two workers and no retries or skips. Expert Mix took 4.8 minutes on both attempts. It drew 1,380 distinct questions over 46 games and 20 fresh questions plus ten repeats in game 47.
+- The build exported 20 pages in 10.70 s. Static checks in 51.35 s matched all 4,200 records to source, found no benchmark markers and verified ten routes, 50 labels, 28 banks and seven Subject Tournaments. Two Rhetoric & Writing starts shared 11 pack resources. Cold home, warm home, Language setup, Settings and exact question-six resume took 159, 48, 215, 219 and 40 ms respectively in one local sample. Neither home load nor resume fetched a pack.
+- Documentation and whitespace checks passed, including a separate UTF-8 and LF scan of 14 modified files and four untracked packs. A supplementary direct URL check encountered access restrictions, rate limits, DNS failures and a timeout. Editorial review used indexed source material as well as accessible pages. No claim of universal live link availability or specialist review is implied.
+
+## M9.8 Arts & Culture
+
+The second part of the combined local batch added 600 text-only questions. Each [ordinary pack](src/data/question-packs/native/README.md) has 50 Easy, 50 Medium and 50 Hard questions. Each checkpoint verified all IDs and normalized prompts and preserved the 3,600 M9.6 records.
+
+| Bank | Corpus | Source URLs | Final typed aliases | Focused Vitest | Chromium replay |
+|---|---:|---:|---:|---|---:|
+| M9.8.1 Visual Arts | 4,350 | 94 | 259 | 167/167 in 2.74 s | 38.0 s |
+| M9.8.2 Music | 4,500 | 80 | 265 | 172/172 in 2.95 s | 38.0 s |
+| M9.8.3 Film & Theater | 4,650 | 75 | 317 | 177/177 in 3.26 s | 37.1 s |
+| M9.8.4 Food & Traditions | 4,800 | 108 | 294 | 183/183 in 2.84 s | 36.4 s |
+
+- Each replay passed one Chromium test. Food & Traditions initially passed 183/183 in 4.35 s and its replay in 37.5 s. A cross-language overlap with World Trivia prompted a replacement about Valencia's Fallas before the listed rerun.
+- Editorial comparisons included shared answer forms and prompt vocabulary. Earlier drafts on casting, welding, Turkish coffee grounds, maize processing and food traditions overlapped Engineering or World Trivia. A final alias comparison found the same Great Zimbabwe masonry fact in History. The revised Visual Arts question asks about spatial layout. After that change the focused suite passed 183/183 in 3.04 s and both Visual Arts and Food & Traditions replays passed together in 39.9 s.
+- Final answer checks across both milestones accepted 1,200 canonical answers and 2,179 aliases and rejected all 3,600 distractors. The collection contains 4,800 unique IDs and normalized prompts, 1,600 per difficulty. All 32 ordinary banks have 150 records. The eight populated Subject Tournaments draw from 600 records each.
+- Final lint passed in 7.58 s, type checking in 6.66 s and Vitest 244/244 across ten files in 4.28 s.
+- Two consecutive CI-mode Chromium runs passed 85/85 in 16.1 and 15.8 minutes with two workers, zero retries, no failures and no skips. Expert Mix took 5.5 minutes in each, up from 4.8 minutes at M9.7 with seven more games. The first 53 games used 1,590 distinct Hard questions. Game 54 drew ten unseen questions and twenty repeats and displayed the suggestion at repeat five.
+- All four ordinary modes retained ten questions per difficulty and exhausted each bank in five games before game-six repeats. Tests covered all eight subject pools, Grand Tournament allocation, Science vs Humanities, empty Custom Mix, shortfalls, personal-only play, duplicate handling, imports, exports, full backups, saved sessions, encounters, transaction guards and all reset scopes. Concurrent native load requests shared a single pending result.
+- The 20-page build took 9.17 s. Local export checks took 58.77 s. All 4,800 records matched source exactly and the benchmark marker scan was clear. The development server still logged a static-parameter diagnostic for the literal `/categories/[mainSlug]` path. All ten valid static routes returned 200 with all 50 expected labels. All 32 banks and eight Subject Tournaments started.
+- Two Food & Traditions starts shared 14 pack resources. The first and second start took 360 and 19 ms in one local Chromium sample. Cold and warm home took 284 and 63 ms, Arts setup 327 ms, Language setup 220 ms, Settings 217 ms and exact question-six restore 54 ms. Neither home load nor restore requested a pack. These individual measurements cannot establish a performance trend.
+- The 24 accepted JSON files matched Git in content and provenance. A raw byte comparison initially failed on checkout line endings. Existing CRLF in Chemistry and Physics and mixed endings in Pop Culture & Media account for the differences. Those files were untouched. Documentation validation covered 11 required paths and links in 12 Markdown files. In addition to `git diff --check`, a non-staging scan covered all 14 modified files and eight new packs for strict UTF-8, Unicode preservation, no BOM, LF only, no trailing whitespace and exactly one final newline.
+- Owner review and hosted CI for this batch remain pending. Independent specialist fact-checking, player difficulty calibration, M9.10 full authored corpus audit and benchmarking, M10 physical Poco X6 performance and animation testing, and M11 compressed production delivery are outstanding.
 
 ## Still not implemented
 
-- 1,800 additional native questions across 12 banks (M9.7 through M9.9).
+- 600 additional native questions across four Sports & Games banks (M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

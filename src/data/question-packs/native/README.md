@@ -28,8 +28,50 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `internet-cybersecurity.v1.json` | `tech-internet` | 50 | 50 | 50 |
 | `engineering.v1.json` | `tech-engineering` | 50 | 50 | 50 |
 | `space-emerging-tech.v1.json` | `tech-space` | 50 | 50 | 50 |
+| `english-usage.v1.json` | `lang-english` | 50 | 50 | 50 |
+| `world-literature.v1.json` | `lang-worldlit` | 50 | 50 | 50 |
+| `mythology.v1.json` | `lang-myth` | 50 | 50 | 50 |
+| `rhetoric-writing.v1.json` | `lang-rhetoric` | 50 | 50 | 50 |
+| `visual-arts.v1.json` | `art-visual` | 50 | 50 | 50 |
+| `music.v1.json` | `art-music` | 50 | 50 | 50 |
+| `film-theater.v1.json` | `art-film` | 50 | 50 | 50 |
+| `food-traditions.v1.json` | `art-food` | 50 | 50 | 50 |
 
-The 24 completed banks contain 3,600 questions, 1,200 per difficulty. Science, History, Philosophy & Society, General Knowledge, Mathematics, and Technology each contribute 600. Another 1,800 remain toward 5,400.
+The 32 completed banks contain 4,800 questions, 1,600 per difficulty. Eight subjects contribute 600 each. Sports & Games accounts for the remaining 600 toward the 5,400 target.
+
+## Arts & Culture expansion (M9.8)
+
+Each group below contains 30 questions, with ten at each difficulty. Within the Easy (001–050), Medium (051–100) and Hard (101–150) ranges, consecutive blocks of ten follow the column order.
+
+| Bank and ID prefix | First group | Second group | Third group | Fourth group | Fifth group |
+|---|---|---|---|---|---|
+| Visual Arts (`vis`) | Color, composition and spatial illusion | Drawing, paint, sculpture, installation and conservation | Printmaking and photography | Architecture, design and analysis | Philippine and international traditions and movements |
+| Music (`mus`) | Notation, rhythm and meter | Pitch, scales, intervals, chords and harmony | Instruments, tuning and acoustics | Expression, texture, form and history | Philippine and international traditions and genres |
+| Film & Theater (`flm`) | Framing, optics, movement and lighting | Editing, continuity and sound | Production, screenwriting, genre and film history | Staging, rehearsal and technical work | Philippine cinema and theater, performance traditions and acting |
+| Food & Traditions (`foo`) | Cooking techniques and sauces | Baking, ingredients, fermentation and preservation | Regional dishes and shared meals | Festivals, hospitality and ceremonies | Clothing, weaving and crafts |
+
+- Visual Arts asks how objects are made, composed and interpreted. Museum collections and Smarthistory support examples from the Philippine National Museum, Borobudur, Great Zimbabwe, Benin, China, India, Japan and the Andes. General artwork identification stays in General Knowledge.
+- Music uses written terminology, intervals and isolated theoretical examples. Open Music Theory, orchestra resources and acoustics references support the theory questions. British and American note values, local instrument names and tuning assumptions are explicit. Examples include kulintang, gangsa, kundiman, gamelan, Lao khaen and Korean pansori. The focus is musical practice and structure, distinct from entertainment trivia.
+- Film & Theater asks about performance and production, including how scenes are shot, edited or staged. Examples range from bodabil and Philippine film restoration to wayang, Kabuki, Kutiyattam, Cinema Novo and Senegalese cinema. Film archives, industry role guides, technical theater glossaries and UNESCO support the questions. Literary text analysis and general persuasion remain in their respective Language banks.
+- Food & Traditions uses culinary teaching resources, Philippine institutions and UNESCO descriptions. Questions identify documented versions of dishes, festivals and craft processes, including Boholano salt making, Subanen thanksgiving, Ghanaian kente, Samoan mats and Mexican and Spanish ceramics. Regional practices do not define every member of a society. Social theory and myth narratives remain in separate banks. No recipe or medical advice is required.
+- All four banks work through text alone. Examples contain no film dialogue, song lyrics, reproduced melodies or media dependencies. The source link and AI review fields on each record support further fact-checking.
+
+## Language & Literature expansion (M9.7)
+
+Each column represents 30 questions, ten per difficulty. Within each bank the suffixes 001–050, 051–100 and 101–150 mark Easy, Medium and Hard. Each range follows the column order in blocks of ten.
+
+| Bank and ID prefix | First group | Second group | Third group | Fourth group | Fifth group |
+|---|---|---|---|---|---|
+| English Usage (`enu`) | Word classes, modifiers and syntax | Agreement, voice, tense and modality | Punctuation, articles and inversion | Spelling, morphology and word senses | Idioms, multi-word verbs, register and reference |
+| World Literature (`lit`) | Verse forms, meter and movements | Philippine and other Asian writing | Epics, drama, essays and narrative frames | Modern and contemporary fiction and literary achievements | Narrative technique and criticism |
+| Mythology (`myt`) | Greek and Roman sources | Norse and other European traditions and comparative concepts | Egyptian, Mesopotamian and sub-Saharan African accounts | South and East Asian traditions | Philippine, Khmer, Oceanian, Indigenous American and African narratives |
+| Rhetoric & Writing (`rhe`) | Appeals, audiences and classical rhetoric | Figures in original examples | Modes, organization and cohesion | Revision, style and argument structure | Attribution, synthesis and citation |
+
+- Usage checks grammatical function in context. Cambridge English Grammar Today and Purdue OWL inform examples. Regional spellings such as colour/color and travelling/traveling share an answer. Register depends on the situation.
+- Literature examines form, narration and identifiable events in works. The NCCA and UNESCO document Tagalog verse, Cebuano short fiction, Ilocano epic, Ifugao chants and Maranao narrative. Other examples range from Japanese court writing and Indonesian fiction to Nigerian, Egyptian, Caribbean and Latin American writing. The Poetry Foundation, primary texts, publishers and prize archives support questions on form and context. Questions avoid ranking works or requiring agreement with a personal interpretation.
+- Mythology identifies traditions and versions where accounts differ. The first group accounts for 30 of 150 records. Eddic texts, classical translations, museum accounts, Te Ara and Philippine folk narratives collected by Mabel Cook Cole inform the questions. Historical collections describe particular tellings. They cannot establish uniform beliefs or historical events.
+- Writing tests a stated communicative goal, choice of structure or use of evidence. Grammar stays in Usage, formal validity in Logic and literary analysis in World Literature. Examples use original wording. Style-specific questions identify APA 7, MLA 9 or Chicago 17.
+- The existing typed evaluator uses explicit alternatives for names, translated titles and diacritics, including Crisóstomo/Crisostomo Ibarra, El Filibusterismo/The Reign of Greed and Māui/Maui. Each explanation cites a source. AI editorial review does not replace independent review or player calibration.
 
 ## Technology expansion (M9.6)
 
@@ -196,7 +238,7 @@ General Science retains the original 36 records and adds `native:gs-037` through
 
 OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
 
-The native loader checks for ID collisions across all 24 packs. The other 12 ordinary banks have no native records.
+The native loader checks for ID collisions across all 32 packs. The other four ordinary banks have no native records.
 
 ## Science expansion (M9.1)
 
