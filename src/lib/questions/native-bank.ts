@@ -1,3 +1,7 @@
+import nativeSpacePack from "@/data/question-packs/native/space-emerging-tech.v1.json";
+import nativeEngineeringPack from "@/data/question-packs/native/engineering.v1.json";
+import nativeInternetPack from "@/data/question-packs/native/internet-cybersecurity.v1.json";
+import nativeComputingPack from "@/data/question-packs/native/computing.v1.json";
 import nativeProblemPack from "@/data/question-packs/native/problem-solving.v1.json";
 import nativeStatisticsPack from "@/data/question-packs/native/statistics-probability.v1.json";
 import nativeGeometryMathPack from "@/data/question-packs/native/geometry.v1.json";
@@ -31,7 +35,7 @@ export interface NativeQuestionBank {
 }
 
 /** Static-compatible, read-only native corpus boundary. Invalid data safely yields no playable questions. */
-const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack, nativeLogicPack, nativeEthicsPack, nativeSociologyPack, nativePsychologyPack, nativeTriviaPack, nativeGeographyPack, nativeArtsLitPack, nativePopPack, nativeArithmeticPack, nativeGeometryMathPack, nativeStatisticsPack, nativeProblemPack] as const;
+const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack, nativeLogicPack, nativeEthicsPack, nativeSociologyPack, nativePsychologyPack, nativeTriviaPack, nativeGeographyPack, nativeArtsLitPack, nativePopPack, nativeArithmeticPack, nativeGeometryMathPack, nativeStatisticsPack, nativeProblemPack, nativeComputingPack, nativeInternetPack, nativeEngineeringPack, nativeSpacePack] as const;
 let cachedDefaultBank: NativeQuestionBank | undefined;
 
 export function loadNativeQuestionBank(packs?: readonly unknown[]): NativeQuestionBank {

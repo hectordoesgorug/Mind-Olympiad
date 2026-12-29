@@ -9,7 +9,7 @@ const coverage = makeCoverageFixture("native", 10);
 const fixedRandom = () => 0.31;
 
 describe("ordinary selection", () => {
-  describe.each(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop", "math-arith", "math-geo", "math-stats", "math-problem"])("%s", (bankId) => {
+  describe.each(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop", "math-arith", "math-geo", "math-stats", "math-problem", "tech-computing", "tech-internet", "tech-engineering", "tech-space"])("%s", (bankId) => {
     it.each(["standard", "time-crunch", "one-piece", "no-choice"] as const)("exhausts the bank in five complete %s games before repeating", (mode) => {
       const pool = loadNativeQuestionBank().questions;
       let history: readonly QuestionEncounter[] = [];

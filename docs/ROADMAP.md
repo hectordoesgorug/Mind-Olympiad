@@ -50,7 +50,9 @@ M9.3 completed Philosophy & Society. Science, History and Philosophy & Society e
 
 M9.4 completed General Knowledge at 2,400 questions. [Run #27](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52428868561) failed only the committed whitespace check. M9.4P removed the extra blank line at the end of the Pop Culture & Media pack. [Run #28](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52478837203) passed at `20a9a5c`.
 
-M9.5 adds 600 Mathematics questions, bringing the corpus to 3,000 across 20 ordinary banks (55.56% of 5,400). The remaining 16 banks need 2,400 questions. Rows from M9.6 onward are planned.
+M9.5 completed Mathematics at 3,000 questions across 20 ordinary banks. [Hosted run #29](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52489585743) passed at `c65c83e`.
+
+M9.6 adds 600 Technology questions. The 24 completed banks contain 3,600 of 5,400 questions (66.67%). The remaining 12 banks need 1,800 questions. Rows from M9.7 onward are planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
@@ -77,7 +79,10 @@ M9.5 adds 600 Mathematics questions, bringing the corpus to 3,000 across 20 ordi
 | M9.5.2 | Geometry | 150 | 2,700 |
 | M9.5.3 | Statistics & Probability | 150 | 2,850 |
 | M9.5.4 | Problem Solving | 150 | 3,000 |
-| M9.6 | Technology | 600 | 3,600 |
+| M9.6.1 | Computing | 150 | 3,150 |
+| M9.6.2 | Internet & Cybersecurity | 150 | 3,300 |
+| M9.6.3 | Engineering | 150 | 3,450 |
+| M9.6.4 | Space & Emerging Tech | 150 | 3,600 |
 | M9.7 | Language & Literature | 600 | 4,200 |
 | M9.8 | Arts & Culture | 600 | 4,800 |
 | M9.9 | Sports & Games | 600 | 5,400 |

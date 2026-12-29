@@ -24,8 +24,29 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `geometry.v1.json` | `math-geo` | 50 | 50 | 50 |
 | `statistics-probability.v1.json` | `math-stats` | 50 | 50 | 50 |
 | `problem-solving.v1.json` | `math-problem` | 50 | 50 | 50 |
+| `computing.v1.json` | `tech-computing` | 50 | 50 | 50 |
+| `internet-cybersecurity.v1.json` | `tech-internet` | 50 | 50 | 50 |
+| `engineering.v1.json` | `tech-engineering` | 50 | 50 | 50 |
+| `space-emerging-tech.v1.json` | `tech-space` | 50 | 50 | 50 |
 
-The 20 completed banks contain 3,000 questions, 1,000 per difficulty. Science, History, Philosophy & Society, General Knowledge, and Mathematics each contribute 600. Another 2,400 remain toward 5,400.
+The 24 completed banks contain 3,600 questions, 1,200 per difficulty. Science, History, Philosophy & Society, General Knowledge, Mathematics, and Technology each contribute 600. Another 1,800 remain toward 5,400.
+
+## Technology expansion (M9.6)
+
+Each bank contains five groups of 30 questions. Within each difficulty, consecutive blocks of ten follow the column order below. The stable IDs run from 001–050 for Easy, 051–100 for Medium and 101–150 for Hard.
+
+| Bank and ID prefix | First group | Second group | Third group | Fourth group | Fifth group |
+|---|---|---|---|---|---|
+| Computing (`cmp`) | Hardware, architecture and representation | Systems, files, virtualization and cloud | Programming and language semantics | Structures, algorithms and computability | Databases, software engineering and computing history |
+| Internet & Cybersecurity (`net`) | Networks, addressing and routing | DNS, web standards and mail | Identity and access control | Cryptography, privacy and browser protections | Threat recognition, defense and recovery |
+| Engineering (`eng`) | Electronics, power and machines | Mechanical and civil systems | Materials and manufacturing | Fluids, thermal and process systems | Control, instrumentation, quality, reliability and sustainable design |
+| Space & Emerging Tech (`spc`) | Vehicles, propulsion and orbits | Mission milestones, sensing and navigation | Machine learning and evaluation | Robotics and quantum computing | Advanced materials, energy, biotechnology and communications |
+
+OpenAI Codex authored and editorially reviewed the questions. Each explanation links to a technical reference for the concept, standard, mission or calculation. Review used official documentation, educational material and indexed source excerpts. Examples include OpenStax, Python and PostgreSQL documentation, RFCs, NIST, CISA, MDN, university engineering resources, NASA, ESA and the US Department of Energy. Numerical examples use original inputs. External references have not undergone a separate exhaustive link or specialist audit.
+
+Computing emphasizes mechanisms and program behavior. Logic and argument evaluation remain in Philosophy & Society. Network protocols and defensive practices belong in Internet & Cybersecurity. That bank distinguishes encoding, hashing, signatures and encryption, and limits claims to what each control provides. Engineering applies mathematics and physical science to design decisions, equipment and operating assumptions. Space questions emphasize vehicles, missions and instruments. Biotechnology examples focus on tools and applications. Historical claims use dated events, protocol questions specify versions when relevant, and experimental demonstrations do not establish commercial readiness. AI questions avoid product rankings.
+
+The numerical review checked 28 Computing, 13 Internet & Cybersecurity, 62 Engineering and 19 Space & Emerging Tech answers. This includes structured addressing and counting checks. HTTP status identifiers were checked as protocol definitions. Review covered binary and decimal units, signed values, operation counts, time and address ranges, circuit and process balances, tolerances, reliability, orbital geometry, communications and model metrics. Checks used independent arithmetic, unit conversions and language examples. Python 3 expressions appear as plain text. The existing typed evaluator uses normalized canonical answers and explicit aliases, including expansions and unit variants. The game executes no question code. Difficulty remains an editorial estimate pending player calibration.
 
 ## Mathematics expansion (M9.5)
 
@@ -175,7 +196,7 @@ General Science retains the original 36 records and adds `native:gs-037` through
 
 OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
 
-The native loader checks for ID collisions across all 16 packs. The other 20 ordinary banks have no native records.
+The native loader checks for ID collisions across all 24 packs. The other 12 ordinary banks have no native records.
 
 ## Science expansion (M9.1)
 

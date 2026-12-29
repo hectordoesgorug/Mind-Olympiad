@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.5 adds Mathematics to Science, History, Philosophy & Society, and General Knowledge. Each category has 600 questions across four ordinary banks. The 20 completed banks account for 3,000 of the approved 5,400 questions (55.56%). See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.6 adds Technology to Science, History, Philosophy & Society, General Knowledge, and Mathematics. Each category has 600 questions across four ordinary banks. The 24 completed banks account for 3,600 of the approved 5,400 questions (66.67%). See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
 
 ## Implemented
 
@@ -202,11 +202,35 @@ Each bank adds 50 Easy, 50 Medium and 50 Hard questions. At every checkpoint the
 - The 20-page production build took 9.79 s. Local export checks took 36.57 s. All 3,000 exported records matched the sources exactly and no synthetic benchmark markers were found. Both development runs logged a missing parameter diagnostic for the literal `/categories/[mainSlug]` route. All ten real category routes returned 200 in production output and matched 50 labels. All 20 ordinary banks and five populated Subject Tournaments started.
 - Two Problem Solving starts shared nine pack resources. Cold and warm home and exact question-six recovery requested none. Mathematics setup and Settings became usable after loading. The pending request reuse test passed. Replay durations varied across runs, so these observations do not establish device performance.
 - Documentation checks validated 11 required paths and links across 12 Markdown files after the final runs. The Git whitespace check and separate UTF-8, LF, trailing whitespace and single-newline checks covered 14 modified files and four untracked packs together.
-- Independent specialist review, player-based timing and difficulty calibration, and hosted M9.5 CI remain pending. M9.10 still requires the complete authored corpus audit and benchmark, M10 physical Poco X6 performance and animation testing, and M11 compressed delivery verification on the production host.
+- Independent specialist review and player-based timing and difficulty calibration remain pending. Hosted M9.5 CI passed as recorded below. M9.10 still requires the complete authored corpus audit and benchmark, M10 physical Poco X6 performance and animation testing, and M11 compressed delivery verification on the production host.
+
+## M9.6 Technology
+
+The accepted starting point was `c65c83e9772cb78b0b47c00cbda150c673998a9f` on main with version `0.1.0-dev.1`, 3,000 questions in 20 ordinary banks and successful [hosted CI #29](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52489585743). M9.5 reported 181 unit tests, 73 Chromium tests and 20 static pages.
+
+Each checkpoint validated the entire corpus, checked unique IDs and normalized prompts, and compared all 3,000 accepted records including provenance to Git. Each new bank has 50 Easy, 50 Medium and 50 Hard questions. Each focused Chromium run passed one six-game replay regression.
+
+| Checkpoint | Corpus | Numerical checks | Aliases | Focused Vitest | Chromium suite |
+|---|---:|---:|---:|---:|---:|
+| M9.6.1 Computing | 3,150 | 28 | 284 | 125/125 in 2.23 s | 39.3 s |
+| M9.6.2 Internet & Cybersecurity | 3,300 | 13 | 306 | 130/130 in 1.98 s | 35.6 s |
+| M9.6.3 Engineering | 3,450 | 62 | 317 | 135/135 in 2.01 s | 37.0 s |
+| M9.6.4 Space & Emerging Tech | 3,600 | 19 | 323 | 141/141 in 2.22 s | 37.6 s |
+
+- The typed evaluator accepted 600 canonical answers and 1,230 aliases and rejected 1,800 distractors. The [pack guide](src/data/question-packs/native/README.md) records topics, technical references, time-sensitive safeguards and editorial boundaries.
+- Local checks covered all 25 Python-specific items using Python 3.14.6. Eight in-memory SQLite checks covered shared SQL behavior. PostgreSQL-specific semantics were reviewed against documentation without running a PostgreSQL server. No runtime code execution was added.
+- The preliminary Engineering pass had 135/135 unit tests in 3.25 s and one Chromium pass in 36.4 s. An overlap review then replaced four examples, including a resistor network already in Physics. All 62 calculations and the focused tests were checked again. Other draft revisions avoided repeating general algorithm, electricity, space history and geometry questions.
+- English Usage now supplies personal-only and shortfall scenarios. The empty Custom Mix pair uses English Usage and Mythology. Uploads still wait for the exact file input to be enabled. Science vs Humanities includes Technology on the science side.
+- Lint and type checking passed. Vitest passed 202/202 tests across ten files in 2.64 s, including all four ordinary modes across 24 banks, all six populated Subject Tournaments and shared pending corpus requests.
+- Both final CI-mode Chromium runs passed 77/77 in 11.6 minutes each with two workers, zero retries and no skips. Expert Mix took 4.1 and 4.0 minutes versus 3.6 and 3.4 in M9.5 with seven fewer games. It used 1,200 distinct hard questions over 40 games and 30 repeats in game 41. Ordinary games retained ten per difficulty and the fifth-repeat prompt in game six. Mixed allocation, imports, exports, duplicate compatibility, backups, encounter history, transactions and all reset scopes passed.
+- The 20-page build took 8.05 s. Local static checks took 41.30 s. All 3,600 exported questions matched source records exactly and no synthetic benchmark markers were present. Both development runs logged the previous missing-parameter diagnostic for the literal `/categories/[mainSlug]` path. All ten valid exported routes returned 200 and matched the 50 expected labels. All 24 ordinary banks and six Subject Tournaments started.
+- Two Space & Emerging Tech starts shared ten pack resources, up from nine in M9.5. No packs were requested for cold or warm home or exact question-six recovery. In one local Chromium sample, cold and warm home were ready in 128 and 51 ms, Technology in 189 ms, Settings in 166 ms and resume in 42 ms. These observations cannot establish a loading-time trend or physical-device performance.
+- Documentation checks covered 11 required paths and links across 12 Markdown files. Git whitespace checks and a separate non-staging scan covered 14 modified files and four new packs for UTF-8, consistent LF, trailing whitespace and exactly one final newline.
+- Independent specialist review, player calibration and hosted M9.6 CI remain pending. M9.10 covers the full authored corpus audit and benchmark, M10 physical Poco X6 performance and animations, and M11 compressed delivery on the selected host.
 
 ## Still not implemented
 
-- 2,400 additional native questions across 16 banks (M9.6 through M9.9).
+- 1,800 additional native questions across 12 banks (M9.7 through M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status
