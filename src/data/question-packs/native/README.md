@@ -12,8 +12,28 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `medieval-early-modern.v1.json` | `hist-medieval` | 50 | 50 | 50 |
 | `modern-world.v1.json` | `hist-modern` | 50 | 50 | 50 |
 | `philippine-asian-history.v1.json` | `hist-ph-asian` | 50 | 50 | 50 |
+| `logic-critical-thinking.v1.json` | `phi-logic` | 50 | 50 | 50 |
+| `ethics-political-philosophy.v1.json` | `phi-ethics` | 50 | 50 | 50 |
+| `sociology-anthropology.v1.json` | `phi-socio` | 50 | 50 | 50 |
+| `psychology-culture.v1.json` | `phi-psych` | 50 | 50 | 50 |
 
-The eight completed banks contain 1,200 questions, 400 per difficulty. Science and History each account for 600. Another 4,200 remain toward 5,400.
+The 12 completed banks contain 1,800 questions, 600 per difficulty. Science, History and Philosophy & Society each account for 600 questions. Another 3,600 remain toward 5,400.
+
+## Philosophy & Society expansion (M9.3)
+
+Each cell below accounts for 30 questions, ten per difficulty. Questions are counted once under the primary topic. For each ID prefix (`log`, `eth`, `soc`, `psy`), records 001–050 are easy, 051–100 medium and 101–150 hard. Each difficulty follows the five rows in order.
+
+| Logic & Critical Thinking | Ethics & Political Philosophy | Sociology & Anthropology | Psychology & Culture |
+|---|---|---|---|
+| Arguments, deductive validity, induction and abduction | Moral language, knowledge, luck and dilemmas | Social theory, institutions and socialization | Schools of psychology and research design |
+| Propositions, truth functions and inference rules | Consequences, utility and duties | Norms, roles, groups and organizations | Learning, conditioning and motivation |
+| Predicates, quantifiers and categorical reasoning | Virtue, care and philosophical traditions | Stratification, mobility, social change and collective action | Perception, cognition and memory |
+| Fallacies and practical argument analysis | Rights, justice and liberty | Research, ethnography and material culture | Development, identity and personality |
+| Evidence, causal reasoning and epistemology | Social contracts, legitimacy and governance | Kinship, households, language and culture | Social influence, emotion and cross-cultural psychology |
+
+OpenAI Codex authored and editorially reviewed the questions in topic batches. Each explanation gives a source URL. The four banks cite 17, 35, 37 and 34 distinct references respectively. Review used relevant sections of OpenStax, the Stanford Encyclopedia of Philosophy, the Internet Encyclopedia of Philosophy and a LibreTexts excerpt on cogency.
+
+Logic examples were checked for counterexamples and competing fallacy labels. Ethics questions attribute contested views to particular theories or authors. Sociology and anthropology examples distinguish local practices from general definitions. Psychology questions separate historical models from empirical findings and address the limits of replication and comparisons across cultures. Difficulty estimates reflect recall, application and reasoning demands. Independent specialist review and timed calibration with players remain pending.
 
 ## History expansion (M9.2.2–M9.2.4)
 
@@ -114,7 +134,7 @@ General Science retains the original 36 records and adds `native:gs-037` through
 
 OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
 
-The native loader checks for ID collisions across all eight packs. The other 28 ordinary banks have no native records.
+The native loader checks for ID collisions across all 12 packs. The other 24 ordinary banks have no native records.
 
 ## Science expansion (M9.1)
 

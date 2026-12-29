@@ -4,6 +4,8 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- Completed Philosophy & Society with four 150-question banks and a 600-question Subject Tournament pool. The 12 populated banks contain 1,800 questions. Expert Mix now supports 20 repeat-free games for a fresh player.
+
 - Completed History with 150 questions each in Medieval & Early Modern, Modern World and Philippine & Asian History. All eight Science and History banks now support five repeat-free ordinary games for a fresh player. Each Subject Tournament draws from 600 questions.
 
 - Added 114 Ancient & Prehistory questions. New players can now complete five ordinary games without repeats in each of the five populated banks. The native corpus contains 750 questions.

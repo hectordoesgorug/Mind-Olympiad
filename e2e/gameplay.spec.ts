@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { getCategoryById, getSubjectTournamentBanks } from "@/lib/catalog";
+import { getCategoryById, getOrdinaryQuestionBanks, getSubjectTournamentBanks } from "@/lib/catalog";
 import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
 import { type QuestionRecord } from "@/lib/questions";
 import { savedData } from "./persistence-helpers";
@@ -9,7 +9,9 @@ const modeNames = ["Standard", "Time Crunch", "One Piece", "No Choice"] as const
 const native = loadNativeQuestionBank().questions;
 
 async function setup(page: Page, mode = "Standard", bankName = "General Science") {
-  await page.goto(getSubjectTournamentBanks("hist-tournament").some((bank) => bank.name === bankName) ? "/categories/history" : "/categories/science");
+  const bank = getOrdinaryQuestionBanks().find(({ name }) => name === bankName);
+  if (!bank) throw new Error("Unknown ordinary bank " + bankName);
+  await page.goto("/categories/" + bank.parentId);
   await page.getByRole("radio", { name: new RegExp(bankName) }).click();
   await page.getByRole("radio", { name: new RegExp(mode) }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled({ timeout: 5000 });
@@ -122,8 +124,8 @@ test("setup lists ordered banks and four modes, starts the pilot, and blocks inc
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   await expect(page.getByRole("heading", { name: "Question 1 of 30" })).toHaveCount(0);
   await expect(page.getByText("Question 1 of 30", { exact: true })).toBeVisible();
-  await page.goto("/categories/philosophy-society");
-  await page.getByRole("radio", { name: /Logic & Critical Thinking/ }).click();
+  await page.goto("/categories/general-knowledge");
+  await page.getByRole("radio", { name: /World Trivia/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
   await expect(page.getByRole("radiogroup", { name: "Game selection" }).getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
 });
@@ -297,7 +299,7 @@ async function finishFiveGames(page: Page, bankName: string) {
   return priorIds;
 }
 
-for (const [bankName, bankId] of [["Physics", "sci-physics"], ["Ancient & Prehistory", "hist-ancient"], ["Medieval & Early Modern", "hist-medieval"], ["Modern World", "hist-modern"], ["Philippine & Asian History", "hist-ph-asian"]] as const) test(`${bankName} uses all 150 questions before suggesting expansion in game six`, async ({ page }) => {
+for (const [bankName, bankId] of [["Physics", "sci-physics"], ["Ancient & Prehistory", "hist-ancient"], ["Medieval & Early Modern", "hist-medieval"], ["Modern World", "hist-modern"], ["Philippine & Asian History", "hist-ph-asian"], ["Logic & Critical Thinking", "phi-logic"], ["Ethics & Political Philosophy", "phi-ethics"], ["Sociology & Anthropology", "phi-socio"], ["Psychology & Culture", "phi-psych"]] as const) test(`${bankName} uses all 150 questions before suggesting expansion in game six`, async ({ page }) => {
   test.setTimeout(120_000);
   const priorIds = await finishFiveGames(page, bankName);
   await page.getByRole("button", { name: "Play Again" }).click();
@@ -509,7 +511,8 @@ test("All Categories and Science vs Humanities use real mixed-bank questions", a
   const counts: Record<string, number> = {};
   for (let i = 0; i < 30; i++) {
     const record = await answerCurrent(page);
-    const group = record.subcategoryId.startsWith("hist-") ? "humanities" : "science";
+    expect(record.subcategoryId).toMatch(/^(sci|hist|phi)-/);
+    const group = record.subcategoryId.startsWith("sci-") ? "science" : "humanities";
     const key = `${record.difficulty}-${group}`;
     counts[key] = (counts[key] ?? 0) + 1;
     await expect(page.locator(".question-origin")).toBeVisible();
@@ -540,7 +543,7 @@ test("Lightning Mix forces its timer without changing ordinary Time Crunch", asy
 });
 
 test("Expert Mix scores 900 and replay presents repeats atomically across mixed banks", async ({ page }) => {
-  test.setTimeout(210_000);
+  test.setTimeout(300_000);
   await selectTournament(page, "grand-tournament", /Expert Mix/);
   await startSelected(page);
   await expect(page.getByRole("heading", { name: "Expert Mix" })).toBeVisible();
@@ -554,8 +557,8 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // The first thirteen games use 390 of the 400 hard questions.
-  for (let game = 2; game <= 13; game++) {
+  // Twenty games exhaust the 600 hard questions.
+  for (let game = 2; game <= 20; game++) {
     const ids = await finishGame(page);
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);
@@ -563,8 +566,9 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
     await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
     await startSelected(page);
   }
+  expect(priorIds.size).toBe(600);
   await answerUntilFifthRepeat(page, priorIds);
-  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory|Medieval & Early Modern|Modern World|Philippine & Asian History/);
+  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory|Medieval & Early Modern|Modern World|Philippine & Asian History|Logic & Critical Thinking|Ethics & Political Philosophy|Sociology & Anthropology|Psychology & Culture/);
   await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
   await expect(repeatSuggestion(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();
@@ -581,15 +585,15 @@ test("Custom Mix enforces the picker limits, supports resume, and restores bank 
   const history = picker.getByRole("checkbox", { name: /Ancient & Prehistory/ });
   const physics = picker.getByRole("checkbox", { name: /Physics/ });
   const chemistry = picker.getByRole("checkbox", { name: /Chemistry/ });
-  const logic = picker.getByRole("checkbox", { name: /Logic & Critical Thinking/ });
-  const ethics = picker.getByRole("checkbox", { name: /Ethics & Political Philosophy/ });
+  const trivia = picker.getByRole("checkbox", { name: /World Trivia/ });
+  const geography = picker.getByRole("checkbox", { name: /Geography & Places/ });
   await expect(picker.getByRole("checkbox")).toHaveCount(36);
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
-  await logic.check();
-  await ethics.check();
+  await trivia.check();
+  await geography.check();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
-  await logic.uncheck();
-  await ethics.uncheck();
+  await trivia.uncheck();
+  await geography.uncheck();
   await chemistry.check();
   await physics.check();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();

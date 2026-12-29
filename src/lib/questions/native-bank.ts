@@ -1,3 +1,7 @@
+import nativePsychologyPack from "@/data/question-packs/native/psychology-culture.v1.json";
+import nativeSociologyPack from "@/data/question-packs/native/sociology-anthropology.v1.json";
+import nativeEthicsPack from "@/data/question-packs/native/ethics-political-philosophy.v1.json";
+import nativeLogicPack from "@/data/question-packs/native/logic-critical-thinking.v1.json";
 import nativeGeneralSciencePack from "@/data/question-packs/native/general-science-pilot.v1.json";
 import nativeBiologyPack from "@/data/question-packs/native/biology-pilot.v1.json";
 import nativeAncientPack from "@/data/question-packs/native/ancient-prehistory-pilot.v1.json";
@@ -19,7 +23,7 @@ export interface NativeQuestionBank {
 }
 
 /** Static-compatible, read-only native corpus boundary. Invalid data safely yields no playable questions. */
-const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack] as const;
+const defaultPacks = [nativeGeneralSciencePack, nativeBiologyPack, nativeAncientPack, nativeChemistryPack, nativePhysicsPack, nativeMedievalPack, nativeModernPack, nativePhilippineAsianPack, nativeLogicPack, nativeEthicsPack, nativeSociologyPack, nativePsychologyPack] as const;
 let cachedDefaultBank: NativeQuestionBank | undefined;
 
 export function loadNativeQuestionBank(packs?: readonly unknown[]): NativeQuestionBank {

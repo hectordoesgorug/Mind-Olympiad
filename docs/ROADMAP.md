@@ -44,7 +44,9 @@ M9.1A.4 completed M9.1A by bringing Physics to 150. All four Science banks meet 
 
 M9.2.1 brought Ancient & Prehistory to 150 questions. [Hosted run #24](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52401386526) passed for Ancient & Prehistory.
 
-M9.2.2 through M9.2.4 completed History. Science and History each have 600 questions across four ordinary banks. The eight packs contain 1,200 questions, 400 per difficulty. Another 4,200 remain. Rows from M9.3 onward are planned.
+M9.2.2 through M9.2.4 completed History. [Hosted run #25](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52408110386) passed at `1386457`.
+
+M9.3 completed Philosophy & Society. Science, History and Philosophy & Society each have 600 questions across four ordinary banks. The 12 packs contain 1,800 questions, 600 per difficulty. Another 3,600 remain. Rows from M9.4 onward are planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
@@ -59,7 +61,10 @@ M9.2.2 through M9.2.4 completed History. Science and History each have 600 quest
 | M9.2.2 | Medieval & Early Modern | 150 | 900 |
 | M9.2.3 | Modern World | 150 | 1,050 |
 | M9.2.4 | Philippine & Asian History | 150 | 1,200 |
-| M9.3 | Philosophy & Society | 600 | 1,800 |
+| M9.3.1 | Logic & Critical Thinking | 150 | 1,350 |
+| M9.3.2 | Ethics & Political Philosophy | 150 | 1,500 |
+| M9.3.3 | Sociology & Anthropology | 150 | 1,650 |
+| M9.3.4 | Psychology & Culture | 150 | 1,800 |
 | M9.4 | General Knowledge | 600 | 2,400 |
 | M9.5 | Mathematics | 600 | 3,000 |
 | M9.6 | Technology | 600 | 3,600 |

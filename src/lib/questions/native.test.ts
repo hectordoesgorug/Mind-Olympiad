@@ -1,3 +1,7 @@
+import psychologyPack from "@/data/question-packs/native/psychology-culture.v1.json";
+import sociologyPack from "@/data/question-packs/native/sociology-anthropology.v1.json";
+import ethicsPack from "@/data/question-packs/native/ethics-political-philosophy.v1.json";
+import logicPack from "@/data/question-packs/native/logic-critical-thinking.v1.json";
 import { describe, expect, it } from "vitest";
 import nativePack from "@/data/question-packs/native/general-science-pilot.v1.json";
 import biologyPack from "@/data/question-packs/native/biology-pilot.v1.json";
@@ -28,7 +32,7 @@ describe("native question corpus", () => {
     expect(loadNativeQuestionBank([pack]).questions).toHaveLength(0);
   });
 
-  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack], ["hist-medieval", medievalPack], ["hist-modern", modernPack], ["hist-ph-asian", philippineAsianPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
+  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack], ["hist-medieval", medievalPack], ["hist-modern", modernPack], ["hist-ph-asian", philippineAsianPack], ["phi-logic", logicPack], ["phi-ethics", ethicsPack], ["phi-socio", sociologyPack], ["phi-psych", psychologyPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
     const validation = validateNativeQuestionPack(pack);
     expect(validation.validPackEnvelope).toBe(true);
     expect(validation.issues).toEqual([]);
@@ -48,16 +52,17 @@ describe("native question corpus", () => {
   it("loads valid data and exposes only banks with the engine's required coverage", () => {
     const bank = loadNativeQuestionBank();
     expect(bank.issues).toEqual([]);
-    expect(bank.questions).toHaveLength(1200);
+    expect(bank.questions).toHaveLength(1800);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("sci-"))).toHaveLength(600);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("hist-"))).toHaveLength(600);
-    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian"]);
-    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 400, medium: 400, hard: 400 });
-    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(1200);
-    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(1200);
-    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(84);
-    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian"].includes(bucket.subcategoryId))).toBe(false);
-    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack, medievalPack, modernPack, philippineAsianPack]) {
+    expect(bank.questions.filter((question) => question.subcategoryId.startsWith("phi-"))).toHaveLength(600);
+    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych"]);
+    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 600, medium: 600, hard: 600 });
+    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(1800);
+    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(1800);
+    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(72);
+    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych"].includes(bucket.subcategoryId))).toBe(false);
+    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack, medievalPack, modernPack, philippineAsianPack, logicPack, ethicsPack, sociologyPack, psychologyPack]) {
       const validated = validateNativeQuestionPack(pack);
       expect(validated.issues).toEqual([]);
       const perDifficulty = 50;
@@ -67,24 +72,15 @@ describe("native question corpus", () => {
     }
   });
 
-  it("can select an entire History Subject Tournament from any of its populated sibling banks", () => {
+  it.each([
+    ["sci-tournament", ["sci-general", "sci-biology", "sci-chemistry", "sci-physics"]],
+    ["hist-tournament", ["hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian"]],
+    ["phi-tournament", ["phi-logic", "phi-ethics", "phi-socio", "phi-psych"]],
+  ] as const)("can select an entire %s from any of its four sibling banks", (tournament, siblings) => {
     const bank = loadNativeQuestionBank();
-    for (const ordinary of ["hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian"]) {
+    for (const ordinary of siblings) {
       const history = bank.questions.filter((q) => q.subcategoryId !== ordinary).map((q) => ({ questionId: q.id, encounterCount: 1, lastEncounterAt: "2026-12-27T01:00:00.000Z" }));
-      const result = selectGameQuestions(bank.questions, "hist-tournament", "standard", [], history, () => 0.5);
-      expect(result.ok).toBe(true);
-      if (!result.ok) throw new Error(result.error);
-      expect(result.buckets.map((bucket) => bucket.available)).toEqual([200, 200, 200]);
-      expect(result.questions).toHaveLength(30);
-      expect(result.questions.every(({ question }) => question.subcategoryId === ordinary && question.origin === "native")).toBe(true);
-    }
-  });
-
-  it("can select an entire Science Subject Tournament from any of its four populated sibling banks", () => {
-    const bank = loadNativeQuestionBank();
-    for (const ordinary of ["sci-general", "sci-biology", "sci-chemistry", "sci-physics"]) {
-      const history = bank.questions.filter((q) => q.subcategoryId !== ordinary).map((q) => ({ questionId: q.id, encounterCount: 1, lastEncounterAt: "2026-12-27T01:00:00.000Z" }));
-      const result = selectGameQuestions(bank.questions, "sci-tournament", "standard", [], history, () => 0.5);
+      const result = selectGameQuestions(bank.questions, tournament, "standard", [], history, () => 0.5);
       expect(result.ok).toBe(true);
       if (!result.ok) throw new Error(result.error);
       expect(result.buckets.map((bucket) => bucket.available)).toEqual([200, 200, 200]);
