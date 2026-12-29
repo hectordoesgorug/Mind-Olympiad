@@ -21,7 +21,7 @@ export default function AboutPage() {
           <article className="about-card" key={title}><span className="about-icon"><Icon aria-hidden="true" size={21} /></span><h2>{title}</h2><p>{text}</p></article>
         ))}
       </section>
-      <p className="informational-note">1,800 native questions are available across 12 banks with 150 questions each. Science, History and Philosophy &amp; Society each have 600. The native target is 5,400 questions across 36 banks, with 3,600 still to add. Personal question packs can expand eligible banks through local import and external prompt generation.</p>
+      <p className="informational-note">2,400 native questions are available across 16 banks with 150 questions each. Science, History, Philosophy &amp; Society and General Knowledge each have 600. The native target is 5,400 questions across 36 banks, with 3,000 still to add. Personal question packs can expand eligible banks through local import and external prompt generation.</p>
     </AppShell>
   );
 }

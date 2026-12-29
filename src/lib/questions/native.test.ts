@@ -1,3 +1,7 @@
+import popPack from "@/data/question-packs/native/pop-culture-media.v1.json";
+import artsLitPack from "@/data/question-packs/native/arts-literature.v1.json";
+import geographyPack from "@/data/question-packs/native/geography-places.v1.json";
+import triviaPack from "@/data/question-packs/native/world-trivia.v1.json";
 import psychologyPack from "@/data/question-packs/native/psychology-culture.v1.json";
 import sociologyPack from "@/data/question-packs/native/sociology-anthropology.v1.json";
 import ethicsPack from "@/data/question-packs/native/ethics-political-philosophy.v1.json";
@@ -32,7 +36,7 @@ describe("native question corpus", () => {
     expect(loadNativeQuestionBank([pack]).questions).toHaveLength(0);
   });
 
-  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack], ["hist-medieval", medievalPack], ["hist-modern", modernPack], ["hist-ph-asian", philippineAsianPack], ["phi-logic", logicPack], ["phi-ethics", ethicsPack], ["phi-socio", sociologyPack], ["phi-psych", psychologyPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
+  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack], ["hist-medieval", medievalPack], ["hist-modern", modernPack], ["hist-ph-asian", philippineAsianPack], ["phi-logic", logicPack], ["phi-ethics", ethicsPack], ["phi-socio", sociologyPack], ["phi-psych", psychologyPack], ["gk-trivia", triviaPack], ["gk-geo", geographyPack], ["gk-arts-lit", artsLitPack], ["gk-pop", popPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
     const validation = validateNativeQuestionPack(pack);
     expect(validation.validPackEnvelope).toBe(true);
     expect(validation.issues).toEqual([]);
@@ -44,7 +48,7 @@ describe("native question corpus", () => {
     expect(validation.questions.every(({ choices, correctChoiceIndex, canonicalAnswer, acceptedAliases, provenance }) =>
       choices.length === 4 && new Set(choices.map((choice) => choice.toLocaleLowerCase("en-US").trim())).size === 4 &&
       choices[correctChoiceIndex] === canonicalAnswer && (acceptedAliases?.length ?? 0) > 0 && provenance.factualReview.status === "editorially-reviewed" &&
-      provenance.generation.method === "other" && provenance.generation.source === "OpenAI Codex original authoring",
+      provenance.generation.method === "other" && provenance.generation.source === (bankId === "gk-pop" ? "OpenAI ChatGPT original authoring" : "OpenAI Codex original authoring"),
     )).toBe(true);
     expect(Object.fromEntries(["easy", "medium", "hard"].map((difficulty) => [difficulty, validation.questions.filter((q) => q.difficulty === difficulty).length]))).toEqual({ easy: 50, medium: 50, hard: 50 });
   });
@@ -52,23 +56,24 @@ describe("native question corpus", () => {
   it("loads valid data and exposes only banks with the engine's required coverage", () => {
     const bank = loadNativeQuestionBank();
     expect(bank.issues).toEqual([]);
-    expect(bank.questions).toHaveLength(1800);
+    expect(bank.questions).toHaveLength(2400);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("sci-"))).toHaveLength(600);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("hist-"))).toHaveLength(600);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("phi-"))).toHaveLength(600);
-    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych"]);
-    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 600, medium: 600, hard: 600 });
-    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(1800);
-    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(1800);
-    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(72);
-    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych"].includes(bucket.subcategoryId))).toBe(false);
-    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack, medievalPack, modernPack, philippineAsianPack, logicPack, ethicsPack, sociologyPack, psychologyPack]) {
+    expect(bank.questions.filter((question) => question.subcategoryId.startsWith("gk-"))).toHaveLength(600);
+    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop"]);
+    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 800, medium: 800, hard: 800 });
+    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(2400);
+    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(2400);
+    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(60);
+    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop"].includes(bucket.subcategoryId))).toBe(false);
+    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack, medievalPack, modernPack, philippineAsianPack, logicPack, ethicsPack, sociologyPack, psychologyPack, triviaPack, geographyPack, artsLitPack, popPack]) {
       const validated = validateNativeQuestionPack(pack);
       expect(validated.issues).toEqual([]);
       const perDifficulty = 50;
       expect(validated.questions).toHaveLength(perDifficulty * 3);
       expect(bank.coverage.native.countsBySubcategory[pack.subcategoryIds[0]]).toEqual({ easy: perDifficulty, medium: perDifficulty, hard: perDifficulty });
-      expect(validated.questions.every((question) => question.origin === "native" && question.id.startsWith("native:") && question.choices[question.correctChoiceIndex] === question.canonicalAnswer && question.provenance.factualReview.status === "editorially-reviewed" && question.provenance.authorship.attribution === "OpenAI Codex" && question.explanation?.includes("https://"))).toBe(true);
+      expect(validated.questions.every((question) => question.origin === "native" && question.id.startsWith("native:") && question.choices[question.correctChoiceIndex] === question.canonicalAnswer && question.provenance.factualReview.status === "editorially-reviewed" && question.provenance.authorship.attribution === (pack === popPack ? "OpenAI ChatGPT" : "OpenAI Codex") && question.explanation?.includes("https://"))).toBe(true);
     }
   });
 
@@ -76,6 +81,7 @@ describe("native question corpus", () => {
     ["sci-tournament", ["sci-general", "sci-biology", "sci-chemistry", "sci-physics"]],
     ["hist-tournament", ["hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian"]],
     ["phi-tournament", ["phi-logic", "phi-ethics", "phi-socio", "phi-psych"]],
+    ["gk-tournament", ["gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop"]],
   ] as const)("can select an entire %s from any of its four sibling banks", (tournament, siblings) => {
     const bank = loadNativeQuestionBank();
     for (const ordinary of siblings) {

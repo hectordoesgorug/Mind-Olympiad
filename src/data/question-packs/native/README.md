@@ -16,8 +16,28 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `ethics-political-philosophy.v1.json` | `phi-ethics` | 50 | 50 | 50 |
 | `sociology-anthropology.v1.json` | `phi-socio` | 50 | 50 | 50 |
 | `psychology-culture.v1.json` | `phi-psych` | 50 | 50 | 50 |
+| `world-trivia.v1.json` | `gk-trivia` | 50 | 50 | 50 |
+| `geography-places.v1.json` | `gk-geo` | 50 | 50 | 50 |
+| `arts-literature.v1.json` | `gk-arts-lit` | 50 | 50 | 50 |
+| `pop-culture-media.v1.json` | `gk-pop` | 50 | 50 | 50 |
 
-The 12 completed banks contain 1,800 questions, 600 per difficulty. Science, History and Philosophy & Society each account for 600 questions. Another 3,600 remain toward 5,400.
+The 16 completed banks contain 2,400 questions, 800 per difficulty. Science, History, Philosophy & Society, and General Knowledge each account for 600 questions. Another 3,000 remain toward 5,400.
+
+## General Knowledge expansion (M9.4)
+
+Each topic group represents 30 questions, ten per difficulty. IDs are stable with prefixes `wtr`, `geo`, `art`, and `pop`; records 001-050 are easy, 051-100 medium and 101-150 hard.
+
+| World Trivia | Geography & Places | Arts & Literature | Pop Culture & Media |
+|---|---|---|---|
+| Institutions and global observances | Countries, capitals and cities | Authors and literary works | Cinema, television and awards |
+| Flags and national symbols | Oceans, seas, rivers and lakes | Artists and major works | Popular music and recording history |
+| Currency, measurement and conventions | Mountains, landforms and physical geography | Genres and movements | Comics and animation |
+| Everyday inventions and discoveries | Islands, straits and geographical relationships | Architecture, sculpture and museums | Journalism and broadcasting |
+| Landmarks, achievements and customs | Cartography, borders and landmarks | Literary and cultural awards and figures | Internet culture and digital media |
+
+Each record contains original wording, four choices, accepted aliases, an explanation, a reference URL and AI authorship/editorial provenance. The four banks cite 57, 107, 149 and 88 distinct source URLs respectively. The first three used government and institutional geographic references, library/museum catalogs, and dated cultural prize archives; Pop Culture & Media uses dated award records from the Academy, Television Academy and Recording Academy, the Library of Congress, VIZ and DC, NCCA, and media organizations’ own historical or editorial resources. Indexed excerpts were used where direct access was unavailable. No copyrighted lyrics, dialogue, or passages are reproduced.
+
+Numerical geographic and convention questions use explicit units; dated awards and historical milestones avoid changing rankings. World Trivia stays at general-knowledge level rather than rehearsing subject-specialist definitions. Arts & Literature covers introductory works, movements and figures; deeper literary analysis, mythology and rhetoric are reserved for Language & Literature. Film analysis, advanced music theory and visual-art techniques belong in Arts & Culture; gaming mechanics belong in Sports & Games. Pop Culture & Media covers recognizable works, credits, dated milestones and media literacy rather than those specialist topics. Independent factual specialist review and timed difficulty calibration with players remain pending.
 
 ## Philosophy & Society expansion (M9.3)
 
@@ -134,7 +154,7 @@ General Science retains the original 36 records and adds `native:gs-037` through
 
 OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
 
-The native loader checks for ID collisions across all 12 packs. The other 24 ordinary banks have no native records.
+The native loader checks for ID collisions across all 16 packs. The other 20 ordinary banks have no native records.
 
 ## Science expansion (M9.1)
 

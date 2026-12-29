@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.3 is complete. Science, History and Philosophy & Society each have 600 questions across four ordinary banks. The 12 completed banks account for 1,800 of the approved 5,400 questions (33.33%). See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
+M9.4 is complete and locally verified. Science, History, Philosophy & Society, and General Knowledge each have 600 questions across four ordinary banks. The 16 completed banks account for 2,400 of the approved 5,400 questions (44.44%). See the [roadmap](docs/ROADMAP.md) for remaining batches and release checks.
 
 ## Implemented
 
@@ -170,11 +170,20 @@ M9.3 is complete. Science, History and Philosophy & Society each have 600 questi
 - All 12 banks supplied 150 distinct records across five games per ordinary mode with ten per difficulty per game. The fifth repeat in game six raised the expansion suggestion. Each of the three populated Subject Tournaments has 200 questions per difficulty. Expert Mix used all 600 hard questions before repeats in game 21.
 - Local lint and type checking passed. Vitest passed 139/139. Two consecutive CI-mode Chromium runs passed 65/65 each with two workers and zero retries. The development server logged a missing static parameter. All ten valid exported category routes returned HTTP 200 with all 50 expected labels.
 - The 20-page static export matched all 1,800 source records exactly and contained no synthetic benchmark records. All 12 ordinary banks and three populated Subject Tournaments started. Two Psychology & Culture starts shared five pack files. Cold and warm homepages and restoration of the exact sixth question requested none. Settings and Philosophy & Society setup became ready after loading.
-- Hosted CI for M9.3, independent specialist review and player-based difficulty calibration remain pending.
+- [M9.3 hosted CI run #26](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52415563469) passed at `2a0b75b`. Independent specialist review and player-based difficulty calibration remain pending.
+
+## M9.4 General Knowledge
+
+- Added 150 genuine native records per bank, 50 per difficulty: World Trivia (1,950 cumulative), Geography & Places (2,100), Arts & Literature (2,250), and Pop Culture & Media (2,400). All 1,800 accepted baseline records are unchanged.
+- World Trivia, Geography & Places and Arts & Literature passed their focused checkpoints (83, 88 and 93 unit tests respectively, and a Chromium replay each). Pop Culture & Media passed 99 focused unit tests and its Chromium replay. All 2,400 IDs and normalized prompts are unique; the evaluator accepted 600 canonical answers and 961 aliases and rejected 1,800 distractors.
+- The General Knowledge Subject Tournament has 200 native questions per difficulty. Expert Mix now has 800 hard questions; 26 full fresh-history games use 780, and game 27 includes the remaining 20 and ten repeats.
+- Local lint and type checking passed. Vitest passed 160/160. Two consecutive CI-mode Chromium runs passed 69/69 each with two workers and zero retries. The second took 8.4 minutes. A preliminary full-suite invocation hung before the server started and was canceled; both direct runs completed successfully.
+- The static export generated 20 pages and contained all 2,400 source records exactly, with no synthetic benchmark markers. All ten category routes returned HTTP 200 and the expected 50 labels; all 16 ordinary banks and four populated Subject Tournaments started. Two Pop Culture & Media starts shared eight native pack resources. Cold and warm homepages and exact question-six recovery requested no pack files; Settings and General Knowledge setup were ready after loading.
+- See the [native corpus documentation](src/data/question-packs/native/README.md) for primary-topic groups, reference methodology and boundaries. Independent specialist review, player-based difficulty calibration, and hosted M9.4 CI remain pending.
 
 ## Still not implemented
 
-- 3,600 additional native questions across 24 banks (M9.4 through M9.9).
+- 3,000 additional native questions across 20 banks (M9.5 through M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

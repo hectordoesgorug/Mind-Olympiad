@@ -11,7 +11,7 @@ import { installStorageTestModule, savedData } from "./persistence-helpers";
 
 const at = "2026-12-26T12:00:00.000Z";
 const native = loadNativeQuestionBank().questions;
-const personal = makeCoverageFixture("personal", 10).filter((q) => q.subcategoryId === "gk-trivia");
+const personal = makeCoverageFixture("personal", 10).filter((q) => q.subcategoryId === "tech-computing");
 const settings = (page: Page) => page.getByRole("region", { name: "Data Management" });
 
 async function readySettings(page: Page) {
@@ -51,7 +51,7 @@ async function preview(page: Page, name: string, selector?: string) {
   else { await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" })); await page.screenshot({ ...options, fullPage: true }); }
 }
 
-function start(id: string, mode: GameMode = "standard", bank = "gk-trivia", pool = personal, custom: readonly string[] = [], encounters: readonly QuestionEncounter[] = []): GameSession {
+function start(id: string, mode: GameMode = "standard", bank = "tech-computing", pool = personal, custom: readonly string[] = [], encounters: readonly QuestionEncounter[] = []): GameSession {
   const selected = selectGameQuestions(pool, bank, mode, custom, encounters, () => 0.5);
   if (!selected.ok) throw new Error(selected.error);
   const result = startSession(id, bank, mode, selected.questions, encounters, at, custom);
@@ -86,7 +86,7 @@ function record(session: GameSession, suggestionVisible = false): StoredSession 
 
 function backupFixture(historyCount = 1, finalFeedback = false): BackupV1 {
   const finished = finish(start("game-completed"), [], finalFeedback);
-  const activeOutcome = finalFeedback ? null : answer(start("game-active", "standard", "gk-trivia", personal, [], finished.encounters), finished.encounters);
+  const activeOutcome = finalFeedback ? null : answer(start("game-active", "standard", "tech-computing", personal, [], finished.encounters), finished.encounters);
   const current = activeOutcome?.session ?? finished.session;
   const historical = Array.from({ length: historyCount }, (_, index) => {
     const abandoned = abandonSession(start(`game-abandoned-${index}`), at);
@@ -258,7 +258,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   await expect(section.getByRole("alert")).toContainText("version");
   expect(await savedData(page)).toEqual(original);
   const duplicate = makeSyntheticQuestion("personal", "native-collision", native[0].subcategoryId, "easy", { prompt: native[0].prompt });
-  const cross = makeSyntheticQuestion("personal", "cross-trivia", "gk-trivia", "easy", { prompt: native[0].prompt });
+  const cross = makeSyntheticQuestion("personal", "cross-computing", "tech-computing", "easy", { prompt: native[0].prompt });
   const invalid = { ...personal[0], id: "personal:invalid", choices: ["bad"] };
   const pack = { ...personalQuestionPack([...personal, duplicate, cross]), questions: [...personal, duplicate, cross, invalid] };
   await upload(page, "Import Question Pack", pack);
@@ -273,7 +273,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   expect(saved.sessions).toEqual(original.sessions);
   expect(saved.personalQuestions).toHaveLength(31);
   await section.getByText("Coverage by ordinary bank and difficulty").click();
-  await expect(section.getByRole("row", { name: /World Trivia/ })).toContainText("0 + 11 = 11");
+  await expect(section.getByRole("row", { name: /Computing/ })).toContainText("0 + 11 = 11");
   await preview(page, "04-question-bank-settings", "#question-bank");
   await section.getByText("Coverage by ordinary bank and difficulty").click();
   await preview(page, "05-import-success", "#question-bank");
@@ -294,12 +294,12 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
     await expect(second.getByRole("region", { name: "Import review" }).locator("dd")).toHaveText(["31", "0", "0", "1"]);
     await second.getByRole("button", { name: "Confirm Import" }).click();
     await expect(second.getByText("Imported 31 personal questions.")).toBeVisible();
-    await second.goto("/categories/general-knowledge");
-    await second.getByRole("radio", { name: /World Trivia/ }).click();
+    await second.goto("/categories/technology");
+    await second.getByRole("radio", { name: /Computing/ }).click();
     await second.getByRole("button", { name: "Begin Game" }).click();
     await expect(second.locator("#question-prompt")).toBeVisible();
     const started = (await savedData(second)).sessions[0].session;
-    expect(started.questions.every(({ question }) => question.origin === "personal" && question.subcategoryId === "gk-trivia")).toBe(true);
+    expect(started.questions.every(({ question }) => question.origin === "personal" && question.subcategoryId === "tech-computing")).toBe(true);
   } finally { await other.close(); }
 });
 
@@ -327,7 +327,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
   const saved = await savedData(page);
   expect(saved.sessions).toHaveLength(54);
   await page.getByText("Coverage by ordinary bank and difficulty").click();
-  await expect(page.getByRole("row", { name: /^World Trivia/ }).getByText(/Ready · Below native target/)).toHaveCount(3);
+  await expect(page.getByRole("row", { name: /^Computing/ }).getByText(/Ready · Below native target/)).toHaveCount(3);
   const exported = await download(page, "Export Backup");
   expect(exported.filename).toMatch(/^mind-olympiad-backup-/);
   const validation = validateBackup(exported.value);
@@ -355,7 +355,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
     expect(choices.map((choice) => choice.slice(1).trim())).toEqual(question.choiceOrder!.map((index) => question.question.choices[index]));
     await second.goto("/result?session=game-completed");
     await expect(second.getByText("100% mastery")).toBeVisible();
-    await expect(second.getByRole("link", { name: "Generate Question Pack" })).toHaveAttribute("href", "/expand?bank=gk-trivia");
+    await expect(second.getByRole("link", { name: "Generate Question Pack" })).toHaveAttribute("href", "/expand?bank=tech-computing");
   } finally { await other.close(); }
 });
 
@@ -394,8 +394,8 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   expect(withoutPersonal).toEqual({ ...original, metadata: { ...original.metadata, revision: original.metadata.revision + 1 }, personalQuestions: [] });
   await page.goto("/result?session=game-completed");
   await expect(page.getByText("100% mastery")).toBeVisible();
-  await page.goto("/categories/general-knowledge");
-  await page.getByRole("radio", { name: /World Trivia/ }).click();
+  await page.goto("/categories/technology");
+  await page.getByRole("radio", { name: /Computing/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
   await readySettings(page);
   await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();
