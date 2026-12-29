@@ -4,7 +4,9 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
-- Completed General Knowledge with four 150-question banks and a 600-question Subject Tournament pool. The native corpus contains 2,400 questions. Expert Mix provides 26 full repeat-free games from a fresh history, with 20 unseen questions remaining for game 27.
+- Added 600 Mathematics questions across Arithmetic & Algebra, Geometry, Statistics & Probability, and Problem Solving. The five populated Subject Tournaments each draw from 600 questions. Expert Mix now has 1,000 hard questions, enough for 33 repeat-free games with fresh history.
+
+- Completed General Knowledge with four 150-question banks and a 600-question Subject Tournament pool. This brought the corpus to 2,400 questions. Expert Mix then provided 26 full repeat-free games from a fresh history, with 20 unseen questions remaining for game 27.
 
 - Completed Philosophy & Society with four 150-question banks and a 600-question Subject Tournament pool. The 12 populated banks contain 1,800 questions. Expert Mix now supports 20 repeat-free games for a fresh player.
 

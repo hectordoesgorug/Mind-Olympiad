@@ -20,8 +20,29 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `geography-places.v1.json` | `gk-geo` | 50 | 50 | 50 |
 | `arts-literature.v1.json` | `gk-arts-lit` | 50 | 50 | 50 |
 | `pop-culture-media.v1.json` | `gk-pop` | 50 | 50 | 50 |
+| `arithmetic-algebra.v1.json` | `math-arith` | 50 | 50 | 50 |
+| `geometry.v1.json` | `math-geo` | 50 | 50 | 50 |
+| `statistics-probability.v1.json` | `math-stats` | 50 | 50 | 50 |
+| `problem-solving.v1.json` | `math-problem` | 50 | 50 | 50 |
 
-The 16 completed banks contain 2,400 questions, 800 per difficulty. Science, History, Philosophy & Society, and General Knowledge each account for 600 questions. Another 3,000 remain toward 5,400.
+The 20 completed banks contain 3,000 questions, 1,000 per difficulty. Science, History, Philosophy & Society, General Knowledge, and Mathematics each contribute 600. Another 2,400 remain toward 5,400.
+
+## Mathematics expansion (M9.5)
+
+Each bank has five groups of 30 questions. Each group contributes ten questions per difficulty, in the order below within each tier. IDs 001–050 are Easy, 051–100 Medium and 101–150 Hard.
+
+| Bank and ID prefix | First group | Second group | Third group | Fourth group | Fifth group |
+|---|---|---|---|---|---|
+| Arithmetic & Algebra (`ari`) | Signed operations, fractions and percent | Ratios and number properties | Powers, radicals and logarithms | Expressions, equations, inequalities and systems | Functions, polynomials, rational expressions, sequences and limits |
+| Geometry (`gem`) | Lines, angles and polygons | Triangles, quadrilaterals, congruence and similarity | Circles and trigonometry | Coordinates and transformations | Solids, area and volume |
+| Statistics & Probability (`sta`) | Center, spread and frequency | Sampling, association and regression | Event and conditional probabilities | Counting and discrete distributions | Normal models and inference |
+| Problem Solving (`prb`) | Motion, rates and work | Mixtures, scale and proportions | Patterns and number puzzles | Constraints and arrangements | Modeling and optimization |
+
+OpenAI Codex authored and editorially reviewed the problems. The source link in each explanation supports the concept or strategy. References include indexed sections of OpenStax Prealgebra, Elementary Algebra, College Algebra, Precalculus, Calculus, Contemporary Mathematics and Introductory Statistics, plus geometry references such as MathWorld and Math Open Reference. These links do not attribute the original scenarios or their answers to the textbooks.
+
+The numeric audit recalculated or checked 567 numerical responses (150, 145, 125 and 147 respectively), including direct counts and definitions. Separate calculations used substitutions, inverse operations, equivalent fractions, small enumerations and formula checks. The remaining 33 responses use names or classifications. Review included excluded inputs, extraneous roots, signs, units, exact values, rounding, boundary cases and answer choice equivalence. Geometry uses text alone. Probability items distinguish conditioning, independence and replacement where relevant. Problem Solving emphasizes choosing a model for a task. Algebra focuses on the operations themselves, statistics on outcomes and inference, and Logic & Critical Thinking on arguments.
+
+Use the requested quantity and unit. For example, `3/8` and `0.375` are both listed for the half-of-three-quarters question. The existing evaluator compares normalized text against the canonical answer and explicit aliases. It does not evaluate arbitrary expressions. Plain text uses `^` or superscripts for powers, `√` for the principal square root and `abs` for absolute value. Difficulty reflects editorial estimates for timed play. Independent specialist review and player calibration remain outstanding.
 
 ## General Knowledge expansion (M9.4)
 

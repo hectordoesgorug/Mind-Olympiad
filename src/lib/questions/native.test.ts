@@ -1,3 +1,7 @@
+import problemPack from "@/data/question-packs/native/problem-solving.v1.json";
+import statisticsPack from "@/data/question-packs/native/statistics-probability.v1.json";
+import geometryMathPack from "@/data/question-packs/native/geometry.v1.json";
+import arithmeticPack from "@/data/question-packs/native/arithmetic-algebra.v1.json";
 import popPack from "@/data/question-packs/native/pop-culture-media.v1.json";
 import artsLitPack from "@/data/question-packs/native/arts-literature.v1.json";
 import geographyPack from "@/data/question-packs/native/geography-places.v1.json";
@@ -36,7 +40,7 @@ describe("native question corpus", () => {
     expect(loadNativeQuestionBank([pack]).questions).toHaveLength(0);
   });
 
-  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack], ["hist-medieval", medievalPack], ["hist-modern", modernPack], ["hist-ph-asian", philippineAsianPack], ["phi-logic", logicPack], ["phi-ethics", ethicsPack], ["phi-socio", sociologyPack], ["phi-psych", psychologyPack], ["gk-trivia", triviaPack], ["gk-geo", geographyPack], ["gk-arts-lit", artsLitPack], ["gk-pop", popPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
+  it.each([["sci-general", nativePack], ["sci-biology", biologyPack], ["sci-chemistry", chemistryPack], ["sci-physics", physicsPack], ["hist-ancient", ancientPack], ["hist-medieval", medievalPack], ["hist-modern", modernPack], ["hist-ph-asian", philippineAsianPack], ["phi-logic", logicPack], ["phi-ethics", ethicsPack], ["phi-socio", sociologyPack], ["phi-psych", psychologyPack], ["gk-trivia", triviaPack], ["gk-geo", geographyPack], ["gk-arts-lit", artsLitPack], ["gk-pop", popPack], ["math-arith", arithmeticPack], ["math-geo", geometryMathPack], ["math-stats", statisticsPack], ["math-problem", problemPack]] as const)("contains 150 valid, unique %s records balanced 50 per difficulty", (bankId, pack) => {
     const validation = validateNativeQuestionPack(pack);
     expect(validation.validPackEnvelope).toBe(true);
     expect(validation.issues).toEqual([]);
@@ -56,18 +60,19 @@ describe("native question corpus", () => {
   it("loads valid data and exposes only banks with the engine's required coverage", () => {
     const bank = loadNativeQuestionBank();
     expect(bank.issues).toEqual([]);
-    expect(bank.questions).toHaveLength(2400);
+    expect(bank.questions).toHaveLength(3000);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("sci-"))).toHaveLength(600);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("hist-"))).toHaveLength(600);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("phi-"))).toHaveLength(600);
     expect(bank.questions.filter((question) => question.subcategoryId.startsWith("gk-"))).toHaveLength(600);
-    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop"]);
-    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 800, medium: 800, hard: 800 });
-    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(2400);
-    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(2400);
-    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(60);
-    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop"].includes(bucket.subcategoryId))).toBe(false);
-    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack, medievalPack, modernPack, philippineAsianPack, logicPack, ethicsPack, sociologyPack, psychologyPack, triviaPack, geographyPack, artsLitPack, popPack]) {
+    expect(bank.questions.filter((question) => question.subcategoryId.startsWith("math-"))).toHaveLength(600);
+    expect(bank.playableBankIds).toEqual(["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop", "math-arith", "math-geo", "math-stats", "math-problem"]);
+    expect(bank.coverage.native.countsByDifficulty).toEqual({ easy: 1000, medium: 1000, hard: 1000 });
+    expect(new Set(bank.questions.map((question) => question.id)).size).toBe(3000);
+    expect(new Set(bank.questions.map((question) => question.prompt.normalize("NFC").toLowerCase().trim().replace(/\s+/gu, " "))).size).toBe(3000);
+    expect(bank.coverage.native.deficientNativeTargetBuckets).toHaveLength(48);
+    expect(bank.coverage.native.deficientNativeTargetBuckets.some((bucket) => ["sci-general", "sci-biology", "sci-chemistry", "sci-physics", "hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian", "phi-logic", "phi-ethics", "phi-socio", "phi-psych", "gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop", "math-arith", "math-geo", "math-stats", "math-problem"].includes(bucket.subcategoryId))).toBe(false);
+    for (const pack of [nativePack, biologyPack, ancientPack, chemistryPack, physicsPack, medievalPack, modernPack, philippineAsianPack, logicPack, ethicsPack, sociologyPack, psychologyPack, triviaPack, geographyPack, artsLitPack, popPack, arithmeticPack, geometryMathPack, statisticsPack, problemPack]) {
       const validated = validateNativeQuestionPack(pack);
       expect(validated.issues).toEqual([]);
       const perDifficulty = 50;
@@ -82,6 +87,7 @@ describe("native question corpus", () => {
     ["hist-tournament", ["hist-ancient", "hist-medieval", "hist-modern", "hist-ph-asian"]],
     ["phi-tournament", ["phi-logic", "phi-ethics", "phi-socio", "phi-psych"]],
     ["gk-tournament", ["gk-trivia", "gk-geo", "gk-arts-lit", "gk-pop"]],
+    ["math-tournament", ["math-arith", "math-geo", "math-stats", "math-problem"]],
   ] as const)("can select an entire %s from any of its four sibling banks", (tournament, siblings) => {
     const bank = loadNativeQuestionBank();
     for (const ordinary of siblings) {

@@ -299,7 +299,7 @@ async function finishFiveGames(page: Page, bankName: string) {
   return priorIds;
 }
 
-for (const [bankName, bankId] of [["Physics", "sci-physics"], ["Ancient & Prehistory", "hist-ancient"], ["Medieval & Early Modern", "hist-medieval"], ["Modern World", "hist-modern"], ["Philippine & Asian History", "hist-ph-asian"], ["Logic & Critical Thinking", "phi-logic"], ["Ethics & Political Philosophy", "phi-ethics"], ["Sociology & Anthropology", "phi-socio"], ["Psychology & Culture", "phi-psych"], ["World Trivia", "gk-trivia"], ["Geography & Places", "gk-geo"], ["Arts & Literature", "gk-arts-lit"], ["Pop Culture & Media", "gk-pop"]] as const) test(`${bankName} uses all 150 questions before suggesting expansion in game six`, async ({ page }) => {
+for (const [bankName, bankId] of [["Physics", "sci-physics"], ["Ancient & Prehistory", "hist-ancient"], ["Medieval & Early Modern", "hist-medieval"], ["Modern World", "hist-modern"], ["Philippine & Asian History", "hist-ph-asian"], ["Logic & Critical Thinking", "phi-logic"], ["Ethics & Political Philosophy", "phi-ethics"], ["Sociology & Anthropology", "phi-socio"], ["Psychology & Culture", "phi-psych"], ["World Trivia", "gk-trivia"], ["Geography & Places", "gk-geo"], ["Arts & Literature", "gk-arts-lit"], ["Pop Culture & Media", "gk-pop"], ["Arithmetic & Algebra", "math-arith"], ["Geometry", "math-geo"], ["Statistics & Probability", "math-stats"], ["Problem Solving", "math-problem"]] as const) test(`${bankName} uses all 150 questions before suggesting expansion in game six`, async ({ page }) => {
   test.setTimeout(120_000);
   const priorIds = await finishFiveGames(page, bankName);
   await page.getByRole("button", { name: "Play Again" }).click();
@@ -511,8 +511,8 @@ test("All Categories and Science vs Humanities use real mixed-bank questions", a
   const counts: Record<string, number> = {};
   for (let i = 0; i < 30; i++) {
     const record = await answerCurrent(page);
-    expect(record.subcategoryId).toMatch(/^(sci|hist|phi)-/);
-    const group = record.subcategoryId.startsWith("sci-") ? "science" : "humanities";
+    expect(record.subcategoryId).toMatch(/^(sci|math|hist|phi)-/);
+    const group = /^(sci|math)-/.test(record.subcategoryId) ? "science" : "humanities";
     const key = `${record.difficulty}-${group}`;
     counts[key] = (counts[key] ?? 0) + 1;
     await expect(page.locator(".question-origin")).toBeVisible();
@@ -543,7 +543,7 @@ test("Lightning Mix forces its timer without changing ordinary Time Crunch", asy
 });
 
 test("Expert Mix scores 900 and replay presents repeats atomically across mixed banks", async ({ page }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(540_000);
   await selectTournament(page, "grand-tournament", /Expert Mix/);
   await startSelected(page);
   await expect(page.getByRole("heading", { name: "Expert Mix" })).toBeVisible();
@@ -557,8 +557,8 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // Twenty-six games use 780 hard questions; game 27 contains the remaining 20 plus ten repeats.
-  for (let game = 2; game <= 26; game++) {
+  // After 990 distinct hard questions, game 34 draws the last ten and twenty repeats.
+  for (let game = 2; game <= 33; game++) {
     const ids = await finishGame(page);
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);
@@ -566,12 +566,13 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
     await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
     await startSelected(page);
   }
-  expect(priorIds.size).toBe(780);
+  expect(priorIds.size).toBe(990);
   const finalSession = (await savedData(page)).sessions.find(({ session }) => session.status === "in-progress")!.session;
-  expect(finalSession.questions.filter(({ question }) => !priorIds.has(question.id))).toHaveLength(20);
-  expect(new Set([...priorIds, ...finalSession.questions.map(({ question }) => question.id)]).size).toBe(800);
+  expect(finalSession.questions.filter(({ question }) => !priorIds.has(question.id))).toHaveLength(10);
+  expect(finalSession.questions.filter(({ question }) => priorIds.has(question.id))).toHaveLength(20);
+  expect(new Set([...priorIds, ...finalSession.questions.map(({ question }) => question.id)]).size).toBe(1000);
   await answerUntilFifthRepeat(page, priorIds);
-  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory|Medieval & Early Modern|Modern World|Philippine & Asian History|Logic & Critical Thinking|Ethics & Political Philosophy|Sociology & Anthropology|Psychology & Culture|World Trivia|Geography & Places|Arts & Literature|Pop Culture & Media/);
+  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory|Medieval & Early Modern|Modern World|Philippine & Asian History|Logic & Critical Thinking|Ethics & Political Philosophy|Sociology & Anthropology|Psychology & Culture|World Trivia|Geography & Places|Arts & Literature|Pop Culture & Media|Arithmetic & Algebra|Geometry|Statistics & Probability|Problem Solving/);
   await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
   await expect(repeatSuggestion(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();

@@ -20,7 +20,9 @@ async function readySettings(page: Page) {
 }
 
 async function upload(page: Page, label: string, value: unknown) {
-  await page.getByLabel(label, { exact: true }).setInputFiles({ name: "isolated-test.json", mimeType: "application/json", buffer: Buffer.from(typeof value === "string" ? value : JSON.stringify(value)) });
+  const input = page.getByLabel(label, { exact: true });
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({ name: "isolated-test.json", mimeType: "application/json", buffer: Buffer.from(typeof value === "string" ? value : JSON.stringify(value)) });
 }
 
 async function reviewRestore(page: Page, backup: unknown) {
@@ -136,7 +138,7 @@ test("native corpus expansion preserves previously imported records and reports 
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
   await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/, /^Ancient/, /^Medieval/, /^Modern World/, /^Philippine & Asian/, /^Logic & Critical Thinking/, /^Ethics & Political Philosophy/, /^Sociology & Anthropology/, /^Psychology & Culture/]) {
+  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/, /^Ancient/, /^Medieval/, /^Modern World/, /^Philippine & Asian/, /^Logic & Critical Thinking/, /^Ethics & Political Philosophy/, /^Sociology & Anthropology/, /^Psychology & Culture/, /^World Trivia/, /^Geography & Places/, /^Arts & Literature/, /^Pop Culture & Media/, /^Arithmetic & Algebra/, /^Geometry/, /^Statistics & Probability/, /^Problem Solving/]) {
     await expect(bank.getByRole("row", { name }).getByText(/Ready · Target met/)).toHaveCount(3);
   }
   await expect(bank.getByRole("row", { name: /^Physics/ })).toContainText("50 + 9 = 59");

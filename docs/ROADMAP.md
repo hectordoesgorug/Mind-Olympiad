@@ -48,7 +48,9 @@ M9.2.2 through M9.2.4 completed History. [Hosted run #25](https://github.com/hec
 
 M9.3 completed Philosophy & Society. Science, History and Philosophy & Society each have 600 questions across four ordinary banks. The 12 packs contain 1,800 questions, 600 per difficulty. [Hosted run #26](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52415563469) passed at `2a0b75b`.
 
-M9.4 completed General Knowledge: 600 original questions across four banks, bringing the corpus to 2,400 questions (800 per difficulty) in 16 banks. Another 3,000 remain. Rows from M9.5 onward are planned.
+M9.4 completed General Knowledge at 2,400 questions. [Run #27](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52428868561) failed only the committed whitespace check. M9.4P removed the extra blank line at the end of the Pop Culture & Media pack. [Run #28](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52478837203) passed at `20a9a5c`.
+
+M9.5 adds 600 Mathematics questions, bringing the corpus to 3,000 across 20 ordinary banks (55.56% of 5,400). The remaining 16 banks need 2,400 questions. Rows from M9.6 onward are planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
@@ -71,7 +73,10 @@ M9.4 completed General Knowledge: 600 original questions across four banks, brin
 | M9.4.2 | Geography & Places | 150 | 2,100 |
 | M9.4.3 | Arts & Literature | 150 | 2,250 |
 | M9.4.4 | Pop Culture & Media | 150 | 2,400 |
-| M9.5 | Mathematics | 600 | 3,000 |
+| M9.5.1 | Arithmetic & Algebra | 150 | 2,550 |
+| M9.5.2 | Geometry | 150 | 2,700 |
+| M9.5.3 | Statistics & Probability | 150 | 2,850 |
+| M9.5.4 | Problem Solving | 150 | 3,000 |
 | M9.6 | Technology | 600 | 3,600 |
 | M9.7 | Language & Literature | 600 | 4,200 |
 | M9.8 | Arts & Culture | 600 | 4,800 |
