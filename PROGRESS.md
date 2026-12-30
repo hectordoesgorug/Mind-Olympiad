@@ -2,7 +2,16 @@
 
 ## Current milestone
 
-M9.10 is implemented and locally verified. The [audit and benchmark](docs/M9.10.md) recommends conditional performance acceptance (B). M9 remains open pending owner review, resolution of any blockers, acceptance and hosted M9.10 CI.
+M9 closed with conditional performance acceptance (B) after owner approval and [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906) on `4f2f3ee`. The [Poco X6 baseline and retest](docs/M9.10.md#physical-gameplay-follow-up) cover M10.0 and M10.0F. Animation implementation has not started.
+
+## M10.0F — Gameplay layout stability
+
+- Routine save announcements during gameplay now use a visually hidden live status region. Loading and storage-error notices remain visible.
+- After Next commits, the new prompt receives focus. The panel scrolls into view if its top is clipped or the prompt extends below the viewport. A failed advance keeps the committed feedback and offers recovery without focusing a new question.
+- Chromium tests hold the IndexedDB open callback to measure pending writes. The cases cover all four ordinary modes, Science Tournament and All Categories across mobile and desktop layouts and both themes. They also cover short and long prompts, repeat suggestions, duplicate answers, keyboard focus and aborted transactions.
+- Before the correction, ten saved answers moved the panel from 237.9 px to 308 px during each pending write, a 70.1 CSS-pixel displacement. After the correction, ten of ten answer trials kept the panel at 237.9 px through pending and feedback states. Ten of ten scrolled Next trials kept the viewport stable while saving, then focused the new prompt and exposed its heading after commit. The owner confirmed the updated flow by touchscreen.
+- Three five-game runs on the Poco X6 covered 450 questions. Median frame intervals remained 16.7 ms. No Choice advancement rose from 18.3 to 32.8 ms by median of run medians. Timer startup and timeout-feedback latency remain open for separate assessment.
+- One full local Chromium run passed 96/96 in 18.4 minutes with two workers, zero retries, and no skipped tests. Lint, typecheck, 265 unit tests, production build (20 pages), docs validation, and whitespace checks passed. The development server still logged a missing static parameter for the literal `/categories/[mainSlug]` placeholder. Hosted M10 CI was not run.
 
 ## Implemented
 
@@ -327,4 +336,4 @@ No M2 hosted CI, native Firefox/Safari, physical-device, or manual accessibility
 
 All 36 banks and 5,400 exported records matched the accepted source. Local lint, typecheck, 265 Vitest tests, two 89-test Chromium runs, the 20-page export and documentation checks passed. See the [measurements and source findings](docs/M9.10.md).
 
-Verify first-use pauses and timer presentation on the physical Poco X6 before substantial M10 animation work. Independent specialist review, remaining reference checks, player difficulty calibration and M11 compressed production delivery checks remain open.
+The [physical follow-up](docs/M9.10.md#physical-gameplay-follow-up) records first-use pauses and timer observations. Independent specialist review, remaining reference checks, player difficulty calibration and M11 compressed production delivery checks remain open.

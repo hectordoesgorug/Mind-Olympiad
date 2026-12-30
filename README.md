@@ -2,7 +2,7 @@
 
 Mind Olympiad is a free, account-free, single-player educational trivia web application built with Next.js static export. The 5,400 native questions cover all 36 ordinary banks in nine subjects. Each bank has 50 Easy, 50 Medium and 50 Hard questions. Players can choose an ordinary game, one of nine Subject Tournaments or one of five Grand Tournament variants. Profiles, sessions, question encounters, and personal questions are stored locally in IndexedDB, including saved results and resumable games. Settings supports local question-pack import/export, guided external prompt generation, full backup and restoration, and scoped resets.
 
-The [M9.10 audit](docs/M9.10.md) covers the complete authored corpus. Local checks passed. The recommendation is conditional performance acceptance pending device checks, with owner review and hosted CI still open.
+The [M9.10 audit](docs/M9.10.md) covers the complete authored corpus. M9 closed with conditional performance acceptance after owner approval and hosted CI #34 passed. Poco X6 testing identified a layout jump during saves. M10.0F corrected it and passed the touchscreen retest. Specialist corpus review, outstanding reference checks, player calibration, and M11 production-host delivery checks remain open. Local validation status is tracked in [Progress](PROGRESS.md).
 
 ## Requirements
 

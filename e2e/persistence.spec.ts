@@ -266,15 +266,19 @@ test("storage unavailable blocks gameplay but keeps browsing and appearance usab
   await begin(page);
 });
 
-test("aborted gameplay transaction retains the committed question and can be retried safely", async ({ page }) => {
-  await setup(page);
-  await begin(page);
-  const before = await savedData(page);
+async function abortSessionWrites(page: Page) {
   await page.evaluate(() => {
     const original = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function(...args) { if (this.name === "sessions") this.transaction.abort(); return original.apply(this, args); };
     window.__restoreStorageTest = () => { IDBObjectStore.prototype.put = original; };
   });
+}
+
+test("aborted gameplay transaction retains the committed question and can be retried safely", async ({ page }) => {
+  await setup(page);
+  await begin(page);
+  const before = await savedData(page);
+  await abortSessionWrites(page);
   await page.locator(".answer-choice").first().click();
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("The save failed");
   await expect(page.locator(".answer-feedback")).toHaveCount(0);
@@ -287,6 +291,20 @@ test("aborted gameplay transaction retains the committed question and can be ret
   const committed = await savedData(page);
   expect(committed.sessions[0].session.answers).toHaveLength(1);
   expect(committed.encounters[0].encounterCount).toBe(1);
+
+  await abortSessionWrites(page);
+  const next = page.getByRole("button", { name: "Next Question" });
+  await next.click();
+  await expect(page.getByRole("alert").filter({ hasText: "The save failed" })).toBeVisible();
+  await expect(next).toBeDisabled();
+  await expect(page.locator(".answer-feedback")).toBeVisible();
+  await expect(page.locator("#question-prompt")).not.toBeFocused();
+  expect(await savedData(page)).toEqual(committed);
+  await page.evaluate(() => window.__restoreStorageTest?.());
+  await page.getByRole("button", { name: "Refresh saved state" }).click();
+  await next.click();
+  await expect(page.locator("#question-prompt")).toBeFocused();
+  await expect(page.getByText("Question 2 of 30", { exact: true })).toBeVisible();
 });
 
 test("stale tab cannot double-record answers and refresh reconciles the committed state", async ({ page, context }) => {

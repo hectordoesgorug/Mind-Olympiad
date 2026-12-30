@@ -359,10 +359,16 @@ test("fifth repeat timeout presents once and advancing without dismissal does no
   const visibleAt = await answerUntilFifthRepeat(page, priorIds, true);
   expect(visibleAt).toBe(4);
   await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
 
   for (let index = visibleAt; index < 29; index += 1) {
     await page.getByRole("button", { name: "Next Question" }).click();
     await expect(repeatSuggestion(page)).toHaveCount(0);
+    if (index === visibleAt) {
+      await expect(page.locator("#question-prompt")).toBeFocused();
+      await expect(page.locator(".question-heading")).toBeInViewport({ ratio: 1 });
+    }
     await answerCurrent(page);
     await expect(repeatSuggestion(page)).toHaveCount(0);
   }
@@ -456,6 +462,127 @@ async function preview(page: Page, name: string) {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: `test-results/m6-previews/${name}.png`, fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
 }
+
+// Hold the next open success callback. The real transaction runs only after layout assertions.
+async function holdSave(page: Page) {
+  return page.evaluateHandle(() => {
+    const original = IDBFactory.prototype.open;
+    let resume!: () => void;
+    const gate = new Promise<void>((resolve) => { resume = resolve; });
+    IDBFactory.prototype.open = function (...args) {
+      IDBFactory.prototype.open = original;
+      const request = original.apply(this, args);
+      request.addEventListener("success", (event) => {
+        event.stopImmediatePropagation();
+        void gate.then(() => request.onsuccess?.(event));
+      }, { once: true });
+      return request;
+    };
+    return resume;
+  });
+}
+
+for (const [mode, theme, mobile] of [
+  ["Standard", "light", true], ["Time Crunch", "dark", true],
+  ["One Piece", "light", false], ["No Choice", "dark", true],
+  ["Subject tournament", "dark", false], ["All Categories", "light", true],
+] as const) {
+  test(`stable saves and question focus in ${mode} (${theme})`, async ({ page }) => {
+    await page.setViewportSize(mobile ? { width: 406, height: 704 } : { width: 1440, height: 1000 });
+    await page.emulateMedia({ colorScheme: theme });
+    if (mode === "Time Crunch") await page.clock.setFixedTime(new Date("2026-12-26T20:00:00Z"));
+    if (mode === "Subject tournament" || mode === "All Categories") {
+      await selectTournament(page, mode === "All Categories" ? "grand-tournament" : "science", new RegExp(mode));
+      await startSelected(page);
+    } else await begin(page, mode);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const panel = page.locator(".question-panel");
+    const position = () => panel.evaluate((node) => [node.getBoundingClientRect().top, window.scrollY]);
+    const prompt = page.locator("#question-prompt");
+    const status = page.getByRole("main").getByRole("status");
+    const next = page.locator(".next-question-button");
+    const answer = mode === "No Choice" ? page.locator(".typed-answer-form button") : page.locator(".answer-choice").first();
+    if (mode === "No Choice") await page.locator("#typed-answer").fill("An intentionally incorrect typed response with several words");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const initial = await position();
+    const save = await holdSave(page);
+    await answer.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect(status).toHaveText("Updating saved data…");
+    await expect(answer).toBeDisabled();
+    await expect(page.locator(".quit-button")).toBeDisabled();
+    await expect(page.locator(".answer-feedback")).toHaveCount(0);
+    expect(await position()).toEqual(initial);
+    await save.evaluate((release) => release());
+    await expect(next).toBeEnabled();
+    await expect(status).toBeEmpty();
+    expect(await position()).toEqual(initial);
+    const saved = await savedData(page);
+    expect(saved.sessions[0].session.answers).toHaveLength(1);
+    expect(saved.encounters[0].encounterCount).toBe(1);
+
+    await next.focus();
+    await page.evaluate((scrolled) => window.scrollTo({ top: scrolled ? document.body.scrollHeight : 0, behavior: "instant" }), mobile);
+    const feedback = await position();
+    if (mobile) expect(feedback[1]).toBeGreaterThan(0);
+    const advance = await holdSave(page);
+    await page.keyboard.press("Enter");
+    await expect(status).toHaveText("Updating saved data…");
+    await expect(next).toBeDisabled();
+    expect(await position()).toEqual(feedback);
+    await advance.evaluate((release) => release());
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveCSS("outline-style", "solid");
+    await expect(page.locator(".question-heading")).toBeInViewport({ ratio: 1 });
+    await expect(prompt).toBeInViewport({ ratio: 1 });
+    if (!mobile) expect(await position()).toEqual(initial);
+    await page.keyboard.press("Tab");
+    await expect(mode === "No Choice" ? page.locator("#typed-answer") : answer).toBeFocused();
+    expect((await savedData(page)).sessions[0].session.currentQuestionIndex).toBe(1);
+  });
+}
+
+test("a tall next question starts with its heading in view and permits natural scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 });
+  await begin(page);
+  // Vary only the disposable context's saved prompts to force both reflow directions.
+  const prompts = ["Short first prompt?", "A long question that wraps across several lines. ".repeat(9).trim(), "Short third prompt?"];
+  await page.evaluate(async (prompts) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open("mind-olympiad");
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction("sessions", "readwrite");
+        const store = tx.objectStore("sessions");
+        const records = store.getAll();
+        records.onsuccess = () => {
+          const record = records.result[0];
+          prompts.forEach((prompt, i) => { record.session.questions[i].question.prompt = prompt; });
+          store.put(record);
+        };
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  }, prompts);
+  await page.reload();
+  const prompt = page.locator("#question-prompt");
+  await expect(prompt).toHaveText(prompts[0]);
+  for (const text of prompts.slice(1)) {
+    await page.locator(".answer-choice").first().click();
+    const next = page.locator(".next-question-button");
+    await expect(next).toBeEnabled();
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await next.click();
+    await expect(prompt).toHaveText(text);
+    await expect(prompt).toBeFocused();
+    await expect(page.locator(".question-heading")).toBeInViewport({ ratio: 1 });
+    await expect(prompt).toBeInViewport();
+    expect(await prompt.evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  }
+});
 
 async function selectTournament(page: Page, route: string, selection: RegExp, mode = "Standard") {
   await page.goto(`/categories/${route}`);

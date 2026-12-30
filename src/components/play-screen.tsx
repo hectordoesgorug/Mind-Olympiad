@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Clock3, LogOut } from "lucide-react";
@@ -38,6 +38,19 @@ export function PlayScreen() {
   const category = session ? getCategoryById(session.categoryId) : undefined;
   const gameLabel = session ? gameCategoryLabel(session.categoryId) : "Game";
   const deadlineAt = active ? session.currentDeadlineAt : null;
+  const promptRef = useRef<HTMLHeadingElement>(null);
+  const nextQuestionKey = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const prompt = promptRef.current;
+    if (!prompt || nextQuestionKey.current !== questionKey) return;
+    nextQuestionKey.current = null;
+    prompt.focus({ preventScroll: true });
+    const panel = prompt.closest("article");
+    if (panel && (panel.getBoundingClientRect().top < 0 || prompt.getBoundingClientRect().bottom > window.innerHeight)) {
+      panel.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [questionKey]);
 
   useEffect(() => {
     if (!ready || !active || !deadlineAt || !session || !question) return;
@@ -78,11 +91,13 @@ export function PlayScreen() {
   }
 
   async function next() {
-    if (!session || !ready) return;
+    if (!session || !ready || nextQuestionKey.current) return;
     if (session.status === "completed") {
       if (await enterResults(session.id)) router.push(sessionHref("result", session.id));
-    } else if (await advance(session.id, session.currentQuestionIndex)) {
-      setTypedState({ key: "", value: "" });
+    } else {
+      nextQuestionKey.current = `${session.id}:${session.currentQuestionIndex + 1}`;
+      if (await advance(session.id, session.currentQuestionIndex)) setTypedState({ key: "", value: "" });
+      else nextQuestionKey.current = null;
     }
   }
 
@@ -94,14 +109,14 @@ export function PlayScreen() {
 
   return (
     <AppShell title={gameLabel} backHref="/" backLabel="Main menu">
-      <StorageNotice />
+      <StorageNotice announceOnlyWhileSaving />
       <section className="play-container" aria-labelledby="question-prompt">
         <div className="play-topline"><div><p className="eyebrow">{category?.type === "grand-variant" ? "Grand Tournament" : category?.type === "subject-tournament" ? "Subject Tournament" : "Question bank"}</p><h1 className="play-title">{gameLabel}</h1></div><button className="quit-button" type="button" disabled={!ready || session.status !== "in-progress"} onClick={() => setShowQuit(true)}><LogOut aria-hidden="true" size={16} />Quit Game</button></div>
         <div className="play-meta"><span className="mode-pill">{modeLabels[session.mode]}</span><span>Question {session.currentQuestionIndex + 1} of {session.questions.length}</span><span>Score <strong>{session.earnedPoints}</strong> / {session.maximumPossiblePoints}</span></div>
         <div className="progress-track" role="progressbar" aria-label="Game progress" aria-valuemin={0} aria-valuemax={session.questions.length} aria-valuenow={session.currentQuestionIndex + (feedback ? 1 : 0)}><span style={{ width: `${((session.currentQuestionIndex + (feedback ? 1 : 0)) / session.questions.length) * 100}%` }} /></div>
         <article className="question-panel">
           <div className="question-heading"><span className={`difficulty-badge difficulty-${question.question.difficulty}`}>{question.question.difficulty}</span><span className="points-label">{pointsByDifficulty[question.question.difficulty]} points</span>{category?.type !== "ordinary-bank" && <span className="points-label question-origin">{getCategoryById(question.question.subcategoryId)?.name}</span>}{session.mode === "time-crunch" && active && <span className={`timer-badge${secondsLeft <= 3 ? " is-warning" : ""}`} role="timer" aria-live="off"><Clock3 aria-hidden="true" size={16} /><span>{secondsLeft} sec</span></span>}</div>
-          <h2 className="question-prompt" id="question-prompt">{question.question.prompt}</h2>
+          <h2 ref={promptRef} tabIndex={-1} className="question-prompt" id="question-prompt">{question.question.prompt}</h2>
           {answerFormat === "multiple-choice" ? <fieldset className="answer-grid" disabled={!active || !ready}><legend className="sr-only">Choose one answer</legend>{choices.map((choice, index) => <button className={`answer-choice${selectedIndex === index ? " is-selected" : ""}${feedbackChoice(index)}`} type="button" key={`${index}-${choice}`} aria-pressed={selectedIndex === index} onClick={() => submitChoice(index)}><span className="answer-letter">{letters[index]}</span><span>{choice}</span></button>)}</fieldset> : <form className="typed-answer-form" onSubmit={(event) => { event.preventDefault(); submitTyped(); }}><label htmlFor="typed-answer">Your answer</label><input id="typed-answer" autoComplete="off" value={typed} disabled={!active || !ready} onChange={(event) => { setTypedState({ key: questionKey, value: event.target.value }); setErrorState({ key: questionKey, value: "" }); }} /><button className="primary-button" type="submit" disabled={!active || !ready}>Submit Answer <ArrowRight aria-hidden="true" size={17} /></button></form>}
           {feedback && <section className={`answer-feedback${feedback.correct ? " feedback-correct" : " feedback-incorrect"}`} aria-live="polite" aria-atomic="true"><h3>{feedback.timedOut ? "Time is up" : feedback.correct ? "Correct answer" : "Not quite"}</h3><p>{feedback.timedOut ? "No points were awarded for this question." : feedback.correct ? `You earned ${feedback.pointsAwarded} points.` : `You earned 0 points. ${feedback.typedAnswer ? `Your answer: ${feedback.typedAnswer}.` : ""}`}</p>{showAnswer && <p className="canonical-answer">Correct answer: <strong>{feedback.canonicalAnswer}</strong></p>}</section>}
           {error && <p className="form-error" role="alert">{error}</p>}
