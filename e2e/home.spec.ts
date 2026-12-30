@@ -119,13 +119,23 @@ test("responsive layouts stay within viewport in Light and Dark at every request
     await page.goto("/settings");
     await page.getByRole("button", { name: new RegExp(theme) }).click();
     await page.goto("/categories");
-    for (const width of [320, 390, 768, 1024, 1440]) {
+    for (const width of [320, 390, 406, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const columns = await page.locator(".category-grid").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
       expect(columns).toBe(width < 720 ? 1 : width < 960 ? 2 : 3);
     }
   }
+});
+
+test("reduced motion keeps menu cards stationary and disables smooth scrolling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const card = page.getByRole("link", { name: /New Game/ });
+  await card.hover();
+  await expect(card).toHaveCSS("transform", "none");
+  await expect(card).toHaveCSS("transition-duration", "0s");
+  await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto");
 });
 
 test("skip navigation and main controls have visible keyboard focus", async ({ page }) => {

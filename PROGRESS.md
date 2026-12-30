@@ -2,7 +2,9 @@
 
 ## Current milestone
 
-M10.1 refines the countdown and timeout response. M10.0F closed after acceptance and [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910) on `64d731b`. M9 retains conditional performance acceptance (B) after [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906). The [original Poco X6 measurements](docs/M9.10.md#physical-gameplay-follow-up) remain the baseline. Animation implementation has not started.
+M10.2 introduces the shared navy and gold visual foundation for local review. The header retains the original laurel. Question prompts and controls use sans-serif type. Gameplay still advances manually. M10.0F closed after acceptance and [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910) on `64d731b`. M9 retains conditional performance acceptance (B) after [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906). The [original Poco X6 measurements](docs/M9.10.md#physical-gameplay-follow-up) remain the baseline.
+
+Local M10.2 checks passed lint, typecheck, 265 unit tests, five focused Chromium tests and two full Chromium runs (104/104 each in 20.3 and 19.1 minutes, two workers, no retries or skips). The static export generated 20 pages. Light and Dark review covered eight screens at 320, 390, 406, 768, 1024 and 1440 CSS pixels. The development server still reported the literal /categories/[mainSlug] diagnostic. Physical device and owner visual acceptance remain open.
 
 ## M10.1 — Countdown and timeout response
 
@@ -21,7 +23,7 @@ The outcome timestamp precedes engine processing. In the corrected runs, process
 
 Three additional five-game sequences covered 450 questions. All 90 Time Crunch questions started at the configured duration. Median frame intervals stayed at 16.7 ms with no active-play long tasks. Time Crunch median feedback and advancement were 16.6 and 17.2 ms. The earlier M10.0F performance runs used AC power with Battery Saver off.
 
-Local verification passed lint, typecheck, 265/265 unit tests, 11 focused Chromium checks and one full Chromium run (102/102 in 18.5 minutes, two workers, zero retries or skips). The production export generated 20 pages. Chromium covered both duration schedules, resume, reload, suspended callbacks, pending and failed writes, recovery and layout stability. The development server still logged the literal `/categories/[mainSlug]` diagnostic. Hosted M10.1 CI and native platform acceptance remain pending.
+Local verification passed lint, typecheck, 265/265 unit tests, 11 focused Chromium checks and one full Chromium run (102/102 in 18.5 minutes, two workers, zero retries or skips). The production export generated 20 pages. Chromium covered both duration schedules, resume, reload, suspended callbacks, pending and failed writes, recovery and layout stability. The development server still logged the literal `/categories/[mainSlug]` diagnostic. M10.1 was accepted after [hosted CI #36](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52747677339) passed on `5183af4`. Broader native platform acceptance remains open.
 
 ## M10.0F — Gameplay layout stability
 

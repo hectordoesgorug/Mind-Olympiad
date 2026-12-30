@@ -4,8 +4,8 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useThemePreference, type AppearancePreference } from "./theme-provider";
 
 const options: readonly { id: AppearancePreference; label: string; description: string; icon: typeof Sun }[] = [
-  { id: "light", label: "Light", description: "A bright parchment and ivory palette.", icon: Sun },
-  { id: "dark", label: "Dark", description: "A deep indigo palette for dim surroundings.", icon: Moon },
+  { id: "light", label: "Light", description: "Ivory and navy with muted gold accents.", icon: Sun },
+  { id: "dark", label: "Dark", description: "Deep navy and slate with bright gold accents.", icon: Moon },
   { id: "system", label: "System", description: "Follow your device appearance setting.", icon: Monitor },
 ];
 

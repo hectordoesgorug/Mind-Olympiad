@@ -52,6 +52,16 @@ async function answerCurrent(page: Page, correct = true) {
   return record;
 }
 
+test("long prompts and unbroken choices wrap inside the narrow gameplay panel", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 704 });
+  await begin(page);
+  await page.locator("#question-prompt").evaluate((prompt) => { prompt.textContent = "Word ".repeat(100); });
+  const choice = page.locator(".answer-choice").first();
+  await choice.locator("span").last().evaluate((label) => { label.textContent = "W".repeat(200); });
+  expect(await choice.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 async function finishGame(page: Page) {
   const encounteredIds = new Set<string>();
   for (let index = 0; index < 30; index += 1) {

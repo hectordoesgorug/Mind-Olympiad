@@ -6,10 +6,16 @@ This document records approved product requirements. Items described as future b
 
 - Product name: Mind Olympiad.
 - Visible wordmark: OLYMPIAD. Subtitle: Trivia Championship.
-- Classical visual identity using indigo, gold, parchment, and ivory.
-- Cinzel display and Inter body typography; use local/system fallbacks so the app does not require a remote font service.
+- M10.2 pairs a navy header and gold laurel with ivory and white surfaces in Light and deep navy and slate surfaces in Dark. Category icons and card borders retain their subject colors.
+- The wordmark and prominent headings use Cinzel with local serif fallbacks. Questions, controls and body copy use Inter with system sans-serif fallbacks.
 - Light, Dark, and System appearance options are implemented in M4. System follows the current operating-system preference; System is the initial default.
 - Interfaces should be responsive and accessible.
+
+## Planned gameplay presentation
+
+The next layout will use an Olympiad game HUD and a 2×2 multiple-choice grid. No Choice will retain typed input. Questions will have no illustrations. Later work will add expressive answer feedback and streak indicators. Feedback must remain readable without color or motion.
+
+Advancement is currently manual. The planned default starts a three-second countdown only after the answer outcome commits successfully. Players will be able to pause and resume that countdown or choose manual advancement in Settings. Pausing advancement will leave the answer timer, score, streak and recorded outcome unchanged. M10.4 will specify persistence, recovery and transitions.
 
 ## Catalog
 
@@ -82,12 +88,12 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 ## M4 shell and appearance decisions
 
 - The shared shell uses a centered content area, a home-linked OLYMPIAD/laurel lockup, page title, contextual back link, skip link, and a small footer. It has no sidebar, sign-in controls, or persistent navigation bar.
-- The shared header uses deep indigo in both themes; semantic CSS variables provide surfaces, readable text, primary actions, selection/focus, status colors, and difficulty colors. Gold text accents use darker light-theme values to retain contrast.
+- The shared header uses navy in both themes. Semantic CSS variables define surfaces, actions, selection, focus, status and difficulty colors. Gold text darkens on light surfaces. Reduced motion disables smooth scrolling, hover movement and transitions.
 - Main-category icon and arrow accents have theme-specific values. Their dark-theme colors keep clear separation from the dark card surfaces.
-- The main menu links to New Game/category browsing, History, Settings, and About. It contains no resume card, fabricated stats, or synthetic history. Child-category cards are informational until a later gameplay milestone.
-- Appearance preference is stored as one `light`, `dark`, or `system` value in localStorage under `mind-olympiad-appearance`. A pre-hydration script applies saved or system appearance before the page paints; the provider updates when the OS preference changes. Storage failures fall back to an in-memory selection and system CSS behavior.
+- The main menu links to New Game/category browsing, History, Settings, and About. A resume card appears for a recoverable session. Category setup uses the available question coverage.
+- Appearance preference is stored as one `light`, `dark`, or `system` value in localStorage under `mind-olympiad-appearance`. CSS follows the OS until the pre-hydration script applies the saved preference. First paint can precede that script. The provider tracks subsequent OS changes in System mode. Storage failures fall back to an in-memory selection and system CSS behavior.
 - This localStorage key is the sole authoritative persistent appearance preference. M8 backup/reset operations include it without introducing a second persistent preference record.
-- UI icons use the installed Lucide package. Display/body fonts use Cinzel and Inter when locally available, with system serif/sans-serif fallbacks; no remote font service is required.
+- UI icons use the installed Lucide package. No remote font service is required.
 
 ## M7 local data decisions
 

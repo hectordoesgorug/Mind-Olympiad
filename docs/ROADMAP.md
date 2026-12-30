@@ -101,11 +101,29 @@ M9.9 reached the 5,400 target across 36 banks. The owner accepted it and [hosted
 | M9.9.4 | Esports & Video Games | 150 | 5,400 |
 | M9.10 | Final corpus audit and regression testing | 0 | 5,400 |
 
+## M10–M12 direction
+
+M10.2 establishes the shared visual identity and design foundation. The [gameplay presentation plan](DESIGN_DECISIONS.md#planned-gameplay-presentation) describes future changes. The sequence is provisional. Each future milestone needs separate scope and acceptance.
+
+| Milestone | Planned work |
+| --- | --- |
+| M10.3 | Gameplay layout and HUD redesign |
+| M10.4 | Automatic advancement and transitions |
+| M10.5 | Answer feedback, streaks and microinteractions |
+| M10.6 | Homepage, categories and game lobby |
+| M10.7 | Results and victory presentation |
+| M10.8 | Sound effects and audio preferences |
+| M10.9 | Physical performance and regression audit |
+| M11 | Hosting and offline-capable PWA |
+| M12 | Persistent progression, achievements and mastery |
+
+Daily challenges, challenge codes, unlockable cosmetics and other longer-term mechanics remain deferred.
+
 ## Release acceptance requirements
 
 - M9 — closed with conditional performance acceptance. Independent specialist review, outstanding reference checks, and player calibration remain open.
 - M10.0 and M10.0F — the Poco X6 baseline and gameplay layout correction were verified. M10.0F closed at `64d731b` with [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910).
-- M10.1 — [Poco X6 timer measurements](../PROGRESS.md#current-milestone) cover the corrected initial countdown and timeout scheduling. Hosted M10.1 CI remains pending. Test future animations and performance on the physical Poco X6 before final platform acceptance.
+- M10.1 — [Poco X6 timer measurements](../PROGRESS.md) cover the corrected initial countdown and timeout scheduling. M10.1 was accepted after [hosted CI #36](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52747677339) passed on `5183af4`. Test future animations and performance on the physical Poco X6 before final platform acceptance.
 - M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.
