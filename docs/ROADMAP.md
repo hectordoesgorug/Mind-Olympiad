@@ -104,7 +104,8 @@ M9.9 reached the 5,400 target across 36 banks. The owner accepted it and [hosted
 ## Release acceptance requirements
 
 - M9 — closed with conditional performance acceptance. Independent specialist review, outstanding reference checks, and player calibration remain open.
-- M10.0 and M10.0F — physical Poco X6 performance baseline and gameplay layout correction are locally verified. Hosted M10 CI has not run. Timer presentation and timeout-feedback delay remain open for separate assessment. Test future animations and performance on the physical Poco X6 before final platform acceptance.
+- M10.0 and M10.0F — the Poco X6 baseline and gameplay layout correction were verified. M10.0F closed at `64d731b` with [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910).
+- M10.1 — [Poco X6 timer measurements](../PROGRESS.md#current-milestone) cover the corrected initial countdown and timeout scheduling. Hosted M10.1 CI remains pending. Test future animations and performance on the physical Poco X6 before final platform acceptance.
 - M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

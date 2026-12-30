@@ -2,7 +2,26 @@
 
 ## Current milestone
 
-M9 closed with conditional performance acceptance (B) after owner approval and [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906) on `4f2f3ee`. The [Poco X6 baseline and retest](docs/M9.10.md#physical-gameplay-follow-up) cover M10.0 and M10.0F. Animation implementation has not started.
+M10.1 refines the countdown and timeout response. M10.0F closed after acceptance and [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910) on `64d731b`. M9 retains conditional performance acceptance (B) after [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906). The [original Poco X6 measurements](docs/M9.10.md#physical-gameplay-follow-up) remain the baseline. Animation implementation has not started.
+
+## M10.1 — Countdown and timeout response
+
+Each timed question starts with the rounded-up seconds remaining until its saved deadline. The next check targets the next displayed second or expiry. The engine still rejects answers at or after the deadline. Zero remains valid while an expired outcome is being saved. Feedback still follows the IndexedDB commit.
+
+The Poco X6 comparison used production exports of `64d731b` and M10.1, Chrome 159.0.8154.112, 60 Hz, wireless ADB and CDP, no mirroring, battery power and Battery Saver on. Battery temperature was 36.0–36.5°C and thermal status was 0. Each build used three isolated origins. Cold starts opened Science in a fresh document. Warm starts repeated the game in the same document after quitting. The automated probe let the first question expire, then activated Next. Times below are device-side milliseconds from the saved deadline, reported as median (range).
+
+| Start | Outcome timestamp before | Outcome timestamp after | Enabled feedback before | Enabled feedback after |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 182 (172–187) | 2 (1–2) | 262 (250–269) | 86 (52–140) |
+| Warm | 45 (41–50) | 1 (1–4) | 115 (111–121) | 74 (69–82) |
+
+The original DOM showed zero before ten on all six starts and again on advancement. All six corrected starts and advances began at ten. At the first enabled frame, 9,633–9,636 ms remained cold and 9,942–9,962 ms warm. Zero first appeared at or after expiry. The question panel stayed at 237.9 CSS pixels throughout each timeout save. The touchscreen retest found no countdown, feedback or layout issue. DOM samples cannot establish the exact display paint.
+
+The outcome timestamp precedes engine processing. In the corrected runs, processing and preparation before opening storage took 8–24 ms, opening storage through transaction creation took 22–103 ms, the transaction took 8–23 ms and commit to feedback in the DOM took 2–4 ms. Enabled feedback was sampled on the next animation frame. These measurements include instrumentation and scheduling overhead. Storage latency still varies.
+
+Three additional five-game sequences covered 450 questions. All 90 Time Crunch questions started at the configured duration. Median frame intervals stayed at 16.7 ms with no active-play long tasks. Time Crunch median feedback and advancement were 16.6 and 17.2 ms. The earlier M10.0F performance runs used AC power with Battery Saver off.
+
+Local verification passed lint, typecheck, 265/265 unit tests, 11 focused Chromium checks and one full Chromium run (102/102 in 18.5 minutes, two workers, zero retries or skips). The production export generated 20 pages. Chromium covered both duration schedules, resume, reload, suspended callbacks, pending and failed writes, recovery and layout stability. The development server still logged the literal `/categories/[mainSlug]` diagnostic. Hosted M10.1 CI and native platform acceptance remain pending.
 
 ## M10.0F — Gameplay layout stability
 
@@ -10,8 +29,8 @@ M9 closed with conditional performance acceptance (B) after owner approval and [
 - After Next commits, the new prompt receives focus. The panel scrolls into view if its top is clipped or the prompt extends below the viewport. A failed advance keeps the committed feedback and offers recovery without focusing a new question.
 - Chromium tests hold the IndexedDB open callback to measure pending writes. The cases cover all four ordinary modes, Science Tournament and All Categories across mobile and desktop layouts and both themes. They also cover short and long prompts, repeat suggestions, duplicate answers, keyboard focus and aborted transactions.
 - Before the correction, ten saved answers moved the panel from 237.9 px to 308 px during each pending write, a 70.1 CSS-pixel displacement. After the correction, ten of ten answer trials kept the panel at 237.9 px through pending and feedback states. Ten of ten scrolled Next trials kept the viewport stable while saving, then focused the new prompt and exposed its heading after commit. The owner confirmed the updated flow by touchscreen.
-- Three five-game runs on the Poco X6 covered 450 questions. Median frame intervals remained 16.7 ms. No Choice advancement rose from 18.3 to 32.8 ms by median of run medians. Timer startup and timeout-feedback latency remain open for separate assessment.
-- One full local Chromium run passed 96/96 in 18.4 minutes with two workers, zero retries, and no skipped tests. Lint, typecheck, 265 unit tests, production build (20 pages), docs validation, and whitespace checks passed. The development server still logged a missing static parameter for the literal `/categories/[mainSlug]` placeholder. Hosted M10 CI was not run.
+- Three five-game runs on the Poco X6 covered 450 questions. Median frame intervals remained 16.7 ms. No Choice advancement rose from 18.3 to 32.8 ms by median of run medians. Timer startup and timeout-feedback latency were deferred to M10.1.
+- One full local Chromium run passed 96/96 in 18.4 minutes with two workers, zero retries, and no skipped tests. Lint, typecheck, 265 unit tests, production build (20 pages), docs validation, and whitespace checks passed. The development server still logged a missing static parameter for the literal `/categories/[mainSlug]` placeholder.
 
 ## Implemented
 

@@ -236,6 +236,105 @@ test("No Choice rejects blank input, accepts exact aliases, and submits with Ent
   await expect(page.getByLabel("Your answer")).toHaveValue("");
 });
 
+// Capture the first DOM value before a later effect can correct it.
+async function observeCountdowns(page: Page) {
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const timer = document.querySelector('[role="timer"]');
+      if (timer && !timer.hasAttribute("data-first-reading")) {
+        timer.setAttribute("data-first-reading", timer.textContent ?? "");
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+}
+
+for (const lightning of [false, true]) {
+  test(`${lightning ? "Lightning Mix" : "Time Crunch"} starts each countdown at its own difficulty duration`, async ({ page }) => {
+    await observeCountdowns(page);
+    await page.clock.setFixedTime(new Date("2026-12-26T20:00:00Z"));
+    if (lightning) await selectTournament(page, "grand-tournament", /Lightning Mix/, "");
+    else await setup(page, "Time Crunch");
+    await startSelected(page);
+    const timer = page.getByRole("timer");
+    const durations = lightning ? [7, 10, 13] : [10, 15, 20];
+    for (let i = 0; i <= 20; i++) {
+      const expected = `${durations[Math.floor(i / 10)]} sec`;
+      await expect(timer).toHaveAttribute("data-first-reading", expected);
+      await expect(timer).toHaveText(expected);
+      await expect(timer).toHaveAttribute("aria-live", "off");
+      if (i === 20) break;
+      await page.locator(".answer-choice").first().click();
+      await page.locator(".next-question-button").click();
+    }
+  });
+}
+
+test("resume and reload first show the remaining time, including the warning interval", async ({ page }) => {
+  await observeCountdowns(page);
+  const start = Date.parse("2026-12-26T20:00:00Z");
+  await page.clock.setFixedTime(start);
+  await begin(page, "Time Crunch");
+  const timer = page.getByRole("timer");
+  await expect(timer).toHaveAttribute("data-first-reading", "10 sec");
+  await page.getByRole("link", { name: "Main menu", exact: true }).click();
+  await page.clock.setFixedTime(start + 4500);
+  await page.getByRole("link", { name: "Resume", exact: true }).click();
+  await expect(timer).toHaveAttribute("data-first-reading", "6 sec");
+  await page.clock.setFixedTime(start + 7500);
+  await page.reload();
+  await expect(timer).toHaveAttribute("data-first-reading", "3 sec");
+  await expect(timer).toHaveClass(/is-warning/);
+  await page.locator(".answer-choice").first().click();
+  await page.locator(".next-question-button").click();
+  await expect(timer).toHaveAttribute("data-first-reading", "10 sec");
+  await expect(timer).not.toHaveClass(/is-warning/);
+});
+
+test("expiry shows zero while saving and publishes one outcome only after commit", async ({ page }) => {
+  await page.clock.install();
+  await begin(page, "Time Crunch");
+  const saved = await savedData(page);
+  const deadline = Date.parse(saved.sessions[0].session.currentDeadlineAt!);
+  const timer = page.getByRole("timer");
+  await page.clock.pauseAt(new Date(deadline - 1000));
+  await expect(timer).toHaveText("1 sec");
+  const gate = await holdSave(page);
+  await page.clock.runFor(999);
+  await expect(timer).toHaveText("1 sec");
+  await expect(page.locator(".answer-choice").first()).toBeEnabled();
+  await page.clock.runFor(1);
+  await expect(timer).toHaveText("0 sec");
+  await expect(timer).toHaveClass(/is-warning/);
+  await expect(page.locator(".answer-choice").first()).toBeDisabled();
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+  await page.clock.runFor(1500);
+  await expect(page.locator(".answer-feedback")).toHaveCount(0);
+  expect(await savedData(page)).toEqual(saved);
+  await gate.evaluate((release) => release());
+  await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+  const after = await savedData(page);
+  expect(after.sessions[0].session.answers).toEqual([expect.objectContaining({ timedOut: true, answeredAt: new Date(deadline).toISOString() })]);
+  expect(after.encounters).toEqual([expect.objectContaining({ encounterCount: 1 })]);
+});
+
+test("visibility restoration reconciles a deadline missed while callbacks were suspended", async ({ page }) => {
+  await page.clock.install();
+  await begin(page, "Time Crunch");
+  const deadline = Date.parse((await savedData(page)).sessions[0].session.currentDeadlineAt!);
+  await page.clock.pauseAt(new Date(deadline - 4000));
+  await page.clock.setSystemTime(new Date(deadline + 100));
+  await expect(page.locator(".answer-feedback")).toHaveCount(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+  await page.clock.runFor(5000);
+  const saved = await savedData(page);
+  expect(saved.sessions[0].session.answers).toHaveLength(1);
+  expect(saved.encounters[0].encounterCount).toBe(1);
+});
+
 test("Time Crunch expires against its absolute deadline and handles elapsed background time", async ({ page }) => {
   const time = new Date("2026-12-26T20:00:00.000Z");
   await page.clock.setFixedTime(time);

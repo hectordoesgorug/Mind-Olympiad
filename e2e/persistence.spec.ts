@@ -274,6 +274,28 @@ async function abortSessionWrites(page: Page) {
   });
 }
 
+test("failed timeout write keeps the original deadline and refresh recovers it once", async ({ page }) => {
+  const start = Date.parse("2026-12-27T03:00:00Z");
+  await page.clock.setFixedTime(start);
+  await setup(page, "Time Crunch");
+  await begin(page);
+  const before = await savedData(page);
+  await abortSessionWrites(page);
+  await page.clock.setFixedTime(start + 10_500);
+  await expect(page.locator(".storage-notice[role=alert]")).toContainText("The save failed");
+  await expect(page.getByRole("timer")).toHaveText("0 sec");
+  await expect(page.locator(".answer-feedback")).toHaveCount(0);
+  expect(await savedData(page)).toEqual(before);
+  await page.evaluate(() => window.__restoreStorageTest?.());
+  await page.getByRole("button", { name: "Refresh saved state" }).click();
+  await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+  const recovered = await savedData(page);
+  expect(recovered.sessions[0].session.answers).toEqual([expect.objectContaining({ timedOut: true })]);
+  expect(recovered.encounters).toEqual([expect.objectContaining({ encounterCount: 1 })]);
+});
+
 test("aborted gameplay transaction retains the committed question and can be retried safely", async ({ page }) => {
   await setup(page);
   await begin(page);

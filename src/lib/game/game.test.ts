@@ -153,7 +153,16 @@ describe("session transitions, timing, and repeats", () => {
     if (duplicate.ok) expect(duplicate.value.history[0].encounterCount).toBe(1);
     const advanced = advanceSession(timeout.value.session, "2026-12-27T00:00:11.000Z");
     expect(advanced.ok && advanced.value.currentDeadlineAt).toBe("2026-12-27T00:00:21.000Z");
-    expect(submitAnswer(session, [], first.question.id, 0, { kind: "choice", displayedChoiceIndex: 0 }, "2026-12-27T00:00:09.999Z").ok).toBe(true);
+    const justBefore = "2026-12-27T00:00:09.999Z";
+    expect(processTimeout(session, [], justBefore)).toEqual({ ok: false, error: "DEADLINE_NOT_REACHED" });
+    const answer = { kind: "choice", displayedChoiceIndex: first.choiceOrder!.indexOf(first.question.correctChoiceIndex) } as const;
+    const early = submitAnswer(session, [], first.question.id, 0, answer, justBefore);
+    expect(early.ok && early.value.feedback).toMatchObject({ correct: true, timedOut: false });
+    for (const time of [session.currentDeadlineAt!, "2026-12-27T00:00:10.001Z"]) {
+      const late = submitAnswer(session, [], first.question.id, 0, answer, time);
+      expect(late.ok && late.value.feedback).toMatchObject({ correct: false, timedOut: true, pointsAwarded: 0 });
+      expect(submitAnswer(timeout.value.session, timeout.value.history, first.question.id, 0, answer, time).ok).toBe(false);
+    }
   });
 
   it("counts prior-session repeats once, exposes one safe suggestion, and permits dismissal", () => {
