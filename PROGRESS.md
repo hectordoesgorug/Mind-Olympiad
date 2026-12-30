@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.7 and M9.8 added Language & Literature and Arts & Culture in one local batch. Eight subjects each have 600 questions across four ordinary banks. The 32 completed banks account for 4,800 of the approved 5,400 questions (88.89%). See the [roadmap](docs/ROADMAP.md) for remaining work.
+M9.9 completes local native authoring at 5,400 of 5,400 questions (100%). Each of the nine subjects has four banks and 600 questions. All nine Subject Tournaments have native coverage. No authoring allocation remains. See the [roadmap](docs/ROADMAP.md) for acceptance work.
 
 ## Implemented
 
@@ -267,11 +267,33 @@ The second part of the combined local batch added 600 text-only questions. Each 
 - The 20-page build took 9.17 s. Local export checks took 58.77 s. All 4,800 records matched source exactly and the benchmark marker scan was clear. The development server still logged a static-parameter diagnostic for the literal `/categories/[mainSlug]` path. All ten valid static routes returned 200 with all 50 expected labels. All 32 banks and eight Subject Tournaments started.
 - Two Food & Traditions starts shared 14 pack resources. The first and second start took 360 and 19 ms in one local Chromium sample. Cold and warm home took 284 and 63 ms, Arts setup 327 ms, Language setup 220 ms, Settings 217 ms and exact question-six restore 54 ms. Neither home load nor restore requested a pack. These individual measurements cannot establish a performance trend.
 - The 24 accepted JSON files matched Git in content and provenance. A raw byte comparison initially failed on checkout line endings. Existing CRLF in Chemistry and Physics and mixed endings in Pop Culture & Media account for the differences. Those files were untouched. Documentation validation covered 11 required paths and links in 12 Markdown files. In addition to `git diff --check`, a non-staging scan covered all 14 modified files and eight new packs for strict UTF-8, Unicode preservation, no BOM, LF only, no trailing whitespace and exactly one final newline.
-- Owner review and hosted CI for this batch remain pending. Independent specialist fact-checking, player difficulty calibration, M9.10 full authored corpus audit and benchmarking, M10 physical Poco X6 performance and animation testing, and M11 compressed production delivery are outstanding.
+- The owner accepted M9.7 and M9.8 after hosted run #31 passed. Independent specialist fact-checking, player difficulty calibration, M9.10 full authored corpus audit and benchmarking, M10 physical Poco X6 performance and animation testing, and M11 compressed production delivery are outstanding.
+
+## M9.9 Sports & Games
+
+[Hosted run #31](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52616236155) passed on the accepted M9.7–M9.8 commit `9f9cf9e23e72f216dfdb2040cae0496de06a7f16`. M9.9 adds 600 original questions in four sequential checkpoints. Each bank has 50 Easy, 50 Medium and 50 Hard records. See the [native pack inventory](src/data/question-packs/native/README.md) for the five topic groups per bank.
+
+| Bank | Corpus | Final source URLs | Final typed aliases | Focused Vitest | Chromium replay |
+|---|---:|---:|---:|---|---:|
+| M9.9.1 Global Sports | 4,950 | 63 | 253 | 188/188 in 3.14 s | 38.0 s |
+| M9.9.2 Olympics | 5,100 | 55 | 236 | 193/193 in 3.35 s | 36.6 s |
+| M9.9.3 Board & Card Games | 5,250 | 40 | 248 | 198/198 in 3.07 s | 37.1 s |
+| M9.9.4 Esports & Video Games | 5,400 | 41 | 263 | 204/204 in 4.38 s | 37.5 s |
+
+- Each checkpoint checked cumulative IDs and normalized prompts, compared the 4,800 accepted records with Git, validated difficulty counts and exercised the actual answer evaluator. Each Chromium replay started with fresh history and reached the fifth-repeat suggestion in game six.
+- Review distinguished indoor and beach volleyball block contacts, Olympic and Paralympic results, different draughts capture rules and edition-specific tournament formats. Arithmetic checks included rugby scores, relay distances, domino combinations, bridge scoring, cribbage subsets, decision trees and elimination brackets.
+- Draft checks caught a case-equivalent alias in the tabletop bank. A second question on the first Philippine Olympic medal and an existing Computing fact about software defects were replaced. A final alias pass corrected the bridge call “no bid” to belong to Pass. Across the additions the evaluator accepted 600 canonical answers and 1,000 aliases, rejected all 1,800 distractors and checked all 2,400 displayed choices in reverse order.
+- Browser tests that need missing coverage now use a page-scoped fixture. The production corpus has no empty banks. A preliminary five-test run passed in 35.7 s. After all four banks were present, eight focused checks passed in 46.6 s, including a partially populated subject and personal-only gameplay. The upload helper still waits for an enabled input.
+- Preliminary lint, typecheck and 265 Vitest tests passed in 6.73 s, 6.40 s and 3.86 s respectively. The initial Chromium attempt was stopped after about 3 min 13 s with 32 tests passed and no observed failures when a link probe identified 11 missing pages, two certificate errors, a DNS error and a timeout. The remaining tests were uncompleted. References were updated, a nine-ball question was narrowed to the cited reporting and final checks restarted.
+- The final 199 reference URLs returned 176 HTTP 200 responses and 23 HTTP 403 responses to a local automated request. Editorial review used accessible source pages and indexed material. Reachability alone does not verify a claim. The restricted references still need external verification.
+- Final lint and typecheck passed in 15.53 s and 5.77 s. Vitest passed 265/265 in ten files in 6.13 s. Two consecutive CI-mode Chromium runs passed 89/89 in 18.8 and 17.9 minutes with two workers, no retries, failures or skips. Expert Mix took 6.3 and 6.4 minutes, exhausting all 1,800 hard records across 60 games and repeating 30 in game 61. The fifth repeat triggered the suggestion. Monitor the hosted 30-minute job limit, which also covers setup and build. CI configuration and gameplay timers are unchanged.
+- The 20-page static build took 10.65 s. Local export checks took 76.06 s. All 5,400 exported questions matched source records exactly. No benchmark markers were found. All ten valid category routes returned HTTP 200 with the expected 50 labels. All 36 ordinary banks, nine Subject Tournaments and five Grand Tournament variants started. The development server still logged the missing parameter warning for the literal `/categories/[mainSlug]` path.
+- Local Chromium readiness on the uncompressed export measured 127/50 ms on cold/warm home, 238 ms for Sports & Games and 241 ms for Settings. The two game starts took 344.3 and 12.5 ms and shared 18 pack resources. Neither home load nor the 43 ms restoration of the exact sixth Esports & Video Games question requested packs. Unit checks confirmed concurrent requests share a promise.
+- Documentation validation checked 11 paths and links in 12 Markdown files. The non-staging whitespace scan covered 14 modified files and five new files. An initial PowerShell pipe altered accented check strings. Explicit UTF-8 input confirmed the stored diacritics were intact. The export check was rerun with the output filter waiting for Node to exit after an early pipe closure.
+- Owner review and hosted CI for M9.9 remain pending. Outstanding work includes specialist fact-checking, external reference verification, player timing calibration, the M9.10 audit and benchmark, M10 physical Poco X6 performance and animation tests, and M11 compressed delivery checks on the production host.
 
 ## Still not implemented
 
-- 600 additional native questions across four Sports & Games banks (M9.9).
 - Any runtime backend, authentication, analytics, advertisements, or external AI service.
 
 ## Verification status

@@ -54,7 +54,9 @@ M9.5 completed Mathematics at 3,000 questions across 20 ordinary banks. [Hosted 
 
 M9.6 completed Technology at 3,600 questions. [Hosted run #30](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52548797905) passed at `d8c1513`.
 
-M9.7 completed Language & Literature at 4,200 questions. M9.8 completed Arts & Culture at 4,800 questions in the same local batch. The 32 populated banks cover 88.89% of the 5,400-question target. The four Sports & Games banks need 600 questions. Rows from M9.9 onward are planned.
+M9.7 completed Language & Literature at 4,200 questions. M9.8 completed Arts & Culture at 4,800 questions in the same batch. [Hosted run #31](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52616236155) passed at `9f9cf9e`.
+
+M9.9 completes local native authoring at 5,400 questions across 36 banks. Owner review and hosted CI are pending. M9.10 remains planned.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
@@ -93,7 +95,10 @@ M9.7 completed Language & Literature at 4,200 questions. M9.8 completed Arts & C
 | M9.8.2 | Music | 150 | 4,500 |
 | M9.8.3 | Film & Theater | 150 | 4,650 |
 | M9.8.4 | Food & Traditions | 150 | 4,800 |
-| M9.9 | Sports & Games | 600 | 5,400 |
+| M9.9.1 | Global Sports | 150 | 4,950 |
+| M9.9.2 | Olympics | 150 | 5,100 |
+| M9.9.3 | Board & Card Games | 150 | 5,250 |
+| M9.9.4 | Esports & Video Games | 150 | 5,400 |
 | M9.10 | Final corpus audit and regression testing | 0 | 5,400 |
 
 ## Release acceptance requirements

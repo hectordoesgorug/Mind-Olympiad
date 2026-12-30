@@ -1,3 +1,4 @@
+import { useSparseSports } from "./sparse-sports";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { getCategoryById, getOrdinaryQuestionBanks, getSubjectTournamentBanks } from "@/lib/catalog";
@@ -113,6 +114,7 @@ async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>,
 }
 
 test("setup lists ordered banks and four modes, starts the pilot, and blocks incomplete banks", async ({ page }) => {
+  await useSparseSports(page);
   await setup(page);
   const banks = page.getByRole("radiogroup", { name: "Game selection" }).getByRole("radio");
   await expect(banks).toHaveCount(5);
@@ -299,7 +301,7 @@ async function finishFiveGames(page: Page, bankName: string) {
   return priorIds;
 }
 
-for (const [bankName, bankId] of [["Physics", "sci-physics"], ["Ancient & Prehistory", "hist-ancient"], ["Medieval & Early Modern", "hist-medieval"], ["Modern World", "hist-modern"], ["Philippine & Asian History", "hist-ph-asian"], ["Logic & Critical Thinking", "phi-logic"], ["Ethics & Political Philosophy", "phi-ethics"], ["Sociology & Anthropology", "phi-socio"], ["Psychology & Culture", "phi-psych"], ["World Trivia", "gk-trivia"], ["Geography & Places", "gk-geo"], ["Arts & Literature", "gk-arts-lit"], ["Pop Culture & Media", "gk-pop"], ["Arithmetic & Algebra", "math-arith"], ["Geometry", "math-geo"], ["Statistics & Probability", "math-stats"], ["Problem Solving", "math-problem"], ["Computing", "tech-computing"], ["Internet & Cybersecurity", "tech-internet"], ["Engineering", "tech-engineering"], ["Space & Emerging Tech", "tech-space"], ["English Usage", "lang-english"], ["World Literature", "lang-worldlit"], ["Mythology", "lang-myth"], ["Rhetoric & Writing", "lang-rhetoric"], ["Visual Arts", "art-visual"], ["Music", "art-music"], ["Film & Theater", "art-film"], ["Food & Traditions", "art-food"]] as const) test(`${bankName} uses all 150 questions before suggesting expansion in game six`, async ({ page }) => {
+for (const [bankName, bankId] of [["Physics", "sci-physics"], ["Ancient & Prehistory", "hist-ancient"], ["Medieval & Early Modern", "hist-medieval"], ["Modern World", "hist-modern"], ["Philippine & Asian History", "hist-ph-asian"], ["Logic & Critical Thinking", "phi-logic"], ["Ethics & Political Philosophy", "phi-ethics"], ["Sociology & Anthropology", "phi-socio"], ["Psychology & Culture", "phi-psych"], ["World Trivia", "gk-trivia"], ["Geography & Places", "gk-geo"], ["Arts & Literature", "gk-arts-lit"], ["Pop Culture & Media", "gk-pop"], ["Arithmetic & Algebra", "math-arith"], ["Geometry", "math-geo"], ["Statistics & Probability", "math-stats"], ["Problem Solving", "math-problem"], ["Computing", "tech-computing"], ["Internet & Cybersecurity", "tech-internet"], ["Engineering", "tech-engineering"], ["Space & Emerging Tech", "tech-space"], ["English Usage", "lang-english"], ["World Literature", "lang-worldlit"], ["Mythology", "lang-myth"], ["Rhetoric & Writing", "lang-rhetoric"], ["Visual Arts", "art-visual"], ["Music", "art-music"], ["Film & Theater", "art-film"], ["Food & Traditions", "art-food"], ["Global Sports", "sport-global"], ["Olympics", "sport-olympics"], ["Board & Card Games", "sport-board"], ["Esports & Video Games", "sport-esports"]] as const) test(`${bankName} uses all 150 questions before suggesting expansion in game six`, async ({ page }) => {
   test.setTimeout(120_000);
   const priorIds = await finishFiveGames(page, bankName);
   await page.getByRole("button", { name: "Play Again" }).click();
@@ -479,6 +481,7 @@ async function startSelected(page: Page) {
 }
 
 test("Science Subject Tournament uses sibling questions and incomplete tournaments are blocked", async ({ page }) => {
+  await useSparseSports(page);
   await selectTournament(page, "science", /Subject tournament/);
   await expect(page.getByText(/Science Tournament · pooled from the four sibling banks/)).toBeVisible();
   await preview(page, "01-subject-setup");
@@ -495,7 +498,7 @@ test("Science Subject Tournament uses sibling questions and incomplete tournamen
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
   await selectTournament(page, "sports-games", /Subject tournament/);
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
-  await expect(page.getByRole("radio", { name: /Subject tournament/ })).toContainText("Not ready · Easy 0/10 · Medium 0/10 · Hard 0/10");
+  await expect(page.getByRole("radio", { name: /Subject tournament/ })).toContainText("Not ready · Easy 1/10 · Medium 0/10 · Hard 0/10");
 });
 
 test("All Categories and Science vs Humanities use real mixed-bank questions", async ({ page }) => {
@@ -557,8 +560,8 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await page.getByRole("button", { name: "Play Again" }).click();
   await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
   await startSelected(page);
-  // After 1,590 distinct hard questions, game 54 uses 10 unseen questions and 20 repeats.
-  for (let game = 2; game <= 53; game++) {
+  // The full hard pool lasts exactly 60 games. Every question in game 61 must repeat.
+  for (let game = 2; game <= 60; game++) {
     const ids = await finishGame(page);
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);
@@ -566,13 +569,13 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
     await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
     await startSelected(page);
   }
-  expect(priorIds.size).toBe(1590);
+  expect(priorIds.size).toBe(1800);
   const finalSession = (await savedData(page)).sessions.find(({ session }) => session.status === "in-progress")!.session;
-  expect(finalSession.questions.filter(({ question }) => !priorIds.has(question.id))).toHaveLength(10);
-  expect(finalSession.questions.filter(({ question }) => priorIds.has(question.id))).toHaveLength(20);
-  expect(new Set([...priorIds, ...finalSession.questions.map(({ question }) => question.id)]).size).toBe(1600);
-  await answerUntilFifthRepeat(page, priorIds);
-  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory|Medieval & Early Modern|Modern World|Philippine & Asian History|Logic & Critical Thinking|Ethics & Political Philosophy|Sociology & Anthropology|Psychology & Culture|World Trivia|Geography & Places|Arts & Literature|Pop Culture & Media|Arithmetic & Algebra|Geometry|Statistics & Probability|Problem Solving|Computing|Internet & Cybersecurity|Engineering|Space & Emerging Tech|English Usage|World Literature|Mythology|Rhetoric & Writing|Visual Arts|Music|Film & Theater|Food & Traditions/);
+  expect(finalSession.questions.filter(({ question }) => !priorIds.has(question.id))).toHaveLength(0);
+  expect(finalSession.questions.filter(({ question }) => priorIds.has(question.id))).toHaveLength(30);
+  expect(new Set([...priorIds, ...finalSession.questions.map(({ question }) => question.id)]).size).toBe(1800);
+  expect(await answerUntilFifthRepeat(page, priorIds)).toBe(4);
+  await expect(repeatSuggestion(page)).toContainText(/General Science|Biology|Chemistry|Physics|Ancient & Prehistory|Medieval & Early Modern|Modern World|Philippine & Asian History|Logic & Critical Thinking|Ethics & Political Philosophy|Sociology & Anthropology|Psychology & Culture|World Trivia|Geography & Places|Arts & Literature|Pop Culture & Media|Arithmetic & Algebra|Geometry|Statistics & Probability|Problem Solving|Computing|Internet & Cybersecurity|Engineering|Space & Emerging Tech|English Usage|World Literature|Mythology|Rhetoric & Writing|Visual Arts|Music|Film & Theater|Food & Traditions|Global Sports|Olympics|Board & Card Games|Esports & Video Games/);
   await repeatSuggestion(page).getByRole("button", { name: "Dismiss" }).click();
   await expect(repeatSuggestion(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();
@@ -581,6 +584,7 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
 });
 
 test("Custom Mix enforces the picker limits, supports resume, and restores bank selection on replay", async ({ page }) => {
+  await useSparseSports(page);
   test.setTimeout(120_000);
   await selectTournament(page, "grand-tournament", /Custom Mix/, "One Piece");
   const picker = page.getByRole("group", { name: "Custom Mix banks" });

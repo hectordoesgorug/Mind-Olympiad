@@ -1,3 +1,4 @@
+import { useSparseSports } from "./sparse-sports";
 import { mkdir, readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { abandonSession, advanceSession, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer, type GameSession, type GameMode, type QuestionEncounter } from "@/lib/game";
@@ -138,7 +139,7 @@ test("native corpus expansion preserves previously imported records and reports 
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
   await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/, /^Ancient/, /^Medieval/, /^Modern World/, /^Philippine & Asian/, /^Logic & Critical Thinking/, /^Ethics & Political Philosophy/, /^Sociology & Anthropology/, /^Psychology & Culture/, /^World Trivia/, /^Geography & Places/, /^Arts & Literature/, /^Pop Culture & Media/, /^Arithmetic & Algebra/, /^Geometry/, /^Statistics & Probability/, /^Problem Solving/, /^Computing/, /^Internet & Cybersecurity/, /^Engineering/, /^Space & Emerging Tech/, /^English Usage/, /^World Literature/, /^Mythology/, /^Rhetoric & Writing/, /^Visual Arts/, /^Music/, /^Film & Theater/, /^Food & Traditions/]) {
+  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/, /^Ancient/, /^Medieval/, /^Modern World/, /^Philippine & Asian/, /^Logic & Critical Thinking/, /^Ethics & Political Philosophy/, /^Sociology & Anthropology/, /^Psychology & Culture/, /^World Trivia/, /^Geography & Places/, /^Arts & Literature/, /^Pop Culture & Media/, /^Arithmetic & Algebra/, /^Geometry/, /^Statistics & Probability/, /^Problem Solving/, /^Computing/, /^Internet & Cybersecurity/, /^Engineering/, /^Space & Emerging Tech/, /^English Usage/, /^World Literature/, /^Mythology/, /^Rhetoric & Writing/, /^Visual Arts/, /^Music/, /^Film & Theater/, /^Food & Traditions/, /^Global Sports/, /^Olympics/, /^Board & Card Games/, /^Esports & Video Games/]) {
     await expect(bank.getByRole("row", { name }).getByText(/Ready · Target met/)).toHaveCount(3);
   }
   await expect(bank.getByRole("row", { name: /^Physics/ })).toContainText("50 + 9 = 59");
@@ -246,6 +247,7 @@ test("generation uses canonical banks, chosen quantity and clipboard without rev
 });
 
 test("partially valid import is spoiler-free, idempotent, preserves active snapshots and exports to another browser", async ({ page, browser, baseURL }) => {
+  await useSparseSports(page);
   test.setTimeout(90_000);
   await page.goto("/categories/science");
   await page.getByRole("button", { name: "Begin Game" }).click();
@@ -291,6 +293,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   const other = await browser.newContext({ baseURL });
   try {
     const second = await other.newPage();
+    await useSparseSports(second);
     await readySettings(second);
     await upload(second, "Import Question Pack", exported.value);
     await expect(second.getByRole("region", { name: "Import review" }).locator("dd")).toHaveText(["31", "0", "0", "1"]);
@@ -306,6 +309,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
 });
 
 test("backup round trip restores all 54 sessions, exact feedback, profile, appearance and personal bank in another context", async ({ page, browser, baseURL }) => {
+  await useSparseSports(page);
   test.setTimeout(90_000);
   await readySettings(page);
   const fixture = backupFixture(52);
@@ -362,6 +366,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
 });
 
 test("scoped resets require confirmation, preserve snapshots and unrelated browser data, and restore default identity", async ({ page }) => {
+  await useSparseSports(page);
   test.setTimeout(90_000);
   await readySettings(page);
   await restore(page, backupFixture());

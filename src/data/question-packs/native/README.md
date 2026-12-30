@@ -36,8 +36,25 @@ Version-controlled native question-pack JSON lives here. Native records are read
 | `music.v1.json` | `art-music` | 50 | 50 | 50 |
 | `film-theater.v1.json` | `art-film` | 50 | 50 | 50 |
 | `food-traditions.v1.json` | `art-food` | 50 | 50 | 50 |
+| `global-sports.v1.json` | `sport-global` | 50 | 50 | 50 |
+| `olympics.v1.json` | `sport-olympics` | 50 | 50 | 50 |
+| `board-card-games.v1.json` | `sport-board` | 50 | 50 | 50 |
+| `esports-video-games.v1.json` | `sport-esports` | 50 | 50 | 50 |
 
-The 32 completed banks contain 4,800 questions, 1,600 per difficulty. Eight subjects contribute 600 each. Sports & Games accounts for the remaining 600 toward the 5,400 target.
+The 36 banks contain 5,400 questions, with 1,800 per difficulty. Each of the nine subjects contributes 600 questions. All ordinary banks meet the native target.
+
+## Sports & Games expansion (M9.9)
+
+Each topic group contains 30 records, ten per difficulty. Within each bank the groups occupy successive blocks of ten in the Easy (001–050), Medium (051–100) and Hard (101–150) ranges.
+
+| Bank and ID prefix | First group | Second group | Third group | Fourth group | Fifth group |
+|---|---|---|---|---|---|
+| Global Sports (`gsp`) | Football, court sports and scoring | Bat-and-ball games, rugby and regional team sports | Athletics and combined events | Racket and aquatic sports | Combat, precision, cycling, motorsport, endurance and sporting achievements |
+| Olympics (`oly`) | Ancient history, revival and symbols | Summer editions, hosts and milestones | Winter editions and formats | Paralympic and Youth Olympic history and disciplines | Athlete achievements, including Philippine and Southeast Asian results |
+| Board & Card Games (`brd`) | Chess and draughts | Go, backgammon, morris and xiangqi | Philippine and regional games, dominoes | Bridge, card terminology and scoring | Modern tabletop mechanics and strategic decisions |
+| Esports & Video Games (`esp`) | History, platforms and controllers | Genres and game mechanics | Team strategy, terminology and tournament formats | Competition history and regional achievements | Accessibility, development and interactive storytelling |
+
+OpenAI Codex authored and editorially reviewed the 600 records. Explanations link to 199 distinct source URLs across the four packs, including governing bodies, Olympic and Paralympic archives, museums, publishers, tournament reports and technical documentation. Ruleset and edition qualifiers distinguish variants such as English and international draughts. All content is text-only. Independent specialist review, outstanding external reference checks and timed difficulty calibration with players remain open.
 
 ## Arts & Culture expansion (M9.8)
 
@@ -238,7 +255,7 @@ General Science retains the original 36 records and adds `native:gs-037` through
 
 OpenAI Codex authored and reviewed six batches of 19. Each explanation links to one of 20 references from NASA, NIST, USGS, the National Weather Service or OpenStax. Review covered source support, answer choices, typed aliases, calculations, difficulty and overlap with earlier questions. Each record identifies AI authorship and editorial review. Independent specialist review and player timing calibration remain pending.
 
-The native loader checks for ID collisions across all 32 packs. The other four ordinary banks have no native records.
+The native loader checks for ID collisions across all 36 packs.
 
 ## Science expansion (M9.1)
 
