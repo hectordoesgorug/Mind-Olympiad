@@ -4,6 +4,8 @@ Notable changes to Mind Olympiad are recorded here.
 
 ## Unreleased
 
+- M9.10 audited all 5,400 authored questions and measured startup, gameplay and personal banks in the [production export](docs/M9.10.md). The report records first-use delays and a possible timer display issue. No gameplay or content changes.
+
 - M9.9 added 600 Sports & Games questions across Global Sports, Olympics, Board & Card Games, and Esports & Video Games. All 36 banks now meet the 150-question target. All nine Subject Tournaments have native coverage. With fresh history, Expert Mix uses all 1,800 hard questions in 60 games and repeats all 30 in game 61.
 
 - M9.8 added 600 Arts & Culture questions across Visual Arts, Music, Film & Theater, and Food & Traditions. The 32 populated banks provided 4,800 questions and eight Subject Tournaments. Expert Mix supported 53 repeat-free games with fresh history.

@@ -1,5 +1,7 @@
 # M9.P — Corpus scalability
 
+For the complete authored corpus see [M9.10](M9.10.md). The historical 5,400-question comparisons below use 180 authored and 5,220 synthetic questions.
+
 The original M9.P findings follow. See [M9.P1](#startup-and-native-corpus-delivery) for the updated recommendation and first-use measurements.
 
 **Further investigation required.** At 5,400 questions the revised build opened Science in 52 ms and Settings in 39 ms on this desktop. Cold homepage traffic still reached 5.18 MB. With 4× CPU slowdown, readiness took 1.84 s and the median longest task was 1.18 s. Keep the existing 1,296 target pending delivery and device review.

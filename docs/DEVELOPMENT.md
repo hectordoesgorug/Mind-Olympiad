@@ -73,6 +73,10 @@ Before review, run `git diff --check` and include untracked files from `git ls-f
 
 The backup contract is `mind-olympiad-backup` schema version 1. See [Architecture](ARCHITECTURE.md) for its fields and transaction boundaries. Keep reset tests isolated from real browser storage. To repeat the full Chromium suite with hosted worker settings and retries disabled, run `npm run test:e2e -- --workers=2 --retries=0` twice with `CI=true` in the environment. For file uploads, wait for the relevant input to be enabled. Backup controls may be ready before the deferred native bank finishes loading.
 
+## Corpus performance checks
+
+Use [M9.P and M9.P1](M9P.md) for historical synthetic comparisons and [M9.10](M9.10.md) for the 5,400 authored questions. Benchmark the production export separately from regressions. Use fresh contexts for cold runs, check response encoding and Resource Timing, and separate first setup from steady play. Keep synthetic personal fixtures in disposable storage. The measurements used temporary external scripts. No benchmark command ships with the application.
+
 ## Dependency policy
 
 Direct dependencies are exact-pinned in `package.json`; `package-lock.json` records the complete npm dependency graph. Use `npm ci` for reproducible installs. Review and update the lockfile with intentional dependency changes.

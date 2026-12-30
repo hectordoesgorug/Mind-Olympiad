@@ -56,7 +56,7 @@ M9.6 completed Technology at 3,600 questions. [Hosted run #30](https://github.co
 
 M9.7 completed Language & Literature at 4,200 questions. M9.8 completed Arts & Culture at 4,800 questions in the same batch. [Hosted run #31](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52616236155) passed at `9f9cf9e`.
 
-M9.9 completes local native authoring at 5,400 questions across 36 banks. Owner review and hosted CI are pending. M9.10 remains planned.
+M9.9 reached the 5,400 target across 36 banks. The owner accepted it and [hosted run #33](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52658576642) passed at `3df873d`. The [M9.10 audit](M9.10.md) is locally verified with a conditional recommendation (B). Closure requires owner review, resolution of blockers, acceptance and hosted M9.10 CI.
 
 | Milestone | Subject or scope | Additional questions | Cumulative |
 |---|---|---:|---:|
@@ -103,7 +103,7 @@ M9.9 completes local native authoring at 5,400 questions across 36 banks. Owner 
 
 ## Release acceptance requirements
 
-- M9.10 — audit and benchmark the complete authored corpus.
+- M9.10 — review the authored corpus findings and conditional performance recommendation. Independent specialist review, outstanding reference checks and player calibration remain open.
 - M10 — test performance and animations on a physical Poco X6 during final platform acceptance.
 - M11 — verify compressed static delivery on the selected production host before release.
 

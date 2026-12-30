@@ -43,6 +43,8 @@ Version-controlled native question-pack JSON lives here. Native records are read
 
 The 36 banks contain 5,400 questions, with 1,800 per difficulty. Each of the nine subjects contributes 600 questions. All ordinary banks meet the native target.
 
+The [M9.10 audit](../../../../docs/M9.10.md) found 5,400 unique IDs and normalized prompts. It lists suspected conceptual overlap, cueing and broken references for review. Source accessibility and evaluator consistency cannot establish factual accuracy. Independent specialist review, remaining reference verification and player calibration are outstanding.
+
 ## Sports & Games expansion (M9.9)
 
 Each topic group contains 30 records, ten per difficulty. Within each bank the groups occupy successive blocks of ten in the Easy (001–050), Medium (051–100) and Hard (101–150) ranges.

@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-M9.9 completes local native authoring at 5,400 of 5,400 questions (100%). Each of the nine subjects has four banks and 600 questions. All nine Subject Tournaments have native coverage. No authoring allocation remains. See the [roadmap](docs/ROADMAP.md) for acceptance work.
+M9.10 is implemented and locally verified. The [audit and benchmark](docs/M9.10.md) recommends conditional performance acceptance (B). M9 remains open pending owner review, resolution of any blockers, acceptance and hosted M9.10 CI.
 
 ## Implemented
 
@@ -290,7 +290,7 @@ The second part of the combined local batch added 600 text-only questions. Each 
 - The 20-page static build took 10.65 s. Local export checks took 76.06 s. All 5,400 exported questions matched source records exactly. No benchmark markers were found. All ten valid category routes returned HTTP 200 with the expected 50 labels. All 36 ordinary banks, nine Subject Tournaments and five Grand Tournament variants started. The development server still logged the missing parameter warning for the literal `/categories/[mainSlug]` path.
 - Local Chromium readiness on the uncompressed export measured 127/50 ms on cold/warm home, 238 ms for Sports & Games and 241 ms for Settings. The two game starts took 344.3 and 12.5 ms and shared 18 pack resources. Neither home load nor the 43 ms restoration of the exact sixth Esports & Video Games question requested packs. Unit checks confirmed concurrent requests share a promise.
 - Documentation validation checked 11 paths and links in 12 Markdown files. The non-staging whitespace scan covered 14 modified files and five new files. An initial PowerShell pipe altered accented check strings. Explicit UTF-8 input confirmed the stored diacritics were intact. The export check was rerun with the output filter waiting for Node to exit after an early pipe closure.
-- Owner review and hosted CI for M9.9 remain pending. Outstanding work includes specialist fact-checking, external reference verification, player timing calibration, the M9.10 audit and benchmark, M10 physical Poco X6 performance and animation tests, and M11 compressed delivery checks on the production host.
+- The owner accepted M9.9. [Hosted run #33](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52658576642) passed on `3df873d` in 15:07, within the 30-minute job limit.
 
 ## Still not implemented
 
@@ -322,3 +322,9 @@ M2 local verification:
 - `git diff --check` — passed; a separate scan also checked trailing whitespace in all 21 changed and untracked files.
 
 No M2 hosted CI, native Firefox/Safari, physical-device, or manual accessibility acceptance has been performed.
+
+## M9.10 Final native corpus audit
+
+All 36 banks and 5,400 exported records matched the accepted source. Local lint, typecheck, 265 Vitest tests, two 89-test Chromium runs, the 20-page export and documentation checks passed. See the [measurements and source findings](docs/M9.10.md).
+
+Verify first-use pauses and timer presentation on the physical Poco X6 before substantial M10 animation work. Independent specialist review, remaining reference checks, player difficulty calibration and M11 compressed production delivery checks remain open.
