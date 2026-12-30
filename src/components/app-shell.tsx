@@ -10,7 +10,7 @@ interface AppShellProps {
   readonly width?: "menu" | "settings" | "standard";
 }
 
-function LaurelMark() {
+export function LaurelMark() {
   return (
     <svg aria-hidden="true" className="laurel-mark" viewBox="0 0 42 48" fill="none">
       <path d="M20.8 42C9.9 36.7 5.5 25.4 9 10.7M21.2 42C32.1 36.7 36.5 25.4 33 10.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

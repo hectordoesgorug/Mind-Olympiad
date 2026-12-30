@@ -4,7 +4,7 @@
 
 Mind Olympiad uses Next.js App Router with React and strict TypeScript. `src/app` contains route and global presentation code; `src/lib` contains small shared application values. Tailwind CSS is available through the PostCSS plugin. The application exports static files to `out/` and has no runtime backend.
 
-The app includes local question-bank management, guided expansion, backup and recovery for persisted gameplay. The native corpus contains five ordinary banks. All nine Subject and five Grand Tournament formats use actual distinct-question coverage to determine playability.
+The app includes local question-bank management, guided expansion, backup and recovery for persisted gameplay. The native corpus covers all 36 ordinary banks. All nine Subject and five Grand Tournament formats use actual distinct-question coverage to determine playability.
 
 ## Approved boundaries
 
@@ -26,6 +26,12 @@ The app includes local question-bank management, guided expansion, backup and re
 - Category setup and Settings request a shared dynamic import of `src/lib/questions/native-bank.ts`. The 36 bundled packs contain 5,400 questions. Each of the nine subjects contributes four ordinary banks of 150 records each, with 50 per difficulty. Tournaments draw from those banks without separate packs. Each pack validates its envelope and records before collection-wide duplicate checks and coverage. The default result is cached per module. Explicit inputs are checked each time. The provider reuses the playable pool by personal array and setup reuses allocations. Settings reuses native coverage when there are no personal records.
 - The [M9.10 export](M9.10.md) split this import into 18 pack-bearing JavaScript files. Home and saved play requested none. A new document can reuse HTTP cache entries but must initialize the module again. Chunk count and transfer sizes depend on the build.
 - Native availability is independent of storage. A failed load offers a reload and blocks new games and question admission. Admission awaits the bank before opening its write transaction. Saved games use their own snapshots and deadlines.
+
+## Gameplay presentation (M10.3)
+
+- During play and answer review, `PlayScreen` supplies its own skip link, laurel wordmark linked to the main menu, and native Quit Game dialog. Unavailable sessions still use `AppShell`. Both paths keep storage recovery controls.
+- The HUD reads the saved session and current bank. Progress counts committed outcomes, so the current question counts only after feedback arrives. The timer uses the existing deadline callback. The decorative edge appears at one through five seconds and disappears at zero, even during a pending timeout save.
+- Multiple-choice cards use one column below 360 CSS pixels or when any choice exceeds 80 UTF-16 code units. Otherwise they use two columns. The displayed permutation and typed evaluation stay in the game engine. A persistent live region announces committed feedback.
 
 ## Planned application areas
 

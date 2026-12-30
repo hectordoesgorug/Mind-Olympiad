@@ -2,9 +2,17 @@
 
 ## Current milestone
 
-M10.2 introduces the shared navy and gold visual foundation for local review. The header retains the original laurel. Question prompts and controls use sans-serif type. Gameplay still advances manually. M10.0F closed after acceptance and [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910) on `64d731b`. M9 retains conditional performance acceptance (B) after [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906). The [original Poco X6 measurements](docs/M9.10.md#physical-gameplay-follow-up) remain the baseline.
+M10.3 is ready for local review. The [gameplay layout](docs/DESIGN_DECISIONS.md#gameplay-presentation) keeps score and progress above the prompt, adapts the answer grid to the content, and shows feedback after the answer commits. Time Crunch and Lightning Mix warn during the last five seconds. Advancement remains manual.
 
-Local M10.2 checks passed lint, typecheck, 265 unit tests, five focused Chromium tests and two full Chromium runs (104/104 each in 20.3 and 19.1 minutes, two workers, no retries or skips). The static export generated 20 pages. Light and Dark review covered eight screens at 320, 390, 406, 768, 1024 and 1440 CSS pixels. The development server still reported the literal /categories/[mainSlug] diagnostic. Physical device and owner visual acceptance remain open.
+Local checks passed lint, typecheck, 265 unit tests, 15 focused Chromium tests and two full Chromium runs (105/105 each in 16.4 minutes, CI enabled, two workers, zero retries or skips). The production export generated 20 pages. Home and exact recovery requested none of the 18 native pack chunks. Science setup requested all 18. The development server still logs a diagnostic for the literal `/categories/[mainSlug]` path.
+
+Chromium checks covered 23 gameplay states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus browser zoom through 200%. Short choices used two columns at 406 pixels. A 500-character prompt and 200-character unbroken choices wrapped without horizontal overflow. Reserving space for desktop scrollbars eliminated a 7.5-pixel sideways shift when feedback made the page scroll. Owner visual and functional review remains open. No Poco X6 was connected, so physical touch, scrolling, timeout latency and sustained frame performance remain unverified.
+
+## M10.2 — Visual foundation
+
+The owner accepted the navy and gold foundation. [Hosted CI #37](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52787303647) passed on `b5861dc`. M10.0F closed after acceptance and [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910) on `64d731b`. M9 retains conditional performance acceptance (B) after [hosted CI #34](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52669338906). The [original Poco X6 measurements](docs/M9.10.md#physical-gameplay-follow-up) remain the baseline.
+
+Local M10.2 checks passed lint, typecheck, 265 unit tests, five focused Chromium tests and two full Chromium runs (104/104 each in 20.3 and 19.1 minutes, two workers, no retries or skips). The static export generated 20 pages. Light and Dark review covered eight screens at 320, 390, 406, 768, 1024 and 1440 CSS pixels. The development server still reported the literal /categories/[mainSlug] diagnostic. Physical device acceptance remains open.
 
 ## M10.1 — Countdown and timeout response
 

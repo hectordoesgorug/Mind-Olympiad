@@ -11,11 +11,13 @@ This document records approved product requirements. Items described as future b
 - Light, Dark, and System appearance options are implemented in M4. System follows the current operating-system preference; System is the initial default.
 - Interfaces should be responsive and accessible.
 
-## Planned gameplay presentation
+## Gameplay presentation
 
-The next layout will use an Olympiad game HUD and a 2×2 multiple-choice grid. No Choice will retain typed input. Questions will have no illustrations. Later work will add expressive answer feedback and streak indicators. Feedback must remain readable without color or motion.
+M10.3 gives the question priority over general navigation. The OLYMPIAD wordmark returns to the menu without abandoning the session. Quit Game requires confirmation. The HUD shows the mode, game, question number, score and maximum, progress, difficulty, available points and any active countdown. The icon and accent follow the current bank’s subject. Tournaments also show the bank name. A subtle geometric pattern sits behind the panel. Questions have no illustrations.
 
-Advancement is currently manual. The planned default starts a three-second countdown only after the answer outcome commits successfully. Players will be able to pause and resume that countdown or choose manual advancement in Settings. Pausing advancement will leave the answer timer, score, streak and recorded outcome unchanged. M10.4 will specify persistence, recovery and transitions.
+Short answers use a 2×2 grid on phones and larger screens. Narrow screens and long answers use one column. No Choice keeps typed input and Enter submission. After a successful save, a check marks the correct choice and a cross marks a wrong selection. Feedback reports the outcome, points, any typed response and the correct answer when needed. Timeout earns zero. The last five seconds use a red timer and a pulsing viewport edge. Reduced motion keeps the edge steady.
+
+Next Question and See Results remain manual. M10.4 plans a three-second countdown after a committed answer, pause and resume, and a manual option in Settings. Pausing advancement will leave the answer timer, score, streak and recorded outcome unchanged. Persistence, recovery and transitions still need specification.
 
 ## Catalog
 

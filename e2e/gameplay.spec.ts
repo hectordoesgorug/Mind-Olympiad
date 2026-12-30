@@ -209,9 +209,18 @@ for (const [bankName, bankId] of [["General Science", "sci-general"], ["Chemistr
 
 test("correct and incorrect choice feedback is immediate, clear, and manually advanced", async ({ page }) => {
   await begin(page, "Standard");
+  await expect(page.locator(".site-header, .site-footer")).toHaveCount(0);
+  await expect(page.locator(".play-context h1")).toHaveText("General Science");
+  await expect(page.locator(".difficulty-badge")).toHaveText("easy");
+  await expect(page.locator(".points-label")).toHaveText("10 points");
+  const progress = page.getByRole("progressbar", { name: "Game progress" });
+  await expect(progress).toHaveAttribute("aria-valuemax", "30");
+  await expect(progress).toHaveAttribute("aria-valuenow", "0");
   const { index: correctIndex } = await clickChoice(page, true);
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
   await expect(page.locator(".answer-choice.is-correct")).toHaveCount(1);
+  await expect(progress).toHaveAttribute("aria-valuenow", "1");
+  await expect(page.locator(".answer-feedback")).toContainText("You earned 10 points.");
   await expect(page.locator(".answer-choice").nth(correctIndex)).toBeDisabled();
   await page.locator(".answer-choice").nth((correctIndex + 1) % 4).click({ force: true });
   await expect(page.locator(".answer-feedback")).toHaveCount(1);
@@ -227,7 +236,9 @@ test("correct and incorrect choice feedback is immediate, clear, and manually ad
   await expect(page.locator(".answer-choice.is-incorrect")).toContainText("" + String.fromCharCode(65 + wrongIndex));
   expect(wrongIndex).not.toBe(visibleIndex);
   await expect(page.getByText(/^Correct answer:/)).toBeVisible();
-  await expect(page.locator(".answer-feedback")).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator('[aria-live="polite"] > .answer-feedback')).toBeVisible();
+  await expect(page.locator(".is-incorrect").getByRole("img", { name: "Incorrect" })).toBeVisible();
+  await expect(page.locator(".is-correct").getByRole("img", { name: "Correct" })).toBeVisible();
 });
 
 test("No Choice rejects blank input, accepts exact aliases, and submits with Enter", async ({ page }) => {
@@ -290,6 +301,16 @@ test("resume and reload first show the remaining time, including the warning int
   await page.clock.setFixedTime(start + 4500);
   await page.getByRole("link", { name: "Resume", exact: true }).click();
   await expect(timer).toHaveAttribute("data-first-reading", "6 sec");
+  const edge = page.locator(".timer-edge");
+  await expect(edge).toHaveCount(0);
+  await page.clock.setFixedTime(start + 5000);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(timer).toHaveText("5 sec");
+  await expect(edge).toHaveCSS("animation-name", "urgency");
+  await expect(edge).toHaveCSS("pointer-events", "none");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(edge).toHaveCSS("animation-name", "none");
+  await expect(edge).toHaveCSS("border-top-style", "solid");
   await page.clock.setFixedTime(start + 7500);
   await page.reload();
   await expect(timer).toHaveAttribute("data-first-reading", "3 sec");
@@ -314,6 +335,7 @@ test("expiry shows zero while saving and publishes one outcome only after commit
   await expect(page.locator(".answer-choice").first()).toBeEnabled();
   await page.clock.runFor(1);
   await expect(timer).toHaveText("0 sec");
+  await expect(page.locator(".timer-edge")).toHaveCount(0);
   await expect(timer).toHaveClass(/is-warning/);
   await expect(page.locator(".answer-choice").first()).toBeDisabled();
   await page.evaluate(() => {
@@ -325,6 +347,8 @@ test("expiry shows zero while saving and publishes one outcome only after commit
   expect(await savedData(page)).toEqual(saved);
   await gate.evaluate((release) => release());
   await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
+  await expect(page.locator(".feedback-timeout")).toContainText("You earned 0 points.");
+  await expect(page.locator(".is-correct")).toBeVisible();
   const after = await savedData(page);
   expect(after.sessions[0].session.answers).toEqual([expect.objectContaining({ timedOut: true, answeredAt: new Date(deadline).toISOString() })]);
   expect(after.encounters).toEqual([expect.objectContaining({ encounterCount: 1 })]);
@@ -613,6 +637,11 @@ for (const [mode, theme, mobile] of [
     const answer = mode === "No Choice" ? page.locator(".typed-answer-form button") : page.locator(".answer-choice").first();
     if (mode === "No Choice") await page.locator("#typed-answer").fill("An intentionally incorrect typed response with several words");
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const cards = () => page.locator(".answer-choice").evaluateAll((buttons) => buttons.map((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect();
+      return [x, y, width, height];
+    }));
+    const initialCards = await cards();
     const initial = await position();
     const save = await holdSave(page);
     await answer.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
@@ -621,14 +650,18 @@ for (const [mode, theme, mobile] of [
     await expect(page.locator(".quit-button")).toBeDisabled();
     await expect(page.locator(".answer-feedback")).toHaveCount(0);
     expect(await position()).toEqual(initial);
+    expect(await cards()).toEqual(initialCards);
     await save.evaluate((release) => release());
     await expect(next).toBeEnabled();
     await expect(status).toBeEmpty();
+    expect(await cards()).toEqual(initialCards);
     expect(await position()).toEqual(initial);
     const saved = await savedData(page);
     expect(saved.sessions[0].session.answers).toHaveLength(1);
     expect(saved.encounters[0].encounterCount).toBe(1);
 
+    // Compact feedback can fit on the phone. Force a short viewport to exercise scrolling.
+    if (mobile) await page.setViewportSize({ width: 406, height: 420 });
     await next.focus();
     await page.evaluate((scrolled) => window.scrollTo({ top: scrolled ? document.body.scrollHeight : 0, behavior: "instant" }), mobile);
     const feedback = await position();
@@ -650,11 +683,25 @@ for (const [mode, theme, mobile] of [
   });
 }
 
+test("desktop scrollbars: feedback keeps the cards in place when the page starts scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await begin(page);
+  await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "stable");
+  const panel = page.locator(".question-panel");
+  const height = await panel.evaluate((node) => Math.ceil(node.getBoundingClientRect().bottom) + 40);
+  await page.setViewportSize({ width: 1024, height });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  const choice = page.locator(".answer-choice").first();
+  const before = await choice.boundingBox();
+  await answerCurrent(page, false);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(height);
+  expect(await choice.boundingBox()).toEqual(before);
+});
 test("a tall next question starts with its heading in view and permits natural scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 560 });
   await begin(page);
-  // Vary only the disposable context's saved prompts to force both reflow directions.
-  const prompts = ["Short first prompt?", "A long question that wraps across several lines. ".repeat(9).trim(), "Short third prompt?"];
+  // Vary only the disposable context's saved prompts and choices to force both reflow directions.
+  const prompts = ["Short first prompt?", "Ω".repeat(500), "Short third prompt?"];
   await page.evaluate(async (prompts) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const open = indexedDB.open("mind-olympiad");
@@ -669,6 +716,10 @@ test("a tall next question starts with its heading in view and permits natural s
         records.onsuccess = () => {
           const record = records.result[0];
           prompts.forEach((prompt, i) => { record.session.questions[i].question.prompt = prompt; });
+          for (const [i, item] of record.session.questions.slice(0, 2).entries()) {
+            item.question.choices = ["A", "B", "C", "D"].map((letter) => letter.repeat(i ? 200 : 1));
+            item.question.canonicalAnswer = item.question.choices[item.question.correctChoiceIndex];
+          }
           store.put(record);
         };
         tx.oncomplete = () => resolve();
@@ -679,6 +730,9 @@ test("a tall next question starts with its heading in view and permits natural s
   await page.reload();
   const prompt = page.locator("#question-prompt");
   await expect(prompt).toHaveText(prompts[0]);
+  await page.setViewportSize({ width: 406, height: 560 });
+  const columns = () => page.locator(".answer-choice").evaluateAll((cards) => new Set(cards.map((card) => card.getBoundingClientRect().left)).size);
+  expect(await columns()).toBe(2);
   for (const text of prompts.slice(1)) {
     await page.locator(".answer-choice").first().click();
     const next = page.locator(".next-question-button");
@@ -686,6 +740,10 @@ test("a tall next question starts with its heading in view and permits natural s
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
     await next.click();
     await expect(prompt).toHaveText(text);
+    if (text === prompts[1]) {
+      expect(await columns()).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    }
     await expect(prompt).toBeFocused();
     await expect(page.locator(".question-heading")).toBeInViewport({ ratio: 1 });
     await expect(prompt).toBeInViewport();
