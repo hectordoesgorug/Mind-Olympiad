@@ -1,3 +1,4 @@
+import { cues, observeSounds } from "./audio-probe";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { savedData } from "./persistence-helpers";
@@ -277,17 +278,20 @@ async function abortSessionWrites(page: Page) {
 }
 
 test("failed timeout write keeps the original deadline and refresh recovers it once", async ({ page }) => {
+  await observeSounds(page);
   const start = Date.parse("2026-12-27T03:00:00Z");
   await page.clock.setFixedTime(start);
   await setup(page, "Time Crunch");
   await begin(page);
   const before = await savedData(page);
+  await page.evaluate(() => { window.soundProbe.cues = []; });
   await abortSessionWrites(page);
   await page.clock.setFixedTime(start + 10_500);
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("The save failed");
   await expect(page.getByRole("timer")).toHaveText("0 sec");
   await expect(page.locator(".answer-feedback")).toHaveCount(0);
   expect(await savedData(page)).toEqual(before);
+  expect(await cues(page)).toEqual([]);
   await page.evaluate(() => window.__restoreStorageTest?.());
   await page.getByRole("button", { name: "Refresh saved state" }).click();
   await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
@@ -299,16 +303,19 @@ test("failed timeout write keeps the original deadline and refresh recovers it o
 });
 
 test("aborted gameplay transaction retains the committed question and can be retried safely", async ({ page }) => {
+  await observeSounds(page);
   await page.addInitScript(() => localStorage.setItem("mind-olympiad-advancement", "manual"));
   await setup(page);
   await begin(page);
   const before = await savedData(page);
+  await page.evaluate(() => { window.soundProbe.cues = []; });
   await abortSessionWrites(page);
   await page.locator(".answer-choice").first().click();
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("The save failed");
   await expect(page.locator(".answer-feedback")).toHaveCount(0);
   await expect(page.locator(".answer-choice").first()).toBeDisabled();
   expect(await savedData(page)).toEqual(before);
+  expect(await cues(page)).toEqual([]);
   await page.evaluate(() => window.__restoreStorageTest?.());
   await page.getByRole("button", { name: "Refresh saved state" }).click();
   await expect(page.locator(".answer-choice").first()).toBeEnabled();
@@ -317,6 +324,7 @@ test("aborted gameplay transaction retains the committed question and can be ret
   expect(committed.sessions[0].session.answers).toHaveLength(1);
   expect(committed.encounters[0].encounterCount).toBe(1);
 
+  await page.evaluate(() => { window.soundProbe.cues = []; });
   await abortSessionWrites(page);
   const next = page.getByRole("button", { name: "Next Question" });
   await next.click();
@@ -325,6 +333,7 @@ test("aborted gameplay transaction retains the committed question and can be ret
   await expect(page.locator(".answer-feedback")).toBeVisible();
   await expect(page.locator("#question-prompt")).not.toBeFocused();
   expect(await savedData(page)).toEqual(committed);
+  expect(await cues(page)).toEqual([]);
   await page.evaluate(() => window.__restoreStorageTest?.());
   await page.getByRole("button", { name: "Refresh saved state" }).click();
   await next.click();

@@ -88,6 +88,16 @@ The four transparent 384 × 384 WebP files add 165,626 bytes to the export. Resu
 | `bronze.webp` | 31,366 | 31,666 |
 | `laurel.webp` | 58,748 | 59,048 |
 
+## Gameplay audio (M10.8)
+
+`src/lib/audio.ts` owns browser-local sound preferences and one bounded playback path. Settings stores `{ enabled, volume }` in `mind-olympiad-audio` in localStorage. Sound effects default to enabled at 50%. The range control accepts 0–100%. Zero is silent, and disabling sound silences playback without changing the selected volume. Settings offers a Test Sound action. Missing or malformed values use defaults. Unavailable storage uses in-memory preferences, and failed writes show a retry. Full data reset restores audio defaults. Backup and restore leave the preference unchanged. Audio does not add IndexedDB or version-1 backup fields.
+
+Trusted pointer or Enter/Space activation of an enabled control can unlock the Web Audio context. Cue files are fetched and decoded only when first needed, and their promises are cached per document. The controller permits one active voice, applies volume through a gain node, and cancels stale pending playback. The controller drops ticks that take over 180 ms to load and other cues that take over 500 ms. It aborts stalled requests after five seconds and caches failures until reload. Game transitions never wait for audio. Hiding or leaving the page, muting, setting volume to zero, and gameplay cleanup stop active playback. Paused or hidden countdowns do not accumulate or replay ticks.
+
+Each new committed outcome selects one cue in priority order from timeout, streak milestone, correct and incorrect. Milestone sounds replace the regular correct sound. Urgency ticks follow the existing deadline-derived display from five through one seconds. The outcome takes the first second of the automatic countdown. The two remaining seconds tick unless a longer cue is still playing. Successful manual and automatic advances play the next-question cue when the new prompt is shown. A newly consumed Results transition plays completion below 90% mastery, Olympian at 90% or higher, or Perfect Game. Restored feedback, rerenders, reopened Results and stale transitions do not replay cues. Routine primary control activations may play the button cue. Reduced motion remains independent of sound settings.
+
+All 11 files are local 48 kHz mono MP3 at 96 kbit/s. The nine excerpts from the original generated audition reel and the two approved standalone generated replacements are listed by file, duration, size, provenance and trigger in [M10.8 progress](../PROGRESS.md). Total audio asset size is 187,684 bytes.
+
 ## Planned application areas
 
 ## Category and question boundaries

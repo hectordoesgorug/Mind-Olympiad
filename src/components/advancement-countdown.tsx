@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { playSound, stopGameSound } from "@/lib/audio";
 import { Pause, Play } from "lucide-react";
 
 const duration = 3000;
@@ -19,6 +20,15 @@ export function AdvancementCountdown({ final, startPaused, ready, dialogOpen, ad
   const [display, setDisplay] = useState(duration);
   const [paused, setPaused] = useState(startPaused);
   const finish = useEffectEvent(advance);
+  const seconds = Math.ceil(display / 1000);
+  // The outcome owns the first (3 second) boundary. Resume never replays a number.
+  const lastSecond = useRef(seconds);
+  useLayoutEffect(() => {
+    const changed = lastSecond.current !== seconds;
+    lastSecond.current = seconds;
+    if (paused || dialogOpen) stopGameSound();
+    else if (changed && ready && seconds > 0) void playSound("advance-tick");
+  }, [seconds, paused, dialogOpen, ready]);
 
   useLayoutEffect(() => {
     if (dialogOpen) return;
@@ -84,7 +94,7 @@ export function AdvancementCountdown({ final, startPaused, ready, dialogOpen, ad
   return (
     <div className="advance-countdown">
       <div>
-        <p id="advance-time">{final ? "Results" : "Next question"} {paused ? "paused · " : "in "}{Math.ceil(display / 1000)} sec</p>
+        <p id="advance-time">{final ? "Results" : "Next question"} {paused ? "paused · " : "in "}{seconds} sec</p>
         <div className="progress-track" aria-hidden="true"><span style={{ width: `${display / duration * 100}%` }} /></div>
       </div>
       <button className="primary-button" type="button" aria-describedby="advance-time" disabled={!ready} ref={control} onClick={() => setPaused(!paused)}>

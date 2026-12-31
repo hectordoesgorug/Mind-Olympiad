@@ -1,3 +1,4 @@
+import { cues, observeSounds } from "./audio-probe";
 import { expect, test, type Page } from "@playwright/test";
 import { holdSave, savedData } from "./persistence-helpers";
 
@@ -45,6 +46,7 @@ test.describe("touch gameplay", () => {
 });
 
 test("automatic advancement waits for both saves and advances once per committed answer", async ({ page }) => {
+  await observeSounds(page);
   await begin(page);
   const streak = page.locator(".streak");
   await expect(streak).toHaveAccessibleName("Streak: 0 consecutive correct answers");
@@ -54,6 +56,7 @@ test("automatic advancement waits for both saves and advances once per committed
   await expect(streak).toHaveText("0");
   await expect(page.locator(".points-gain")).toHaveCount(0);
   await expect(page.locator(".answer-feedback")).toHaveCount(0);
+  expect(await cues(page)).toEqual(["button-press"]);
   await save.evaluate((release) => release());
   await expect(countdown(page)).toContainText("Next question in 3 sec");
   await expect(pause(page)).toBeFocused();
@@ -68,6 +71,7 @@ test("automatic advancement waits for both saves and advances once per committed
   await page.clock.runFor(6000);
   await expect(page.locator(".feedback-correct")).toBeVisible();
   expect((await savedData(page)).sessions[0].session.phase).toBe("feedback");
+  expect(await cues(page)).toEqual(["button-press", "correct", "advance-tick", "advance-tick"]);
   await gate.evaluate((release) => release());
   await expect(page.locator("#question-prompt")).toBeFocused();
   await expect(page.getByText("Question 2 of 30")).toBeVisible();
@@ -76,6 +80,7 @@ test("automatic advancement waits for both saves and advances once per committed
   await expect(streak).toHaveText("0");
   await page.clock.fastForward(5000);
   await expect(page.getByText("Question 3 of 30")).toBeVisible();
+  expect((await cues(page)).slice(4)).toEqual(["next-question", "incorrect", "next-question"]);
   const saved = await savedData(page);
   expect(saved.sessions[0].session.answers).toHaveLength(2);
   expect(saved.encounters).toHaveLength(2);
@@ -244,6 +249,7 @@ test("automatic countdown cancels on preference changes and confirmed quit", asy
 });
 
 test("streak milestones survive pauses, recur after a miss and never replay on restore", async ({ page }) => {
+  await observeSounds(page);
   await begin(page, "Time Crunch");
   const streak = page.locator(".streak");
   const message = page.locator(".streak-message");
@@ -252,6 +258,7 @@ test("streak milestones survive pauses, recur after a miss and never replay on r
     await answer(page, count > 0);
     await expect(pause(page)).toBeFocused();
     await expect(streak).toHaveText(String(count));
+    await expect.poll(async () => (await cues(page)).at(-1)).toBe(count === 3 ? "streak" : count ? "correct" : "incorrect");
     if (count === 3) {
       await expect(message).toHaveText("On a roll!");
       if (i === 2) {
@@ -277,6 +284,7 @@ test("streak milestones survive pauses, recur after a miss and never replay on r
   await expect(page.locator(".play-meta strong")).toHaveText("60");
   await page.reload();
   await expect(resume(page)).toBeEnabled();
+  expect(await cues(page)).toEqual([]);
   await expect(streak).toHaveText("3");
   await expect(message).toHaveCount(0);
   await expect(page.locator(".outcome-enter")).toHaveCount(0);
@@ -284,9 +292,16 @@ test("streak milestones survive pauses, recur after a miss and never replay on r
   await resume(page).click();
   await page.clock.runFor(3000);
   await expect(page.getByRole("timer")).toHaveText("10 sec");
-  await page.clock.runFor(10000);
+  // Let React display each warning boundary before moving the simulated clock again.
+  for (let seconds = 5; seconds > 0; seconds--) {
+    await page.clock.runFor(seconds === 5 ? 5000 : 1000);
+    await expect(page.getByRole("timer")).toHaveText(seconds + " sec");
+    await expect.poll(async () => (await cues(page)).filter((cue) => cue === "urgency-tick").length).toBe(6 - seconds);
+  }
+  await page.clock.runFor(1000);
   await expect(page.locator(".feedback-timeout")).toBeVisible();
   await expect(streak).toHaveText("0");
+  await expect.poll(() => cues(page)).toEqual(["advance-tick", "advance-tick", "next-question", ...Array(5).fill("urgency-tick"), "timeout"]);
   await expect(page.locator(".is-correct")).toHaveCount(1);
   await expect(page.locator(".points-gain")).toHaveCount(0);
 });

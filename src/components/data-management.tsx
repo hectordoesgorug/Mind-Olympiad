@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Database } from "lucide-react";
+import { audioDefaults, setAudio } from "@/lib/audio";
 import { setAdvancement } from "./advancement-settings";
 import { createBackup, validateBackup, type AppearancePreference, type BackupV1 } from "@/lib/persistence/backup";
 import { backupFileLimit, downloadJson, readJsonFile } from "@/lib/persistence/files";
@@ -12,7 +13,7 @@ import { useThemePreference } from "./theme-provider";
 const resetOptions: Readonly<Record<ResetScope, { title: string; description: string }>> = {
   progress: { title: "Reset Progress", description: "Remove encounter history, in-progress sessions and the current session and setup. Completed results (including final feedback) and abandoned games, profile, appearance and personal questions are preserved." },
   personal: { title: "Reset Personal Bank", description: "Remove all personal questions. Native questions, all saved game snapshots and history, encounters, profile and appearance are preserved." },
-  all: { title: "Reset All Data", description: "Remove the profile, all sessions and history, encounter history, personal questions, current session and last setup. Return to Champion, System appearance and automatic advancement. Bundled native questions and unrelated browser storage are preserved." },
+  all: { title: "Reset All Data", description: "Remove the profile, all sessions and history, encounter history, personal questions, current session and last setup. Return to Champion, System appearance, automatic advancement and sound effects on at 50%. Bundled native questions and unrelated browser storage are preserved." },
 };
 
 type Confirmation = { kind: "restore"; backup: BackupV1; revision: number } | { kind: "reset"; scope: ResetScope; revision: number };
@@ -64,7 +65,11 @@ export function DataManagement() {
     if (operation.kind === "restore") finishAppearance(operation.backup.appearance, "Backup restored. Player data and appearance were saved.");
     else if (operation.scope === "all") {
       const saved = setAdvancement("automatic");
-      finishAppearance("system", saved ? "All player data reset and System appearance saved." : "Player data reset. Automatic advancement applies until reload. Retry saving in Gameplay.");
+      const audioSaved = setAudio(audioDefaults);
+      const temporary = [!saved && "Gameplay", !audioSaved && "Audio"].filter(Boolean).join(" and ");
+      finishAppearance("system", temporary
+        ? "Player data reset. Some defaults apply until reload. Retry saving in " + temporary + "."
+        : "All player data reset and System appearance saved.");
     } else setMessage({ text: operation.scope === "progress" ? "Progress reset." : "Personal bank reset.", error: false });
   }
 
@@ -73,7 +78,7 @@ export function DataManagement() {
 
   return <section className="settings-panel data-panel" id="data-management" aria-labelledby="data-title">
     <div className="settings-panel-heading"><span className="settings-icon"><Database aria-hidden="true" size={22} /></span><span><h2 id="data-title">Data Management</h2><p>Save or replace local player data.</p></span></div>
-    <h3>Backup and recovery</h3><p className="settings-footnote">Backups include player profile, appearance, personal questions, encounters and all saved games. Advancement is excluded and stays unchanged on restore. Files contain readable questions and answers. Keep them private.</p>
+    <h3>Backup and recovery</h3><p className="settings-footnote">Backups include player profile, appearance, personal questions, encounters and all saved games. Advancement and audio settings stay unchanged on restore. Files contain readable questions and answers. Keep them private.</p>
     <div className="data-actions"><button type="button" className="primary-button" disabled={!ready || reading} onClick={() => void exportBackup()}>Export Backup</button></div>
     <div className="data-form"><label htmlFor="backup-file">Restore Backup</label><input id="backup-file" type="file" accept=".json,application/json" disabled={!ready || reading} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void inspect(file); }} /><small>Compatible version-1 backup JSON, up to 128 MiB.</small></div>
     {reading && <p role="status">Validating backup…</p>}

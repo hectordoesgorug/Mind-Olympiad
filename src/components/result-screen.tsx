@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { playSound, stopGameSound } from "@/lib/audio";
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { useGame } from "@/components/game-provider";
@@ -36,7 +37,9 @@ function AwardStage({ session, award, perfect }: { session: GameSession; award: 
     const stop = () => setParticles(null);
     // Consume once after mount, including under Strict Mode's setup/cleanup probe.
     queueMicrotask(() => {
-      if (cancelled || !takeCelebration(initialSession) || motion.matches) return;
+      if (cancelled || !takeCelebration(initialSession)) return;
+      void playSound(tier === "perfect" ? "perfect" : tier === "trophy" ? "olympian" : "complete");
+      if (motion.matches) return;
       setParticles(window.matchMedia("(max-width: 640px)").matches ? Math.ceil(count / 2) : count);
       timer = window.setTimeout(stop, duration);
       motion.addEventListener("change", stop);
@@ -45,12 +48,13 @@ function AwardStage({ session, award, perfect }: { session: GameSession; award: 
     });
     return () => {
       cancelled = true;
+      stopGameSound();
       window.clearTimeout(timer);
       motion.removeEventListener("change", stop);
       window.removeEventListener("pagehide", stop);
       window.removeEventListener("popstate", stop);
     };
-  }, [initialSession, takeCelebration, count, duration]);
+  }, [initialSession, takeCelebration, count, duration, tier]);
 
   return <div className="award-stage" data-tier={tier}>
     {particles !== null && <div className="celebration" aria-hidden="true">

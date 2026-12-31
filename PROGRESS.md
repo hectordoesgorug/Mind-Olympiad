@@ -2,15 +2,63 @@
 
 ## Current milestone
 
-M10.7B adds score-based awards, derived result statistics, and a finite celebration after a newly committed result transition. Award thresholds use the unrounded weighted score ratio. Perfect Game requires all 30 correct outcomes and maximum score. Award image sizes and behavior are documented in [Architecture](docs/ARCHITECTURE.md). Local Chromium testing and desktop performance sampling passed. Owner review, physical Poco X6 checks and native screen reader testing remain open.
+M10.8 adds original local gameplay sound effects and browser-local audio preferences. Cue triggers follow committed gameplay and result transitions. The 11 local MP3 assets total 187,684 bytes. Physical Poco X6 sound and performance checks and native accessibility acceptance remain open.
+
+## M10.8 — Gameplay sound effects
+
+Sound effects default to On at 50% volume. Settings provides a checkbox, a keyboard-operable 0–100% volume slider, and Test Sound. Preferences use the separate `mind-olympiad-audio` localStorage key, stay outside IndexedDB and version-1 backups, and are unchanged by backup restore. Full data reset restores audio defaults. If localStorage is unavailable or a write fails, defaults or the current choice work temporarily in memory and the settings panel offers a retry. Missing or malformed values use the defaults.
+
+Playback uses one browser audio context and a single active voice. It starts only after a trusted control activation unlocks audio. Cue files load on demand and decoded buffers are cached for the document. Failed fetches, decode, or playback are contained and do not block gameplay. Muting, zero volume, a hidden page, page exit, navigation, or relevant gameplay cleanup stops active audio and cancels stale pending playback. Pausing advancement stops the current game cue. Resuming does not replay missed ticks. Audio adds no game-data fields or persistence changes.
+
+| Cue file | Duration | Bytes | Source | Trigger |
+| --- | ---: | ---: | --- | --- |
+| `button-press.mp3` | 0.25 s | 3,788 | Reel excerpt | enabled primary navigation/control activation |
+| `correct.mp3` | 0.85 s | 10,988 | Reel excerpt | newly committed correct outcome and Test Sound |
+| `incorrect.mp3` | 0.85 s | 10,988 | Reel excerpt | newly committed incorrect outcome |
+| `timeout.mp3` | 0.80 s | 10,412 | Replacement | newly committed timeout |
+| `urgency-tick.mp3` | 0.14 s | 2,348 | Reel excerpt | active timed play at displayed seconds 5 through 1 |
+| `advance-tick.mp3` | 0.14 s | 2,348 | Reel excerpt | automatic advancement countdown at displayed 2 and 1 |
+| `next-question.mp3` | 0.65 s | 8,684 | Replacement | successful automatic or manual advance |
+| `streak.mp3` | 1.55 s | 19,340 | Reel excerpt | committed correct streak thresholds 3, 5, 10, 15, 20, 25, and 30, in place of the regular correct cue |
+| `complete.mp3` | 1.82 s | 22,508 | Reel excerpt | newly completed result below 90% mastery |
+| `olympian.mp3` | 3.90 s | 47,564 | Reel excerpt | newly completed result at 90% or higher, excluding Perfect Game |
+| `perfect.mp3` | 4.00 s | 48,716 | Reel excerpt | newly completed Perfect Game |
+
+The nine excerpts were isolated from the original generated audition reel. The timeout tone and transition swish came from separately approved original recordings. All cues were trimmed, faded and level-adjusted. All files are 48 kHz mono MP3 encoded at 96 kbit/s under `public/audio/`. Total size is 187,684 bytes. Outcome and result cues take priority over ticks and routine clicks. Restored feedback, rerenders, and reopened results do not replay cues. The outcome takes priority at three seconds. A streak cue can also suppress the two-second tick while it finishes.
+
+### Local verification
+
+Lint, typecheck and 284 unit tests passed. The first focused run passed 18 of 20 cases. Two tests advanced the simulated clock through the final warning to timeout without waiting for the displayed second. Warning playback now follows the committed display in a layout effect. The revised tests check each boundary before moving the clock again. The expanded focused run passed all 21 cases, including a 30-answer game that checked every streak milestone. The build exported 20 pages with all 11 MP3 files byte-identical to the sources.
+
+The first full Chromium run passed 134 of 134 tests in 28.9 minutes. The second passed 133 of 134 in 24.7 minutes. The Lightning Mix test expected the first warning while the display still showed six seconds. The test now samples inside each second and checks the display before the cue. It passed ten consecutive repetitions in 26.7 seconds. Two subsequent full Chromium runs each passed all 134 tests in 26.4 and 25.1 minutes, with CI mode enabled, two workers, zero retries and no skips. Hosted CI for M10.8 remains pending.
+
+### Production measurements
+
+The comparison used local static exports of the accepted M10.7B revision and M10.8 in Chromium at 406 by 875 CSS pixels. Each export used a fresh browser context for cold Home and a reload with HTTP caching enabled for warm Home. Transfer counts cover subresources and exclude the HTML document.
+
+| Measurement | M10.7B | M10.8 |
+|---|---:|---:|
+| Cold Home load / bytes | 78.9 ms / 749,513 | 176.5 ms / 752,994 |
+| Warm Home load / bytes | 41.6 ms / 15,088 | 40.3 ms / 15,088 |
+| Science setup load / bytes | 72.3 ms / 5,353,354 | 66.4 ms / 5,356,835 |
+| Begin Game to timed prompt | 424.5 ms | 432.6 ms |
+| Answer to feedback | 76.8 ms | 72.0 ms |
+| Manual advance to prompt | 77.9 ms | 64.7 ms |
+| Cumulative bytes through manual advance, including setup | 5,396,593 | 5,425,000 |
+
+These single samples used different randomly selected questions and include automation overhead. They cannot establish a speed change. Neither Home sample showed a layout shift. Home created no audio context and fetched no sound files. The initial setup task lasted 184 ms before and 162 ms after integration. Cumulative layout shift through the first advance measured about 0.00003 before and 0.00714 after, mostly before audio activation. One additional 84 ms task near setup interaction did not recur in the live timer check. Two separate fresh contexts took 49.5 and 7.9 ms to initialize audio. The slower initialization coincided with a 51 ms task.
+
+Chromium decoded all 11 clips at 48 kHz. The first Test Sound source started 48 ms after a trusted click. Three previews used one fetch and one decode. In a separate timed game, the button source started 16.7 ms after Begin Game. The timer counted from 10 to 1, with five warning ticks, one timeout, two advancement ticks and one transition. The next timer displayed 10. The prompt stayed at the same vertical position and the page did not scroll. These measurements cover browser source starts. Speaker latency was not measured. Owner listening review, physical Poco X6 testing and native accessibility checks remain open.
 
 ## M10.7B — Results and victory presentation
+
+The owner accepted M10.7B. Hosted [CI #42](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52987259425) passed all 15 steps on `667201e67e2e06aca728f037fa28a71ab0a7ccfc`. It adds derived score awards and statistics and a finite celebration after a newly committed result transition. Physical Poco X6 checks and native accessibility acceptance remain open.
 
 The production build exported 20 pages. Lint, typecheck and 279 unit tests passed. Focused Chromium passed 13/14, then the remaining automatic Results case passed individually after resuming its suspended test clock. Two sequential Chromium runs each passed 126/126 in 29.0 and 29.5 minutes with CI enabled, two workers, zero retries and no skips. Both included the corrected automatic Results case. Color environment, static path and script placement warnings were nonfatal.
 
 The gallery contains 77 indexed captures. It covers all six performance tiers in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus reopened results, reduced motion, unavailable results and actual 200% Chromium zoom. No horizontal overflow or failed artwork decodes were observed.
 
-Production Chromium measurements sampled each tier once in Light at 390 and 1440 CSS pixels, for 12 cases total. The 1,179 animation-frame intervals had a median near 16.7 ms and p95 of 16.7–16.8 ms, with none above 50 ms. No layout shifts occurred during the sampled ceremonies. Perfect Game's 40 mobile particles lasted 2,700.8 ms and its 80 desktop particles lasted 2,699.9 ms. Resource Timing reported trophy 43,218 bytes, silver 32,894, bronze 31,666 and laurel 59,048, including 300 bytes of overhead per image. The sampled Results page loaded none of the 18 JavaScript chunks containing native questions. These desktop samples do not establish phone performance. Owner review and physical Poco X6 checks remain pending.
+Production Chromium measurements sampled each tier once in Light at 390 and 1440 CSS pixels, for 12 cases total. The 1,179 animation-frame intervals had a median near 16.7 ms and p95 of 16.7–16.8 ms, with none above 50 ms. No layout shifts occurred during the sampled ceremonies. Perfect Game's 40 mobile particles lasted 2,700.8 ms and its 80 desktop particles lasted 2,699.9 ms. Resource Timing reported trophy 43,218 bytes, silver 32,894, bronze 31,666 and laurel 59,048, including 300 bytes of overhead per image. The sampled Results page loaded none of the 18 JavaScript chunks containing native questions. These desktop samples do not establish phone performance. Physical Poco X6 checks remain pending.
 
 ## M10.6B — Lobby, categories and graphical identity
 

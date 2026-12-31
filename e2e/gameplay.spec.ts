@@ -1,3 +1,4 @@
+import { cues, observeSounds } from "./audio-probe";
 import { useSparseSports } from "./sparse-sports";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
@@ -411,8 +412,15 @@ test("Time Crunch expires against its absolute deadline and handles elapsed back
 
 test("a complete game produces actual results and Play Again retains the previous bank and mode", async ({ page }) => {
   test.setTimeout(120_000);
+  await observeSounds(page);
   await begin(page, "One Piece");
   await finishGame(page);
+  const expected = ["button-press"];
+  for (let i = 1; i <= 30; i++) {
+    expected.push([3, 5, 10, 15, 20, 25, 30].includes(i) ? "streak" : "correct");
+    expected.push(i === 30 ? "perfect" : "next-question");
+  }
+  await expect.poll(() => cues(page)).toEqual(expected);
   await expect(page.getByRole("heading", { name: "Olympian!" })).toBeVisible();
   await expect(page.getByText("600", { exact: true })).toBeVisible();
   await expect(page.getByText("out of 600 points")).toBeVisible();

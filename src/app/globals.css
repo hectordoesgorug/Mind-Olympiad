@@ -458,6 +458,9 @@ body:has(.play-frame) { min-width: 0; }
 .profile-form small { color: var(--text-muted); font-size: 0.78rem; }
 .profile-form .primary-button { justify-self: start; }
 .data-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; scroll-margin-top: 1rem; }
+.sound-volume { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 1rem; }
+.sound-volume span { text-align: right; font-variant-numeric: tabular-nums; }
+.sound-volume input { width: 100%; min-width: 0; height: 44px; accent-color: var(--gold); }
 .settings-panel + .data-panel { margin-top: 1rem; }
 .data-panel > h2, .data-panel h3, .data-panel h4 { margin: 0; font-family: var(--display); font-weight: 650; }
 .data-panel h3 { font-size: 1rem; }

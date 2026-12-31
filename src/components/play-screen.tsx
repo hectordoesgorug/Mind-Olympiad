@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Clock3, Flame, LogOut, Sparkles, X } from "lucide-react";
 import { AdvancementCountdown } from "./advancement-countdown";
 import { useAdvancement } from "./advancement-settings";
+import { playSound, stopGameSound } from "@/lib/audio";
 import { appInfo } from "@/lib/app-info";
 import { categoryStyle } from "@/lib/category-presentation";
 import { AppShell, LaurelMark } from "@/components/app-shell";
@@ -21,9 +22,16 @@ import type { GameMode } from "@/lib/game";
 const modeLabels: Readonly<Record<GameMode, string>> = { standard: "Standard", "time-crunch": "Time Crunch", "one-piece": "One Piece", "no-choice": "No Choice" };
 const letters = ["A", "B", "C", "D"] as const;
 
-function QuestionTimer({ deadline, sessionId, questionId, onCommit }: { onCommit: () => void; deadline: number; sessionId: string; questionId: string }) {
+function QuestionTimer({ quiet, deadline, sessionId, questionId, onCommit }: { quiet: boolean; onCommit: () => void; deadline: number; sessionId: string; questionId: string }) {
   const { ready, timeout } = useGame();
   const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+
+  const previous = useRef(secondsLeft);
+  useLayoutEffect(() => {
+    const changed = previous.current !== secondsLeft;
+    previous.current = secondsLeft;
+    if (changed && ready && !quiet && secondsLeft > 0 && secondsLeft <= 5) void playSound("urgency-tick");
+  }, [secondsLeft, ready, quiet]);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -90,6 +98,7 @@ export function PlayScreen() {
     const prompt = promptRef.current;
     if (!prompt || nextQuestionKey.current !== questionKey) return;
     nextQuestionKey.current = null;
+    void playSound("next-question");
     prompt.focus({ preventScroll: true });
     const panel = prompt.closest("article");
     panel?.classList.add("question-enter");
@@ -116,12 +125,21 @@ export function PlayScreen() {
     };
   }, [questionKey, freshOutcome]);
 
+  const streak = session ? currentStreak(session.answers) : 0;
+  const milestone = freshOutcome && feedback.correct ? streakMessages[streak] : undefined;
+  const heard = useRef("");
+  useLayoutEffect(() => {
+    if (!freshOutcome || heard.current === questionKey) return;
+    heard.current = questionKey;
+    if (!dialogOpen) void playSound(feedback.timedOut ? "timeout" : milestone ? "streak" : feedback.correct ? "correct" : "incorrect");
+  }, [freshOutcome, questionKey, feedback, milestone, dialogOpen]);
+
+  useLayoutEffect(() => stopGameSound, [session?.id]);
+
   if (!session || !question || session.status === "abandoned") {
     return <AppShell title="Game unavailable" backHref="/" backLabel="Main menu"><StorageNotice />{status === "ready" && <section className="empty-state"><h1>There is no active game</h1><p>The requested game is missing or no longer resumable. Check your saved history or choose a category.</p><Link className="button-link" href="/categories">Choose a category <ArrowRight aria-hidden="true" size={17} /></Link></section>}</AppShell>;
   }
 
-  const streak = currentStreak(session.answers);
-  const milestone = freshOutcome && feedback.correct ? streakMessages[streak] : undefined;
   const showAnswer = !!feedback && (!feedback.correct || feedback.timedOut);
   const answerFormat = gameModeDefinitions[session.mode].answerFormat;
   const finalQuestion = session.currentQuestionIndex === session.questions.length - 1;
@@ -196,7 +214,7 @@ export function PlayScreen() {
           <div className="question-heading">
             <span className={`difficulty-badge difficulty-${question.question.difficulty}`}>{question.question.difficulty}</span>
             <span className="points-label">{pointsByDifficulty[question.question.difficulty]} points</span>
-            {deadlineAt && <QuestionTimer onCommit={onCommit} key={`${questionKey}:${deadlineAt}`} deadline={Date.parse(deadlineAt)} sessionId={session.id} questionId={question.question.id} />}
+            {deadlineAt && <QuestionTimer quiet={dialogOpen} onCommit={onCommit} key={`${questionKey}:${deadlineAt}`} deadline={Date.parse(deadlineAt)} sessionId={session.id} questionId={question.question.id} />}
           </div>
           {category?.type !== "ordinary-bank" && <p className="question-origin">{bank?.name}</p>}
           <h2 ref={promptRef} tabIndex={-1} className="question-prompt" id="question-prompt">{question.question.prompt}</h2>

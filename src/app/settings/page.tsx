@@ -1,3 +1,4 @@
+import { AudioSettings } from "@/components/audio-settings";
 import { MonitorCog } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ThemeSelector } from "@/components/theme-selector";
@@ -24,6 +25,7 @@ export default function SettingsPage() {
         <p className="settings-footnote">Your appearance choice is saved in this browser. It is separate from game and question data.</p>
       </section>
       <AdvancementSettings />
+      <AudioSettings />
       <QuestionBankSettings />
       <DataManagement />
     </AppShell>
