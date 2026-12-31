@@ -565,6 +565,8 @@ for (const final of [false, true]) {
     await expect(page).toHaveURL(/play\?session=game-countdown/);
     await gate.evaluate((release) => release());
     await expect(page).toHaveURL(/result\?session=game-countdown/);
+    await page.clock.resume();
+    await expect(page.locator(".celebration")).toBeAttached();
     expect((await savedData(page)).sessions[0].session.phase).toBe("results");
   });
 }

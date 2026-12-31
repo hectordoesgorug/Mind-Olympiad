@@ -2,7 +2,19 @@
 
 ## Current milestone
 
-M10.6B integrates the original Hall of Knowledge hero, ten category medallions and theme artwork across Home, category selection, setup and gameplay. Runtime WebP files total 863,164 bytes under `public/art/`. See the [artwork inventory](docs/ARCHITECTURE.md#original-artwork). Manual review, physical Poco X6 responsiveness and native screen reader checks remain open.
+M10.7B adds score-based awards, derived result statistics, and a finite celebration after a newly committed result transition. Award thresholds use the unrounded weighted score ratio. Perfect Game requires all 30 correct outcomes and maximum score. Award image sizes and behavior are documented in [Architecture](docs/ARCHITECTURE.md). Local Chromium testing and desktop performance sampling passed. Owner review, physical Poco X6 checks and native screen reader testing remain open.
+
+## M10.7B — Results and victory presentation
+
+The production build exported 20 pages. Lint, typecheck and 279 unit tests passed. Focused Chromium passed 13/14, then the remaining automatic Results case passed individually after resuming its suspended test clock. Two sequential Chromium runs each passed 126/126 in 29.0 and 29.5 minutes with CI enabled, two workers, zero retries and no skips. Both included the corrected automatic Results case. Color environment, static path and script placement warnings were nonfatal.
+
+The gallery contains 77 indexed captures. It covers all six performance tiers in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus reopened results, reduced motion, unavailable results and actual 200% Chromium zoom. No horizontal overflow or failed artwork decodes were observed.
+
+Production Chromium measurements sampled each tier once in Light at 390 and 1440 CSS pixels, for 12 cases total. The 1,179 animation-frame intervals had a median near 16.7 ms and p95 of 16.7–16.8 ms, with none above 50 ms. No layout shifts occurred during the sampled ceremonies. Perfect Game's 40 mobile particles lasted 2,700.8 ms and its 80 desktop particles lasted 2,699.9 ms. Resource Timing reported trophy 43,218 bytes, silver 32,894, bronze 31,666 and laurel 59,048, including 300 bytes of overhead per image. The sampled Results page loaded none of the 18 JavaScript chunks containing native questions. These desktop samples do not establish phone performance. Owner review and physical Poco X6 checks remain pending.
+
+## M10.6B — Lobby, categories and graphical identity
+
+M10.6B was accepted, and [hosted CI #41](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52957069361) passed all 15 steps on `c2d59b4cc4cb439e2534325ba82793a06ba114ce`. It integrates the original Hall of Knowledge hero, ten category medallions and theme artwork across Home, category selection, setup and gameplay. The original 16 WebP files total 863,164 bytes under `public/art/`. See the [artwork inventory](docs/ARCHITECTURE.md#original-artwork). Physical Poco X6 responsiveness and native screen reader checks remain open.
 
 Local checks used an isolated checkout on port 3186 with matching source, test and artwork files. Lint, typecheck and all 268 unit tests passed. The focused Chromium selection passed 39/39. After the final loading notice adjustment, all eight homepage tests passed again. Both full Chromium runs passed 118/118 in 21.1 and 18.3 minutes with CI enabled, two workers, zero retries and no skips. The development server logged non-fatal dynamic category path and script placement warnings. The build exported all 20 HTML pages and preserved the 16 WebP files byte for byte.
 

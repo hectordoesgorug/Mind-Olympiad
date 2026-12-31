@@ -28,6 +28,7 @@ interface GameContextValue {
   advance(sessionId: string, questionIndex: number): Promise<boolean>;
   abandon(sessionId: string): Promise<boolean>;
   dismissSuggestion(sessionId: string): Promise<boolean>;
+  takeCelebration(session: GameSession): boolean;
   enterResults(sessionId: string): Promise<boolean>;
   updateProfile(name: string): Promise<boolean>;
   importQuestions(records: readonly QuestionRecord[], expectedRevision: number): Promise<boolean>;
@@ -75,7 +76,17 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
   const readyRef = useRef(false);
   const busyRef = useRef(false);
 
+  // Only the exact in-memory record from the final commit can start a ceremony.
+  const celebration = useRef<GameSession | null>(null);
+  const takeCelebration = useCallback((session: GameSession) => {
+    const fresh = celebration.current === session;
+    celebration.current = null;
+    return fresh;
+  }, []);
   const path = usePathname();
+  useEffect(() => {
+    if (path !== "/result") celebration.current = null;
+  }, [path]);
   const [nativeBank, setNativeBank] = useState<NativeQuestionBank | null>();
   useEffect(() => {
     if (nativeBank !== undefined || !(path === "/settings" || path.startsWith("/categories/"))) return;
@@ -207,11 +218,16 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       const result = setExpansionSuggestion(current.session, "dismissed", now());
       return result.ok && await commit({ id, session: result.value, suggestionVisible: false });
     },
+    takeCelebration,
     async enterResults(id) {
       const current = active(id)?.session;
       if (!current || !canWrite() || current.status !== "completed" || current.phase !== "feedback") return false;
       const result = advanceSession(current, now());
-      return result.ok && await commit(feedbackRecord(result.value));
+      if (!result.ok) return false;
+      const record = feedbackRecord(result.value);
+      if (!await commit(record)) return false;
+      celebration.current = record.session;
+      return true;
     },
     async updateProfile(name) {
       if (!canWrite() || normalizeDisplayName(name) === null) return false;

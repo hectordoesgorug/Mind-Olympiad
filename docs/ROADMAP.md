@@ -103,15 +103,15 @@ M9.9 reached the 5,400 target across 36 banks. The owner accepted it and [hosted
 
 ## M10–M12 direction
 
-M10.2 established the shared visual identity and design foundation. The owner accepted its visuals, and hosted [CI run #37](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52787303647) passed on `b5861dcb2d05c692af93a7810e024a37cbfcb064`. M10.3 added the gameplay shell, HUD, answer grid, committed feedback, and final-five-second timer warning. The owner accepted M10.3, and hosted [CI run #38](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52807816975) passed on `83428ea84263779d8cc8306784a075c791186676`. M10.4 added automatic and manual advancement, pause and resume, and lifecycle recovery. The owner accepted M10.4, and hosted [CI run #39](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52875837772) passed all 15 steps on `8b3439019d2415cea57d0e45704f9dda34838f5d`. M10.5 added derived session streaks, milestone messages, and expressive feedback. The owner accepted M10.5, and hosted [CI run #40](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52888572353) passed all 15 steps on `6c87f53df41acbc26cc26ee48c97b90e860e0d8a`. M10.6B integrates original hero, category and theme artwork across home, category selection, setup and gameplay. Local checks passed. Owner review and physical-device checks remain pending. See the [gameplay presentation decisions](DESIGN_DECISIONS.md#gameplay-presentation) for current behavior and future milestones.
+M10.2 established the shared visual identity and design foundation. The owner accepted its visuals, and hosted [CI run #37](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52787303647) passed on `b5861dcb2d05c692af93a7810e024a37cbfcb064`. M10.3 added the gameplay shell, HUD, answer grid, committed feedback, and final-five-second timer warning. The owner accepted M10.3, and hosted [CI run #38](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52807816975) passed on `83428ea84263779d8cc8306784a075c791186676`. M10.4 added automatic and manual advancement, pause and resume, and lifecycle recovery. The owner accepted M10.4, and hosted [CI run #39](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52875837772) passed all 15 steps on `8b3439019d2415cea57d0e45704f9dda34838f5d`. M10.5 added derived session streaks, milestone messages, and expressive feedback. The owner accepted M10.5, and hosted [CI run #40](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52888572353) passed all 15 steps on `6c87f53df41acbc26cc26ee48c97b90e860e0d8a`. M10.6B integrates original hero, category and theme artwork across home, category selection, setup and gameplay. The owner accepted M10.6B, and hosted [CI run #41](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52957069361) passed all 15 steps on `c2d59b4cc4cb439e2534325ba82793a06ba114ce`. M10.7B implements derived awards and statistics with a finite celebration after newly completed results. Local browser checks passed. Owner review and physical-device checks remain open. See the [gameplay and results decisions](DESIGN_DECISIONS.md#gameplay-presentation) for current behavior and future milestones.
 
 | Milestone | Planned work |
 | --- | --- |
 | M10.3 | Gameplay layout and HUD redesign — owner accepted, hosted CI #38 passed |
 | M10.4 | Three-second automatic advancement, pause and resume, manual preference and transitions — owner accepted, hosted CI #39 passed |
 | M10.5 | Derived session streaks, milestone messages and expressive feedback — owner accepted, hosted CI #40 passed |
-| M10.6B | Original hero, category and theme artwork integration — local checks passed, owner review pending |
-| M10.7 | Results and victory presentation |
+| M10.6B | Original hero, category and theme artwork integration — owner accepted, hosted CI #41 passed |
+| M10.7B | Derived awards, results statistics and completion celebrations — local browser checks passed, owner review pending |
 | M10.8 | Original gameplay sound effects and audio preferences |
 | M10.9 | Physical performance and regression audit |
 | M11 | Hosting and offline-capable PWA |
@@ -127,7 +127,8 @@ Daily challenges, challenge codes, unlockable cosmetics and other longer-term me
 - M10.3 — owner acceptance and hosted CI #38 are recorded above. Physical Poco X6 checks remain open.
 - M10.4 — owner acceptance and hosted CI #39 are recorded above. The advancement preference remains browser-local and outside version-1 backups. Physical Poco X6 acceptance remains open.
 - M10.5 — owner acceptance and hosted CI #40 are recorded above. Physical Poco X6 responsiveness checks remain open.
-- M10.6B — [local verification](../PROGRESS.md#current-milestone) passed. Manual visual and functional review and physical Poco X6 checks remain pending.
+- M10.6B — owner acceptance and hosted CI #41 are recorded above. Physical Poco X6 checks remain open.
+- M10.7B — see [Results verification](../PROGRESS.md) for the two full Chromium runs, gallery and production measurements. Owner review and physical Poco X6 checks remain pending.
 - M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

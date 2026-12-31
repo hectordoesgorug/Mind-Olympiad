@@ -41,7 +41,7 @@ The app includes local question-bank management, guided expansion, backup and re
 
 The Hall of Knowledge hero places the greeting and New Game over the illustration. Resume appears directly below it when a game is recoverable, followed by History, Settings and About. The category grid uses two columns below 940 CSS pixels and five from 940 pixels onward. Setup uses the chosen main category. Gameplay follows the current question’s parent subject, including when a tournament changes subjects.
 
-The static export copies 16 original WebP derivatives from `public/art/` (863,164 bytes total). CSS selects the smaller variant up to 640 CSS pixels and loads only the active theme’s backdrop. The frame uses square corners and repeating vertical edges. The existing theme colors remain underneath. Decorative medallion spans are hidden from assistive technology.
+The static export copies 20 original WebP derivatives from `public/art/` (1,028,790 bytes total). The 16 lobby and theme assets account for 863,164 bytes. CSS selects the smaller variant up to 640 CSS pixels and loads only the active theme’s backdrop. The frame uses square corners and repeating vertical edges. The existing theme colors remain underneath. Decorative medallion spans are hidden from assistive technology.
 
 | Artwork | 1536 × 1024 | 960 × 640 |
 |---|---|---|
@@ -63,6 +63,30 @@ The Ten Golden Trivia Medallions sheet supplies ten transparent 240 × 240 icons
 | Arts & Culture | `arts-culture.webp` | 23,832 |
 | Sports & Games | `sports-games.webp` | 24,260 |
 | Grand Tournament | `grand-tournament.webp` | 25,262 |
+
+## Results presentation (M10.7B)
+
+Results use the unrounded earned-points ratio from `src/lib/game/scoring.ts`. The screen rounds the displayed percentage only. Perfect Game adds a label and a larger celebration to the Olympian classification when all 30 committed answers are correct and the player earned the maximum score.
+
+| Mastery | Award | Celebration | Particles up to 640px / wider | Cleanup |
+|---|---|---|---:|---:|
+| Below 25% | Subdued laurel | Gentle reveal | 0 / 0 | 650 ms |
+| 25% to below 50% | Golden laurel | Gold sparkles | 4 / 8 | 1,100 ms |
+| 50% to below 70% | Bronze medal | Bronze and gold burst | 9 / 18 | 1,400 ms |
+| 70% to below 90% | Silver medal | Silver and gold shower | 16 / 32 | 1,800 ms |
+| 90% or higher | Gold trophy | Gold and ivory shower | 28 / 55 | 2,200 ms |
+| Perfect Game | Gold trophy | Multicolored shower with gold stars | 40 / 80 | 2,700 ms |
+
+`GameProvider` holds a one-use reference to the exact session after the final feedback transition commits. Advancing restored final feedback can trigger the ceremony. Reopening Results through History, direct navigation, reload, browser navigation or backup restoration shows the static result. Decorative effects ignore pointer input and stay hidden from assistive technology. Reduced motion keeps the award and caption stars still. Score, statistics and actions are available immediately.
+
+The four transparent 384 × 384 WebP files add 165,626 bytes to the export. Results request only the applicable award. Both laurel tiers share the same asset.
+
+| File in `public/art/` | File bytes | Local Chromium transfer bytes |
+|---|---:|---:|
+| `trophy.webp` | 42,918 | 43,218 |
+| `silver.webp` | 32,594 | 32,894 |
+| `bronze.webp` | 31,366 | 31,666 |
+| `laurel.webp` | 58,748 | 59,048 |
 
 ## Planned application areas
 
