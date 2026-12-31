@@ -3,6 +3,7 @@
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Crown, Landmark } from "lucide-react";
+import { categoryStyle } from "@/lib/category-presentation";
 import { AppShell } from "@/components/app-shell";
 import { useGame } from "@/components/game-provider";
 import { getCategoryById, getOrdinaryQuestionBanks, type CategoryRecord } from "@/lib/catalog";
@@ -102,56 +103,54 @@ function SetupForm({ category, items, prior }: { readonly category: CategoryReco
   return (
     <AppShell title={`${category.name} setup`} backHref="/categories" backLabel="All categories">
       <StorageNotice />
-      <section className="page-intro category-detail-intro" aria-labelledby="category-title">
-        <p className="eyebrow">Choose your challenge</p>
-        <h1 id="category-title">{category.name}</h1>
-        <p>Choose a question bank or tournament format and a game mode.</p>
-      </section>
-      <section className="setup-section" aria-labelledby="bank-heading">
-        <div className="setup-heading"><h2 id="bank-heading">Game selection</h2><span>30 questions</span></div>
-        <div className="subcategory-list" role="radiogroup" aria-label="Game selection">
-          {items.map((child, index) => {
-            const isOrdinary = child.type === "ordinary-bank";
-            const selected = child.id === selectedBank;
-            const coverage = coverageById.get(child.id)!;
-            const ready = coverage.ok;
-            const description = child.type === "subject-tournament" ? `${category.name} Tournament · pooled from the four sibling banks · 10 per difficulty · 600 points` : formatDescriptions[child.id];
-            const Icon = child.type === "ordinary-bank" ? BookOpen : child.type === "subject-tournament" ? Landmark : Crown;
-            return (
-              <button className={`subcategory-card setup-bank-card${selected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={selected} disabled={status === "loading"} key={child.id} onClick={() => { setSelectedBank(child.id); setMessage(""); }}>
-                <span className="subcategory-icon"><Icon aria-hidden="true" size={21} strokeWidth={1.7} /></span>
-                <span className="subcategory-copy"><span className="subcategory-type">{isOrdinary ? "Question bank" : child.type === "subject-tournament" ? "Subject tournament" : "Grand tournament format"}</span><strong>{child.name}</strong>{description && <span className="bank-status">{description}</span>}<span className={`bank-status${ready ? " is-ready" : ""}`}>{ready ? "Ready to play" : "Not ready"} · {coverageText(coverage)}</span></span>
-                <span className="subcategory-index">{String(index + 1).padStart(2, "0")}</span>
+      <div className="game-setup" style={categoryStyle(category.id)}>
+        <h1 className="lobby-title"><span className="medallion" aria-hidden="true" />{category.name}</h1>
+        <section className="setup-section" aria-labelledby="bank-heading">
+          <div className="setup-heading"><h2 id="bank-heading">Game selection</h2><span>30 questions</span></div>
+          <div className="subcategory-list" role="radiogroup" aria-label="Game selection">
+            {items.map((child) => {
+              const isOrdinary = child.type === "ordinary-bank";
+              const selected = child.id === selectedBank;
+              const coverage = coverageById.get(child.id)!;
+              const ready = coverage.ok;
+              const description = child.type === "subject-tournament" ? `${category.name} Tournament · pooled from the four sibling banks · 10 per difficulty · 600 points` : formatDescriptions[child.id];
+              const Icon = child.type === "ordinary-bank" ? BookOpen : child.type === "subject-tournament" ? Landmark : Crown;
+              return (
+                <button className={`subcategory-card setup-bank-card${selected ? " is-selected" : ""}`} type="button" role="radio" aria-checked={selected} disabled={status === "loading"} key={child.id} onClick={() => { setSelectedBank(child.id); setMessage(""); }}>
+                  <span className="subcategory-icon"><Icon aria-hidden="true" size={21} strokeWidth={1.7} /></span>
+                  <span className="subcategory-copy"><span className="subcategory-type">{isOrdinary ? "Question bank" : child.type === "subject-tournament" ? "Subject tournament" : "Grand tournament format"}</span><strong>{child.name}</strong>{description && <span className="bank-status">{description}</span>}<span className={`bank-status${ready ? " is-ready" : ""}`}>{ready ? "Ready to play" : "Not ready"} · {coverageText(coverage)}</span></span>
+                  <span className="mode-radio" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+        {selectedBank === "grand-custom" && <section className="setup-section" aria-labelledby="custom-heading">
+          <div className="setup-heading"><h2 id="custom-heading">Custom Mix banks</h2><span>{customBankIds.length} of 4 selected</span></div>
+          <p className="bank-status">Choose two to four ordinary banks. Scroll to browse all 36. {customBankIds.length ? `Selected: ${customBankIds.map((id) => getCategoryById(id)?.name).join(", ")}` : "No banks selected."}</p>
+          <div className="custom-bank-picker" role="group" aria-label="Custom Mix banks">
+            {getOrdinaryQuestionBanks().map((item) => {
+              const checked = customBankIds.includes(item.id);
+              const counts = countsByBank[item.id] ?? { easy: 0, medium: 0, hard: 0 };
+              return <label className="custom-bank-option" key={item.id}><input type="checkbox" checked={checked} disabled={!checked && customBankIds.length === 4} onChange={() => toggleCustomBank(item.id)} /><span>{item.name}<small>{getCategoryById(item.parentId ?? "")?.name}</small><small>Easy {counts.easy} · Medium {counts.medium} · Hard {counts.hard}</small></span></label>;
+            })}
+          </div>
+        </section>}
+        <section className="setup-section" aria-labelledby="mode-heading">
+          <div className="setup-heading"><h2 id="mode-heading">Game mode</h2><span>{forced ? "Lightning Mix requires Time Crunch" : "Choose your mode"}</span></div>
+          <div className="mode-grid" role="radiogroup" aria-label="Game mode">
+            {modes.map((item) => (
+              <button className={`mode-card${effectiveMode === item.id ? " is-selected" : ""}`} type="button" role="radio" aria-checked={effectiveMode === item.id} disabled={status === "loading" || (forced && item.id !== "time-crunch")} key={item.id} onClick={() => setMode(item.id)}>
+                <span className="mode-radio" aria-hidden="true" />
+                <span className="mode-copy"><strong>{item.label}</strong><span>{item.id === "one-piece" ? "Randomized order · untimed multiple choice" : item.description}</span><small>{forced && item.id === "time-crunch" ? "7 seconds Easy, 10 Medium, 13 Hard." : selectedBank === "grand-expert" ? item.id === "time-crunch" ? "20 seconds per Hard question." : "30 Hard questions." : item.detail}</small></span>
               </button>
-            );
-          })}
-        </div>
-      </section>
-      {selectedBank === "grand-custom" && <section className="setup-section" aria-labelledby="custom-heading">
-        <div className="setup-heading"><h2 id="custom-heading">Custom Mix banks</h2><span>{customBankIds.length} of 4 selected</span></div>
-        <p className="bank-status">Choose two to four ordinary banks. Scroll to browse all 36. {customBankIds.length ? `Selected: ${customBankIds.map((id) => getCategoryById(id)?.name).join(", ")}` : "No banks selected."}</p>
-        <div className="custom-bank-picker" role="group" aria-label="Custom Mix banks">
-          {getOrdinaryQuestionBanks().map((item) => {
-            const checked = customBankIds.includes(item.id);
-            const counts = countsByBank[item.id] ?? { easy: 0, medium: 0, hard: 0 };
-            return <label className="custom-bank-option" key={item.id}><input type="checkbox" checked={checked} disabled={!checked && customBankIds.length === 4} onChange={() => toggleCustomBank(item.id)} /><span>{item.name}<small>{getCategoryById(item.parentId ?? "")?.name}</small><small>Easy {counts.easy} · Medium {counts.medium} · Hard {counts.hard}</small></span></label>;
-          })}
-        </div>
-      </section>}
-      <section className="setup-section" aria-labelledby="mode-heading">
-        <div className="setup-heading"><h2 id="mode-heading">Game mode</h2><span>{forced ? "Lightning Mix requires Time Crunch" : "Choose your mode"}</span></div>
-        <div className="mode-grid" role="radiogroup" aria-label="Game mode">
-          {modes.map((item) => (
-            <button className={`mode-card${effectiveMode === item.id ? " is-selected" : ""}`} type="button" role="radio" aria-checked={effectiveMode === item.id} disabled={status === "loading" || (forced && item.id !== "time-crunch")} key={item.id} onClick={() => setMode(item.id)}>
-              <span className="mode-radio" aria-hidden="true" />
-              <span className="mode-copy"><strong>{item.label}</strong><span>{item.id === "one-piece" ? "Randomized order · untimed multiple choice" : item.description}</span><small>{forced && item.id === "time-crunch" ? "7 seconds Easy, 10 Medium, 13 Hard." : selectedBank === "grand-expert" ? item.id === "time-crunch" ? "20 seconds per Hard question." : "30 Hard questions." : item.detail}</small></span>
-            </button>
-          ))}
-        </div>
-      </section>
-      {message && <p className="form-error" role="alert">{message}</p>}
-      <div className="setup-actions"><button className="primary-button" type="button" disabled={!playable || !ready} onClick={() => void begin()}>Begin Game <ArrowRight aria-hidden="true" size={18} /></button><span className="disabled-reason">{playable ? `Maximum ${selectedBank === "grand-expert" ? 900 : 600} points` : `Not ready: ${coverageText(selectedCoverage)}. Required distinct question quotas must be met.`}</span></div>
-      <p className="informational-note">Game progress and encounter history are saved in this browser. Deleting browser data can remove saved games.</p>
+            ))}
+          </div>
+        </section>
+        {message && <p className="form-error" role="alert">{message}</p>}
+        <div className="setup-actions"><button className="primary-button" type="button" disabled={!playable || !ready} onClick={() => void begin()}>Begin Game <ArrowRight aria-hidden="true" size={18} /></button><span className="disabled-reason">{playable ? `Maximum ${selectedBank === "grand-expert" ? 900 : 600} points` : `Not ready: ${coverageText(selectedCoverage)}. Required distinct question quotas must be met.`}</span></div>
+        <p className="informational-note">Game progress and encounter history are saved in this browser. Deleting browser data can remove saved games.</p>
+      </div>
       {confirmReplace && <div className="dialog-backdrop"><section className="confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="replace-title"><h2 id="replace-title">An unfinished game is active</h2><p>Resume the unfinished game before starting another, or abandon an in-progress game. Recorded encounters remain saved.</p><div className="dialog-actions"><button className="secondary-button" type="button" disabled={!ready} onClick={() => { if (state.session) router.push(sessionHref("play", state.session.id)); }}>Resume Game</button>{state.session?.status === "in-progress" && <button className="danger-button" type="button" disabled={!ready} onClick={() => void abandonAndStart()}>Abandon and Start New Game</button>}<button className="text-button" type="button" onClick={() => setConfirmReplace(false)}>Cancel</button></div></section></div>}
     </AppShell>
   );

@@ -25,6 +25,8 @@ The gameplay HUD derives the current session streak from committed answer histor
 
 Correct answers show +10, +20 or +30 points. A short green emphasis and checkmark mark a correct choice. A wrong selection gets a red emphasis. A timeout fades from red to the steady warning state. Reduced motion keeps the text and indicators visible without movement. Motion does not delay saves, timer startup, focus, advancement or results navigation. Full results celebrations remain planned for M10.7.
 
+M10.6B extends this identity with original Hall of Knowledge hero art, ten category medallions, and ivory and navy ornamental backgrounds. Artwork is local WebP under `public/art/`. Smaller hero and background variants serve narrow viewports. The canonical category ID selects each medallion while existing subject accents remain in use. Text and controls stay above decorative art with theme colors as their base. The home, category, setup and gameplay presentation keeps existing navigation and game behavior. M10.6B does not add question illustrations. Results artwork remains M10.7 and audio remains M10.8.
+
 ## Catalog
 
 The approved catalog has 10 main categories, 36 ordinary question banks, 9 subject tournaments, and 5 Grand Tournament variants. Preserve this order and these labels:
@@ -97,7 +99,7 @@ Only ordinary subcategories own questions. Subject tournaments reuse their four 
 
 - The shared shell uses a centered content area, a home-linked OLYMPIAD/laurel lockup, page title, contextual back link, skip link, and a small footer. It has no sidebar, sign-in controls, or persistent navigation bar.
 - The shared header uses navy in both themes. Semantic CSS variables define surfaces, actions, selection, focus, status and difficulty colors. Gold text darkens on light surfaces. Reduced motion disables smooth scrolling, hover movement and transitions.
-- Main-category icon and arrow accents have theme-specific values. Their dark-theme colors keep clear separation from the dark card surfaces.
+- Main-category card and arrow accents have theme-specific values. Their dark-theme colors keep clear separation from the dark card surfaces.
 - The main menu links to New Game/category browsing, History, Settings, and About. A resume card appears for a recoverable session. Category setup uses the available question coverage.
 - Appearance preference is stored as one `light`, `dark`, or `system` value in localStorage under `mind-olympiad-appearance`. CSS follows the OS until the pre-hydration script applies the saved preference. First paint can precede that script. The provider tracks subsequent OS changes in System mode. Storage failures fall back to an in-memory selection and system CSS behavior.
 - This localStorage key is the sole authoritative persistent appearance preference. M8 backup/reset operations include it without introducing a second persistent preference record.

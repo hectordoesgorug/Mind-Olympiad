@@ -2,7 +2,26 @@
 
 ## Current milestone
 
-M10.5 adds [session streaks and expressive feedback](docs/DESIGN_DECISIONS.md#gameplay-presentation). Streak count comes from committed answer history. New correct outcomes show messages at streaks 3, 5, 10, 15, 20, 25 and 30. Incorrect answers and timeouts reset the streak. It has no scoring effect and no separate persisted value. Owner review, physical Poco X6 testing and native screen reader checks remain open.
+M10.6B integrates the original Hall of Knowledge hero, ten category medallions and theme artwork across Home, category selection, setup and gameplay. Runtime WebP files total 863,164 bytes under `public/art/`. See the [artwork inventory](docs/ARCHITECTURE.md#original-artwork). Manual review, physical Poco X6 responsiveness and native screen reader checks remain open.
+
+Local checks used an isolated checkout on port 3186 with matching source, test and artwork files. Lint, typecheck and all 268 unit tests passed. The focused Chromium selection passed 39/39. After the final loading notice adjustment, all eight homepage tests passed again. Both full Chromium runs passed 118/118 in 21.1 and 18.3 minutes with CI enabled, two workers, zero retries and no skips. The development server logged non-fatal dynamic category path and script placement warnings. The build exported all 20 HTML pages and preserved the 16 WebP files byte for byte.
+
+The gallery covers 25 states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus two gameplay images at 200% browser zoom. Checks included keyboard focus, reduced motion, long content, blocked artwork and restored sessions. Delayed images left controls in place across Home, Categories, setup and play in both themes at 320, 406 and 1440 pixels.
+
+Production measurements used matching local static exports before and after integration. Each row covers Light and Dark in Chromium with a cold browser cache, a saved theme opposite to the system setting and one sample per theme. Before integration these routes transferred no artwork. The initial load used only the selected backdrop and the applicable size.
+
+| Route and CSS width | Artwork transferred (Light / Dark) | Load event before | Load event after |
+|---|---:|---:|---:|
+| Home, 406 | 146.9 / 143.5 KiB | 152–207 ms | 74–141 ms |
+| Home, 1440 | 312.1 / 305.3 KiB | 76–103 ms | 76–80 ms |
+| Categories, 406 | 290.3 / 286.9 KiB | 99–152 ms | 76–84 ms |
+| Categories, 1440 | 351.6 / 344.7 KiB | 91–136 ms | 78–85 ms |
+
+Cumulative layout shift on Home fell from 0.0051–0.0097 to zero. Categories stayed at zero. Setup requested the native question bundle. Home and saved-game reload did not. With static resource caching enabled, the saved game reused its backdrop and Science medallion with zero additional artwork transfer. Across four question transitions per case, traces showed image cache activity but no full image decode events. Idle gameplay had zero layout or style recalculations during each one-second sample. Timing samples do not establish speed improvements or physical phone performance.
+
+## M10.5 — Expressive feedback, streaks and microinteractions
+
+M10.5 was accepted and [hosted CI #40](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52888572353) passed all 15 steps on `6c87f53df41acbc26cc26ee48c97b90e860e0d8a`. It adds [session streaks and expressive feedback](docs/DESIGN_DECISIONS.md#gameplay-presentation). Streak count comes from committed answer history. New correct outcomes show messages at streaks 3, 5, 10, 15, 20, 25 and 30. Incorrect answers and timeouts reset the streak. It has no scoring effect and no separate persisted value. Physical Poco X6 testing and native screen reader checks remain open.
 
 Lint, typecheck, 268 unit tests and 24 focused Chromium tests passed. A regression test exposed replay when motion was re-enabled during feedback. The fix limits animation starts to new transitions. Both full Chromium runs passed 117/117 in 19.8 and 20.8 minutes with CI enabled, two workers, zero retries and no skips. The development server reported script placement and dynamic category path warnings. The production build exported 20 pages.
 

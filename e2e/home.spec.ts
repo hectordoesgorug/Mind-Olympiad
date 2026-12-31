@@ -48,10 +48,17 @@ test("ten canonical categories and all ordered child collections are directly na
   const labels = await links.locator("strong").allTextContents();
   expect(labels).toEqual(mainCategories);
 
+  for (const [index, [slug]] of categoryRoutes.entries()) {
+    const medal = links.nth(index).locator(".medallion");
+    await expect(medal).toHaveAttribute("aria-hidden", "true");
+    await expect(medal).toHaveCSS("background-image", new RegExp("/art/" + slug + "\\.webp"));
+  }
+
   for (const [slug, children] of categoryRoutes) {
     await page.goto(`/categories/${slug}`);
     const childCards = page.getByRole("radiogroup", { name: "Game selection" });
     await expect(childCards.getByRole("radio")).toHaveCount(5);
+    await expect(page.locator(".lobby-title .medallion")).toHaveCSS("background-image", new RegExp("/art/" + slug + "\\.webp"));
     const childLabels = await childCards.locator(".subcategory-copy strong").allTextContents();
     expect(childLabels).toEqual(children);
     await expect(page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio")).toHaveCount(4);
@@ -123,7 +130,7 @@ test("responsive layouts stay within viewport in Light and Dark at every request
       await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const columns = await page.locator(".category-grid").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
-      expect(columns).toBe(width < 720 ? 1 : width < 960 ? 2 : 3);
+      expect(columns).toBe(width < 940 ? 2 : 5);
     }
   }
 });
@@ -150,4 +157,23 @@ test("skip navigation and main controls have visible keyboard focus", async ({ p
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/categories$/);
+});
+
+test("artwork failure preserves mobile navigation, play and exact recovery", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route("**/art/*.webp", (route) => route.abort());
+  await page.goto("/");
+  const start = page.getByRole("link", { name: "New Game" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await start.click();
+  await page.getByRole("link", { name: "Science", exact: true }).click();
+  await page.getByRole("button", { name: "Begin Game" }).click();
+  const prompt = await page.locator("#question-prompt").innerText();
+  await expect(page.locator(".play-context .medallion")).toHaveCSS("background-image", /science\.webp/);
+  await page.getByRole("link", { name: "Main menu", exact: true }).click();
+  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  await expect(resume).toBeInViewport({ ratio: 1 });
+  await resume.click();
+  await expect(page.locator("#question-prompt")).toHaveText(prompt);
+  await expect(page.locator(".answer-choice").first()).toBeEnabled();
 });

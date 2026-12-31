@@ -19,7 +19,6 @@ The app includes local question-bank management, guided expansion, backup and re
 - `src/components/app-shell.tsx` owns the responsive header, original laurel wordmark treatment, skip link, centered content widths, back link, and footer. `src/components/theme-provider.tsx` and `theme-selector.tsx` provide Light, Dark, and System appearance choices.
 - Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of IndexedDB game/profile data.
 - Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/play`, `/result`, `/history`, `/settings`, `/expand`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page. `/expand?bank=<id>` accepts repeated validated ordinary-bank query parameters as recommendations.
-- `src/lib/category-presentation.ts` maps catalog IDs to Lucide icons, short descriptions, and separate light/dark accent colors without changing canonical category data.
 - Category detail pages show ordered banks, tournament variants, combined-bank coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` loads persisted sessions, profile, and encounter records before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the category setup route to restore saved selections. Static routes are retained.
 - `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and uses the same committed transition for manual and automatic advancement. `/result` uses engine result classification and score. On the fifth repeated outcome, the coordinator records suggestion presentation and publishes the suggestion together with answer or timeout feedback in one state update. Advance or dismissal hides it for the rest of the session.
 - `QuestionTimer` in `src/components/play-screen.tsx` initializes each countdown from the question's deadline. It schedules one callback for the next change in displayed seconds, recalculates from the same deadline after delayed callbacks or visibility changes, and cancels the callback on unmount. At expiry the timer shows zero while the provider commits the outcome. The engine checks submission timestamps independently of the display.
@@ -27,7 +26,7 @@ The app includes local question-bank management, guided expansion, backup and re
 - The [M9.10 export](M9.10.md) split this import into 18 pack-bearing JavaScript files. Home and saved play requested none. A new document can reuse HTTP cache entries but must initialize the module again. Chunk count and transfer sizes depend on the build.
 - Native availability is independent of storage. A failed load offers a reload and blocks new games and question admission. Admission awaits the bank before opening its write transaction. Saved games use their own snapshots and deadlines.
 
-## Gameplay presentation (M10.3–M10.5)
+## Gameplay and lobby presentation (M10.3–M10.6B)
 
 - During play and answer review, `PlayScreen` supplies its own skip link, laurel wordmark linked to the main menu, and native Quit Game dialog. Unavailable sessions still use `AppShell`. Both paths keep storage recovery controls.
 - The HUD reads the saved session and current bank. Progress counts committed outcomes, so the current question counts only after feedback arrives. The timer uses the existing deadline callback. The question card glow appears at one through five seconds and disappears at zero, even during a pending timeout save.
@@ -37,6 +36,33 @@ The app includes local question-bank management, guided expansion, backup and re
 - The countdown uses `GameProvider.advance` or `enterResults`. Both check the current committed state and write through the revision guard. Pending writes retain feedback. On failure, Refresh saved state loads the committed snapshot. If feedback remains, the player can explicitly resume or advance.
 - `src/lib/game/streak.ts` derives the consecutive-correct count from committed session answers. Incorrect answers and timeouts reset it. No streak value is persisted separately and it never changes score, question selection or result classification. The HUD displays zero through 30, and newly committed correct outcomes can show milestone messages at 3, 5, 10, 15, 20, 25 and 30. Restored feedback shows the derived count without replaying a celebration.
 - Correct, incorrect and timeout emphasis, point increments, milestone flourishes and question entrance use short CSS motion. Reduced-motion preferences remove decorative movement while retaining outcome indicators and text. Effects do not gate game transitions.
+
+### Original artwork
+
+The Hall of Knowledge hero places the greeting and New Game over the illustration. Resume appears directly below it when a game is recoverable, followed by History, Settings and About. The category grid uses two columns below 940 CSS pixels and five from 940 pixels onward. Setup uses the chosen main category. Gameplay follows the current question’s parent subject, including when a tournament changes subjects.
+
+The static export copies 16 original WebP derivatives from `public/art/` (863,164 bytes total). CSS selects the smaller variant up to 640 CSS pixels and loads only the active theme’s backdrop. The frame uses square corners and repeating vertical edges. The existing theme colors remain underneath. Decorative medallion spans are hidden from assistive technology.
+
+| Artwork | 1536 × 1024 | 960 × 640 |
+|---|---|---|
+| Twilight Hall of Knowledge | `hall.webp` (208,148 B) | `hall-small.webp` (101,734 B) |
+| Ivory Marble Olympiad Backdrop | `ivory.webp` (110,864 B) | `ivory-small.webp` (48,126 B) |
+| Midnight Navy Neoclassical Laurel Backdrop | `navy.webp` (103,830 B) | `navy-small.webp` (44,598 B) |
+
+The Ten Golden Trivia Medallions sheet supplies ten transparent 240 × 240 icons. `src/lib/category-presentation.ts` maps each main ID to `/art/<id>.webp` and its theme accents. Source PNGs and reference mockups stay outside the export.
+
+| Main category | WebP file | Bytes |
+|---|---|---:|
+| Science | `science.webp` | 25,128 |
+| History | `history.webp` | 24,078 |
+| Philosophy & Society | `philosophy-society.webp` | 25,270 |
+| General Knowledge | `general-knowledge.webp` | 24,828 |
+| Mathematics | `mathematics.webp` | 23,960 |
+| Technology | `technology.webp` | 24,086 |
+| Language & Literature | `language-literature.webp` | 25,160 |
+| Arts & Culture | `arts-culture.webp` | 23,832 |
+| Sports & Games | `sports-games.webp` | 24,260 |
+| Grand Tournament | `grand-tournament.webp` | 25,262 |
 
 ## Planned application areas
 

@@ -7,7 +7,7 @@ import { ArrowRight, Check, Clock3, Flame, LogOut, Sparkles, X } from "lucide-re
 import { AdvancementCountdown } from "./advancement-countdown";
 import { useAdvancement } from "./advancement-settings";
 import { appInfo } from "@/lib/app-info";
-import { categoryPresentation } from "@/lib/category-presentation";
+import { categoryStyle } from "@/lib/category-presentation";
 import { AppShell, LaurelMark } from "@/components/app-shell";
 import { useGame } from "@/components/game-provider";
 import { StorageNotice } from "@/components/storage-notice";
@@ -127,7 +127,7 @@ export function PlayScreen() {
   const finalQuestion = session.currentQuestionIndex === session.questions.length - 1;
   const completed = session.currentQuestionIndex + (feedback ? 1 : 0);
   const bank = getCategoryById(question.question.subcategoryId);
-  const { icon: SubjectIcon, lightAccent, darkAccent } = categoryPresentation[bank?.parentId ?? "grand-tournament"];
+  const subject = bank?.parentId ?? "grand-tournament";
   const stacked = choices.some((choice) => choice.length > 80);
 
   async function submitChoice(index: number) {
@@ -173,22 +173,24 @@ export function PlayScreen() {
           <LogOut aria-hidden="true" size={16} />Quit Game
         </button>
       </header>
-      <main className="play-container" id="main-content" style={{ "--subject": `light-dark(${lightAccent}, ${darkAccent})` } as React.CSSProperties}>
+      <main className="play-container" id="main-content" style={categoryStyle(subject)}>
         <StorageNotice announceOnlyWhileSaving />
-        <div className="play-context">
-          <SubjectIcon aria-hidden="true" size={22} />
-          <h1>{gameLabel}</h1>
-          <span className="mode-pill">{modeLabels[session.mode]}</span>
-        </div>
-        <div className="play-meta">
-          <span>Question {session.currentQuestionIndex + 1} of {session.questions.length}</span>
-          <span className={streak ? "streak is-active" : "streak"} role="img" aria-label={`Streak: ${streak} consecutive correct answers`}>
-            <Flame aria-hidden="true" size={16} /><span>{streak}</span>
-          </span>
-          <span>Score <strong>{session.earnedPoints}</strong> / {session.maximumPossiblePoints}</span>
-        </div>
-        <div className="progress-track" role="progressbar" aria-label="Game progress" aria-valuemin={0} aria-valuemax={session.questions.length} aria-valuenow={completed}>
-          <span style={{ width: `${(completed / session.questions.length) * 100}%` }} />
+        <div className="play-hud">
+          <div className="play-context">
+            <span className="medallion" aria-hidden="true" />
+            <h1>{gameLabel}</h1>
+            <span className="mode-pill">{modeLabels[session.mode]}</span>
+          </div>
+          <div className="play-meta">
+            <span>Question {session.currentQuestionIndex + 1} of {session.questions.length}</span>
+            <span className={streak ? "streak is-active" : "streak"} role="img" aria-label={`Streak: ${streak} consecutive correct answers`}>
+              <Flame aria-hidden="true" size={16} /><span>{streak}</span>
+            </span>
+            <span>Score <strong>{session.earnedPoints}</strong> / {session.maximumPossiblePoints}</span>
+          </div>
+          <div className="progress-track" role="progressbar" aria-label="Game progress" aria-valuemin={0} aria-valuemax={session.questions.length} aria-valuenow={completed}>
+            <span style={{ width: `${(completed / session.questions.length) * 100}%` }} />
+          </div>
         </div>
         <article key={questionKey} className="question-panel" aria-labelledby="question-prompt">
           <div className="question-heading">
