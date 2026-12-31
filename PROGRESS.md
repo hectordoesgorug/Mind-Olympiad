@@ -2,13 +2,21 @@
 
 ## Current milestone
 
-M10.4 adds [automatic advancement](docs/DESIGN_DECISIONS.md#gameplay-presentation) after committed feedback. Settings → Gameplay offers manual advancement. The preference stays local and outside version-1 backups.
+M10.5 adds [session streaks and expressive feedback](docs/DESIGN_DECISIONS.md#gameplay-presentation). Streak count comes from committed answer history. New correct outcomes show messages at streaks 3, 5, 10, 15, 20, 25 and 30. Incorrect answers and timeouts reset the streak. It has no scoring effect and no separate persisted value. Owner review, physical Poco X6 testing and native screen reader checks remain open.
+
+Lint, typecheck, 268 unit tests and 24 focused Chromium tests passed. A regression test exposed replay when motion was re-enabled during feedback. The fix limits animation starts to new transitions. Both full Chromium runs passed 117/117 in 19.8 and 20.8 minutes with CI enabled, two workers, zero retries and no skips. The development server reported script placement and dynamic category path warnings. The production build exported 20 pages.
+
+The production gallery covers 12 gameplay states at 320, 390, 406, 768, 1024 and 1440 CSS pixels in Light and Dark, plus browser zoom through 200%. In Chromium at 406 × 818, the HUD, prompt and answer cards moved 0 CSS pixels during six pending and completed saves. With motion enabled and reduced, each new timed question started at 10 seconds. Feedback to the next question took 3,009–3,022 ms across six samples. Timeout feedback appeared 10 ms after the deadline in one sample per motion setting. These desktop measurements do not establish phone performance. The native question bundle loaded during setup, with no request on Home or additional request on saved gameplay reload.
+
+## M10.4 — Automatic advancement and transitions
+
+M10.4 was accepted and [hosted CI #39](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52875837772) passed all 15 steps on `8b3439019d2415cea57d0e45704f9dda34838f5d`. The default three-second [automatic advancement](docs/DESIGN_DECISIONS.md#gameplay-presentation) starts after a successful save. Settings → Gameplay also offers manual advancement. The preference stays local and outside version-1 backups.
 
 After mobile review, answer hover styling requires a fine pointer with hover support. In the final five seconds a red glow follows the question card border. After an incorrect choice or timeout, the marked answer stays visible and the live region announces it. Personal bank prompts now introduce Mind Olympiad in one sentence. A touch regression simulates a lingering hover over D after automatic advancement and checks that all four new choices look neutral.
 
 The final local revisions passed lint, typecheck, 265 unit tests, five focused Chromium tests and two full Chromium runs (116/116 in 16.9 and 16.6 minutes with CI enabled, two workers, no retries or skips). Tests covered pending and aborted writes, interrupted advancement, stale revisions, final feedback, exact pause timing and separate answer deadlines. The build exported 20 pages. The development server still reports the literal `/categories/[mainSlug]` diagnostic.
 
-Chromium review covered 12 states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus browser zoom through 200%. Long feedback that cannot fit alongside Resume starts paused and receives keyboard focus. Owner review, native screen reader testing and physical Poco X6 responsiveness remain open.
+Chromium review covered 12 states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus browser zoom through 200%. Long feedback that cannot fit alongside Resume starts paused and receives keyboard focus. Native screen reader testing and physical Poco X6 responsiveness remain open.
 
 ## M10.3 — Gameplay layout and HUD
 

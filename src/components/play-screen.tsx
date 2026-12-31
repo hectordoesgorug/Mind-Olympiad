@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Check, Clock3, LogOut, X } from "lucide-react";
+import { ArrowRight, Check, Clock3, Flame, LogOut, Sparkles, X } from "lucide-react";
 import { AdvancementCountdown } from "./advancement-countdown";
 import { useAdvancement } from "./advancement-settings";
 import { appInfo } from "@/lib/app-info";
@@ -15,6 +15,7 @@ import { ExpansionSuggestion } from "@/components/expansion-suggestion";
 import { resumable, sessionHref, validSessionId } from "@/lib/persistence/model";
 import { getCategoryById } from "@/lib/catalog";
 import { gameCategoryLabel, gameModeDefinitions, pointsByDifficulty } from "@/lib/game";
+import { currentStreak, streakMessages } from "@/lib/game/streak";
 import type { GameMode } from "@/lib/game";
 
 const modeLabels: Readonly<Record<GameMode, string>> = { standard: "Standard", "time-crunch": "Time Crunch", "one-piece": "One Piece", "no-choice": "No Choice" };
@@ -63,13 +64,18 @@ export function PlayScreen() {
   const question = session?.questions[session.currentQuestionIndex];
   const questionKey = session ? `${session.id}:${session.currentQuestionIndex}` : "";
   const { manual } = useAdvancement();
+  const [outcomeKey, setOutcomeKey] = useState("");
+  if (outcomeKey && (outcomeKey !== questionKey || status === "error")) setOutcomeKey("");
   const [freshKey, setFreshKey] = useState("");
   if (freshKey && (manual || status === "error" || freshKey !== questionKey)) setFreshKey("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const onCommit = useCallback(() => {
-    if (!manual && !document.hidden) setFreshKey(questionKey);
+    if (document.hidden) return;
+    setOutcomeKey(questionKey);
+    if (!manual) setFreshKey(questionKey);
   }, [manual, questionKey]);
   const feedback = session?.phase === "feedback" ? state.feedback : null;
+  const freshOutcome = !!feedback && outcomeKey === questionKey;
   const typed = feedback?.typedAnswer ?? (typedState.key === questionKey ? typedState.value : "");
   const selectedIndex = feedback?.submittedDisplayedChoiceIndex ?? null;
   const error = errorState.key === questionKey ? errorState.value : "";
@@ -86,15 +92,36 @@ export function PlayScreen() {
     nextQuestionKey.current = null;
     prompt.focus({ preventScroll: true });
     const panel = prompt.closest("article");
+    panel?.classList.add("question-enter");
     if (panel && (panel.getBoundingClientRect().top < 0 || prompt.getBoundingClientRect().bottom > window.innerHeight)) {
       panel.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }, [questionKey]);
 
+  // Sample motion at the transition. Changing the preference can stop an entrance, never start one.
+  useLayoutEffect(() => {
+    const panel = promptRef.current?.closest("article");
+    if (!panel || (!freshOutcome && !panel.classList.contains("question-enter"))) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => panel.classList.remove("question-enter", "outcome-enter");
+    if (reduced.matches) {
+      stop();
+      return;
+    }
+    if (freshOutcome) panel.classList.add("outcome-enter");
+    reduced.addEventListener("change", stop);
+    return () => {
+      reduced.removeEventListener("change", stop);
+      stop();
+    };
+  }, [questionKey, freshOutcome]);
+
   if (!session || !question || session.status === "abandoned") {
     return <AppShell title="Game unavailable" backHref="/" backLabel="Main menu"><StorageNotice />{status === "ready" && <section className="empty-state"><h1>There is no active game</h1><p>The requested game is missing or no longer resumable. Check your saved history or choose a category.</p><Link className="button-link" href="/categories">Choose a category <ArrowRight aria-hidden="true" size={17} /></Link></section>}</AppShell>;
   }
 
+  const streak = currentStreak(session.answers);
+  const milestone = freshOutcome && feedback.correct ? streakMessages[streak] : undefined;
   const showAnswer = !!feedback && (!feedback.correct || feedback.timedOut);
   const answerFormat = gameModeDefinitions[session.mode].answerFormat;
   const finalQuestion = session.currentQuestionIndex === session.questions.length - 1;
@@ -155,12 +182,15 @@ export function PlayScreen() {
         </div>
         <div className="play-meta">
           <span>Question {session.currentQuestionIndex + 1} of {session.questions.length}</span>
+          <span className={streak ? "streak is-active" : "streak"} role="img" aria-label={`Streak: ${streak} consecutive correct answers`}>
+            <Flame aria-hidden="true" size={16} /><span>{streak}</span>
+          </span>
           <span>Score <strong>{session.earnedPoints}</strong> / {session.maximumPossiblePoints}</span>
         </div>
         <div className="progress-track" role="progressbar" aria-label="Game progress" aria-valuemin={0} aria-valuemax={session.questions.length} aria-valuenow={completed}>
           <span style={{ width: `${(completed / session.questions.length) * 100}%` }} />
         </div>
-        <article className="question-panel" aria-labelledby="question-prompt">
+        <article key={questionKey} className="question-panel" aria-labelledby="question-prompt">
           <div className="question-heading">
             <span className={`difficulty-badge difficulty-${question.question.difficulty}`}>{question.question.difficulty}</span>
             <span className="points-label">{pointsByDifficulty[question.question.difficulty]} points</span>
@@ -191,7 +221,10 @@ export function PlayScreen() {
             {feedback && (
               <section tabIndex={-1} className={`answer-feedback ${feedback.timedOut ? "feedback-timeout" : feedback.correct ? "feedback-correct" : "feedback-incorrect"}`}>
                 <h3>{feedback.timedOut ? "Time is up" : feedback.correct ? "Correct answer" : "Not quite"}</h3>
-                <p>You earned {feedback.pointsAwarded} points.</p>
+                <div className="feedback-reward">
+                  {feedback.correct ? <strong className="points-gain">+{feedback.pointsAwarded} points</strong> : <p>You earned 0 points.</p>}
+                  {milestone && <span className="streak-message"><Sparkles aria-hidden="true" size={16} />{milestone}</span>}
+                </div>
                 {feedback.typedAnswer && <p>Your answer: {feedback.typedAnswer}</p>}
                 {showAnswer && <p className={answerFormat === "multiple-choice" ? "sr-only" : "canonical-answer"}>Correct answer: <strong>{feedback.canonicalAnswer}</strong></p>}
               </section>

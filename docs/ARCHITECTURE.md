@@ -27,7 +27,7 @@ The app includes local question-bank management, guided expansion, backup and re
 - The [M9.10 export](M9.10.md) split this import into 18 pack-bearing JavaScript files. Home and saved play requested none. A new document can reuse HTTP cache entries but must initialize the module again. Chunk count and transfer sizes depend on the build.
 - Native availability is independent of storage. A failed load offers a reload and blocks new games and question admission. Admission awaits the bank before opening its write transaction. Saved games use their own snapshots and deadlines.
 
-## Gameplay presentation (M10.3–M10.4)
+## Gameplay presentation (M10.3–M10.5)
 
 - During play and answer review, `PlayScreen` supplies its own skip link, laurel wordmark linked to the main menu, and native Quit Game dialog. Unavailable sessions still use `AppShell`. Both paths keep storage recovery controls.
 - The HUD reads the saved session and current bank. Progress counts committed outcomes, so the current question counts only after feedback arrives. The timer uses the existing deadline callback. The question card glow appears at one through five seconds and disappears at zero, even during a pending timeout save.
@@ -35,6 +35,8 @@ The app includes local question-bank management, guided expansion, backup and re
 - Settings stores `automatic` or `manual` under `mind-olympiad-advancement` in localStorage. Missing, invalid or unreadable values default to automatic. A failed write retains the selected mode in memory until reload and offers a retry. This setting is outside IndexedDB and the version-1 backup.
 - Only a successful local submission or timeout starts a running countdown. `AdvancementCountdown` tracks three seconds against `performance.now()` and preserves the remaining interval during pauses. Leaving gameplay discards the countdown. It never changes the saved question deadline.
 - The countdown uses `GameProvider.advance` or `enterResults`. Both check the current committed state and write through the revision guard. Pending writes retain feedback. On failure, Refresh saved state loads the committed snapshot. If feedback remains, the player can explicitly resume or advance.
+- `src/lib/game/streak.ts` derives the consecutive-correct count from committed session answers. Incorrect answers and timeouts reset it. No streak value is persisted separately and it never changes score, question selection or result classification. The HUD displays zero through 30, and newly committed correct outcomes can show milestone messages at 3, 5, 10, 15, 20, 25 and 30. Restored feedback shows the derived count without replaying a celebration.
+- Correct, incorrect and timeout emphasis, point increments, milestone flourishes and question entrance use short CSS motion. Reduced-motion preferences remove decorative movement while retaining outcome indicators and text. Effects do not gate game transitions.
 
 ## Planned application areas
 

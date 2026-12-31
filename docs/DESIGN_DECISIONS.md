@@ -21,6 +21,10 @@ Automatic advancement is the default. After a correct answer, wrong answer or ti
 
 Hiding the page pauses advancement until Resume. Keep Playing restores the state from before the quit dialog opened. The dialog never stops an active answer deadline. When the feedback and controls cannot fit together, the countdown pauses for review. The fifth-repeat suggestion also starts paused. Players can follow the expansion link, dismiss the suggestion or resume directly. Dismissal alone leaves the countdown paused. Restoring saved feedback starts paused with three new seconds.
 
+The gameplay HUD derives the current session streak from committed answer history. Each correct answer increases it. An incorrect answer or timeout resets it. The count applies across modes, difficulties and tournament banks. At 3, 5, 10, 15, 20, 25 and 30 correct answers in a row, the corresponding messages are “On a roll!”, “Excellent streak!”, “Outstanding!”, “Phenomenal!”, “Extraordinary!”, “Olympian brilliance!” or “Perfect game!” A new committed answer triggers the message at its threshold. Restored feedback does not replay it. Streaks do not change scoring, selection, advancement or results classification. They are not stored separately.
+
+Correct answers show +10, +20 or +30 points. A short green emphasis and checkmark mark a correct choice. A wrong selection gets a red emphasis. A timeout fades from red to the steady warning state. Reduced motion keeps the text and indicators visible without movement. Motion does not delay saves, timer startup, focus, advancement or results navigation. Full results celebrations remain planned for M10.7.
+
 ## Catalog
 
 The approved catalog has 10 main categories, 36 ordinary question banks, 9 subject tournaments, and 5 Grand Tournament variants. Preserve this order and these labels:

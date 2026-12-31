@@ -103,13 +103,13 @@ M9.9 reached the 5,400 target across 36 banks. The owner accepted it and [hosted
 
 ## M10–M12 direction
 
-M10.2 established the shared visual identity and design foundation. The owner accepted its visuals, and hosted [CI run #37](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52787303647) passed on `b5861dcb2d05c692af93a7810e024a37cbfcb064`. M10.3 added the gameplay shell, HUD, answer grid, committed feedback, and final-five-second timer warning. The owner accepted M10.3, and hosted [CI run #38](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52807816975) passed on `83428ea84263779d8cc8306784a075c791186676`. Physical-device acceptance remains open. M10.4 implements automatic and manual advancement, pause and resume, and lifecycle recovery. Local checks passed. Owner review remains open. The [gameplay presentation decisions](DESIGN_DECISIONS.md#gameplay-presentation) describe current behavior and future milestones.
+M10.2 established the shared visual identity and design foundation. The owner accepted its visuals, and hosted [CI run #37](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52787303647) passed on `b5861dcb2d05c692af93a7810e024a37cbfcb064`. M10.3 added the gameplay shell, HUD, answer grid, committed feedback, and final-five-second timer warning. The owner accepted M10.3, and hosted [CI run #38](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52807816975) passed on `83428ea84263779d8cc8306784a075c791186676`. M10.4 added automatic and manual advancement, pause and resume, and lifecycle recovery. The owner accepted M10.4, and hosted [CI run #39](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52875837772) passed all 15 steps on `8b3439019d2415cea57d0e45704f9dda34838f5d`. M10.5 implements derived session streaks, milestone messages, and expressive feedback. Local checks passed and owner review remains pending. Physical-device acceptance remains open. See the [gameplay presentation decisions](DESIGN_DECISIONS.md#gameplay-presentation) for current behavior and future milestones.
 
 | Milestone | Planned work |
 | --- | --- |
 | M10.3 | Gameplay layout and HUD redesign — owner accepted, hosted CI #38 passed |
-| M10.4 | Three-second automatic advancement, pause and resume, manual preference and transitions — implemented, owner review pending |
-| M10.5 | Expressive feedback, streaks and microinteractions |
+| M10.4 | Three-second automatic advancement, pause and resume, manual preference and transitions — owner accepted, hosted CI #39 passed |
+| M10.5 | Derived session streaks, milestone messages and expressive feedback — local checks passed, owner review pending |
 | M10.6 | Homepage, categories and game lobby with original artwork, category insignia and broader theme graphics |
 | M10.7 | Results and victory presentation |
 | M10.8 | Original gameplay sound effects and audio preferences |
@@ -125,7 +125,8 @@ Daily challenges, challenge codes, unlockable cosmetics and other longer-term me
 - M10.0 and M10.0F — the Poco X6 baseline and gameplay layout correction were verified. M10.0F closed at `64d731b` with [hosted CI #35](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52739759910).
 - M10.1 — [Poco X6 timer measurements](../PROGRESS.md) cover the corrected initial countdown and timeout scheduling. M10.1 was accepted after [hosted CI #36](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52747677339) passed on `5183af4`. Test future animations and performance on the physical Poco X6 before final platform acceptance.
 - M10.3 — owner acceptance and hosted CI #38 are recorded above. Physical Poco X6 checks remain open.
-- M10.4 — [local verification](../PROGRESS.md#current-milestone) passed. Owner review remains pending. The new advancement preference is browser-local and is not included in version-1 backups. Physical Poco X6 acceptance remains open.
+- M10.4 — owner acceptance and hosted CI #39 are recorded above. The advancement preference remains browser-local and outside version-1 backups. Physical Poco X6 acceptance remains open.
+- M10.5 — [local verification](../PROGRESS.md#current-milestone) passed. Owner review and physical Poco X6 responsiveness checks remain pending.
 - M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

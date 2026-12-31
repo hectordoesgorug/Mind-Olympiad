@@ -46,14 +46,20 @@ test.describe("touch gameplay", () => {
 
 test("automatic advancement waits for both saves and advances once per committed answer", async ({ page }) => {
   await begin(page);
+  const streak = page.locator(".streak");
+  await expect(streak).toHaveAccessibleName("Streak: 0 consecutive correct answers");
   const save = (await answer(page, true, true))!;
   await page.clock.runFor(4000);
   await expect(countdown(page)).toHaveCount(0);
+  await expect(streak).toHaveText("0");
+  await expect(page.locator(".points-gain")).toHaveCount(0);
   await expect(page.locator(".answer-feedback")).toHaveCount(0);
   await save.evaluate((release) => release());
   await expect(countdown(page)).toContainText("Next question in 3 sec");
   await expect(pause(page)).toBeFocused();
   await expect(page.locator(".feedback-correct")).toBeVisible();
+  await expect(streak).toHaveText("1");
+  await expect(page.locator(".points-gain")).toHaveText("+10 points");
   await page.clock.runFor(2999);
   await expect(countdown(page)).toContainText("1 sec");
   const gate = await holdSave(page);
@@ -67,6 +73,7 @@ test("automatic advancement waits for both saves and advances once per committed
   await expect(page.getByText("Question 2 of 30")).toBeVisible();
   await answer(page, false);
   await expect(page.locator(".feedback-incorrect")).toBeVisible();
+  await expect(streak).toHaveText("0");
   await page.clock.fastForward(5000);
   await expect(page.getByText("Question 3 of 30")).toBeVisible();
   const saved = await savedData(page);
@@ -234,4 +241,52 @@ test("automatic countdown cancels on preference changes and confirmed quit", asy
   const saved = await savedData(page);
   expect(saved.sessions[0].session).toMatchObject({ status: "abandoned", currentQuestionIndex: 0 });
   expect(saved.encounters).toHaveLength(1);
+});
+
+test("streak milestones survive pauses, recur after a miss and never replay on restore", async ({ page }) => {
+  await begin(page, "Time Crunch");
+  const streak = page.locator(".streak");
+  const message = page.locator(".streak-message");
+  for (const [i, count] of [1, 2, 3, 0, 1, 2, 3].entries()) {
+    if (i === 4) await page.emulateMedia({ reducedMotion: "reduce" });
+    await answer(page, count > 0);
+    await expect(pause(page)).toBeFocused();
+    await expect(streak).toHaveText(String(count));
+    if (count === 3) {
+      await expect(message).toHaveText("On a roll!");
+      if (i === 2) {
+        await expect(message.locator("svg")).toHaveCSS("animation-name", "flourish");
+        await expect(page.locator(".points-gain")).toHaveCSS("animation-name", "points-in");
+      } else {
+        const animations = () => page.locator(".question-panel").evaluate((panel) => panel.getAnimations({ subtree: true }).length);
+        expect(await animations()).toBe(0);
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        expect(await animations()).toBe(0);
+      }
+      const original = await message.elementHandle();
+      await pause(page).click();
+      await page.clock.runFor(4000);
+      await resume(page).click();
+      expect(await original.evaluate((node) => node.isConnected)).toBe(true);
+    } else await expect(message).toHaveCount(0);
+    if (i === 6) break;
+    await page.clock.runFor(3000);
+    await expect(page.locator("#question-prompt")).toBeFocused();
+    await expect(page.getByRole("timer")).toHaveText("10 sec");
+  }
+  await expect(page.locator(".play-meta strong")).toHaveText("60");
+  await page.reload();
+  await expect(resume(page)).toBeEnabled();
+  await expect(streak).toHaveText("3");
+  await expect(message).toHaveCount(0);
+  await expect(page.locator(".outcome-enter")).toHaveCount(0);
+  await expect(page.locator(".points-gain")).toHaveText("+10 points");
+  await resume(page).click();
+  await page.clock.runFor(3000);
+  await expect(page.getByRole("timer")).toHaveText("10 sec");
+  await page.clock.runFor(10000);
+  await expect(page.locator(".feedback-timeout")).toBeVisible();
+  await expect(streak).toHaveText("0");
+  await expect(page.locator(".is-correct")).toHaveCount(1);
+  await expect(page.locator(".points-gain")).toHaveCount(0);
 });

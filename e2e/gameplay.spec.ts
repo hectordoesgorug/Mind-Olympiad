@@ -231,7 +231,7 @@ test("correct and incorrect choice feedback is immediate, clear, and manually ad
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
   await expect(page.locator(".answer-choice.is-correct")).toHaveCount(1);
   await expect(progress).toHaveAttribute("aria-valuenow", "1");
-  await expect(page.locator(".answer-feedback")).toContainText("You earned 10 points.");
+  await expect(page.locator(".feedback-correct .points-gain")).toHaveText("+10 points");
   await expect(page.locator(".answer-choice").nth(correctIndex)).toBeDisabled();
   await page.locator(".answer-choice").nth((correctIndex + 1) % 4).click({ force: true });
   await expect(page.locator(".answer-feedback")).toHaveCount(1);
@@ -264,12 +264,15 @@ test("No Choice rejects blank input, accepts exact aliases, and submits with Ent
   await input.press("Enter");
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
   await expect(page.locator(".answer-choice")).toHaveCount(0);
+  await expect(page.locator(".streak")).toHaveText("1");
+  await expect(page.locator(".points-gain")).toHaveText("+10 points");
   await page.getByRole("button", { name: "Next Question" }).click();
   await expect(input).toHaveValue("");
   const next = await currentRecord(page);
   await input.fill("deliberately incorrect");
   await input.press("Enter");
   await expect(page.locator(".canonical-answer")).toBeVisible();
+  await expect(page.locator(".streak")).toHaveText("0");
   await expect(page.locator(".canonical-answer")).toHaveText(`Correct answer: ${next.canonicalAnswer}`);
 });
 
@@ -811,6 +814,9 @@ test("All Categories and Science vs Humanities use real mixed-bank questions", a
   for (let i = 0; i < 30; i++) {
     const record = await answerCurrent(page);
     expect(record.subcategoryId).toMatch(/^(sci|math|tech|hist|phi|lang|art)-/);
+    await expect(page.locator(".streak")).toHaveText(String(i + 1));
+    await expect(page.locator(".points-gain")).toHaveText(`+${10 * (1 + Math.floor(i / 10))} points`);
+    if (i === 29) await expect(page.locator(".streak-message")).toHaveText("Perfect game!");
     const group = /^(sci|math|tech)-/.test(record.subcategoryId) ? "science" : "humanities";
     const key = `${record.difficulty}-${group}`;
     counts[key] = (counts[key] ?? 0) + 1;
