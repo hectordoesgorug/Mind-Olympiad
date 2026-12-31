@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Check, Clock3, LogOut, X } from "lucide-react";
+import { AdvancementCountdown } from "./advancement-countdown";
+import { useAdvancement } from "./advancement-settings";
 import { appInfo } from "@/lib/app-info";
 import { categoryPresentation } from "@/lib/category-presentation";
 import { AppShell, LaurelMark } from "@/components/app-shell";
@@ -18,7 +20,7 @@ import type { GameMode } from "@/lib/game";
 const modeLabels: Readonly<Record<GameMode, string>> = { standard: "Standard", "time-crunch": "Time Crunch", "one-piece": "One Piece", "no-choice": "No Choice" };
 const letters = ["A", "B", "C", "D"] as const;
 
-function QuestionTimer({ deadline, sessionId, questionId }: { deadline: number; sessionId: string; questionId: string }) {
+function QuestionTimer({ deadline, sessionId, questionId, onCommit }: { onCommit: () => void; deadline: number; sessionId: string; questionId: string }) {
   const { ready, timeout } = useGame();
   const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
 
@@ -30,7 +32,7 @@ function QuestionTimer({ deadline, sessionId, questionId }: { deadline: number; 
       const seconds = Math.max(0, Math.ceil(remaining / 1000));
       setSecondsLeft(seconds);
       if (remaining <= 0) {
-        if (ready) void timeout(sessionId, questionId);
+        if (ready) void timeout(sessionId, questionId).then((saved) => { if (saved) onCommit(); });
         return;
       }
       // Recalculate from the deadline even if the last callback ran late.
@@ -42,7 +44,7 @@ function QuestionTimer({ deadline, sessionId, questionId }: { deadline: number; 
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", checkDeadline);
     };
-  }, [deadline, questionId, ready, sessionId, timeout]);
+  }, [deadline, questionId, ready, sessionId, timeout, onCommit]);
 
   return <span className={`timer-badge${secondsLeft <= 5 ? " is-warning" : ""}`} role="timer" aria-live="off"><Clock3 aria-hidden="true" size={16} /><span>{secondsLeft} sec</span>{secondsLeft > 0 && secondsLeft <= 5 && <span className="timer-edge" aria-hidden="true" />}</span>;
 }
@@ -60,6 +62,13 @@ export function PlayScreen() {
   const active = session?.status === "in-progress" && session.phase === "question";
   const question = session?.questions[session.currentQuestionIndex];
   const questionKey = session ? `${session.id}:${session.currentQuestionIndex}` : "";
+  const { manual } = useAdvancement();
+  const [freshKey, setFreshKey] = useState("");
+  if (freshKey && (manual || status === "error" || freshKey !== questionKey)) setFreshKey("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const onCommit = useCallback(() => {
+    if (!manual && !document.hidden) setFreshKey(questionKey);
+  }, [manual, questionKey]);
   const feedback = session?.phase === "feedback" ? state.feedback : null;
   const typed = feedback?.typedAnswer ?? (typedState.key === questionKey ? typedState.value : "");
   const selectedIndex = feedback?.submittedDisplayedChoiceIndex ?? null;
@@ -96,19 +105,20 @@ export function PlayScreen() {
 
   async function submitChoice(index: number) {
     if (!ready || !active || !question || !session) return;
-    await submit(session.id, question.question.id, session.currentQuestionIndex, { kind: "choice", displayedChoiceIndex: index });
+    if (await submit(session.id, question.question.id, session.currentQuestionIndex, { kind: "choice", displayedChoiceIndex: index })) onCommit();
   }
 
   async function submitTyped() {
     if (!ready || !active || !question || !session) return;
     if (!typed.trim()) { setErrorState({ key: questionKey, value: "Enter an answer before submitting." }); return; }
-    await submit(session.id, question.question.id, session.currentQuestionIndex, { kind: "typed", text: typed });
+    if (await submit(session.id, question.question.id, session.currentQuestionIndex, { kind: "typed", text: typed })) onCommit();
   }
 
   async function next() {
     if (!session || !ready || nextQuestionKey.current) return;
     if (session.status === "completed") {
-      if (await enterResults(session.id)) router.push(sessionHref("result", session.id));
+      const from = location.pathname + location.search;
+      if (await enterResults(session.id) && location.pathname + location.search === from) router.push(sessionHref("result", session.id));
     } else {
       nextQuestionKey.current = `${session.id}:${session.currentQuestionIndex + 1}`;
       if (await advance(session.id, session.currentQuestionIndex)) setTypedState({ key: "", value: "" });
@@ -116,10 +126,15 @@ export function PlayScreen() {
     }
   }
 
+  function keepPlaying() {
+    quitDialog.current?.close();
+    setDialogOpen(false);
+  }
+
   async function confirmQuit() {
     if (!session || !ready) return;
     if (await abandon(session.id)) router.push("/");
-    else quitDialog.current?.close();
+    else keepPlaying();
   }
 
   return (
@@ -127,7 +142,7 @@ export function PlayScreen() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="play-topline">
         <Link className="brand-lockup" href="/" aria-label="Main menu"><LaurelMark />{appInfo.wordmark}</Link>
-        <button className="quit-button" type="button" disabled={!ready || session.status !== "in-progress"} onClick={() => quitDialog.current?.showModal()}>
+        <button className="quit-button" type="button" disabled={!ready || session.status !== "in-progress"} onClick={() => { setDialogOpen(true); quitDialog.current?.showModal(); }}>
           <LogOut aria-hidden="true" size={16} />Quit Game
         </button>
       </header>
@@ -149,7 +164,7 @@ export function PlayScreen() {
           <div className="question-heading">
             <span className={`difficulty-badge difficulty-${question.question.difficulty}`}>{question.question.difficulty}</span>
             <span className="points-label">{pointsByDifficulty[question.question.difficulty]} points</span>
-            {deadlineAt && <QuestionTimer key={`${questionKey}:${deadlineAt}`} deadline={Date.parse(deadlineAt)} sessionId={session.id} questionId={question.question.id} />}
+            {deadlineAt && <QuestionTimer onCommit={onCommit} key={`${questionKey}:${deadlineAt}`} deadline={Date.parse(deadlineAt)} sessionId={session.id} questionId={question.question.id} />}
           </div>
           {category?.type !== "ordinary-bank" && <p className="question-origin">{bank?.name}</p>}
           <h2 ref={promptRef} tabIndex={-1} className="question-prompt" id="question-prompt">{question.question.prompt}</h2>
@@ -174,22 +189,34 @@ export function PlayScreen() {
           ) : <form className="typed-answer-form" onSubmit={(event) => { event.preventDefault(); submitTyped(); }}><label htmlFor="typed-answer">Your answer</label><input id="typed-answer" autoComplete="off" value={typed} disabled={!active || !ready} onChange={(event) => { setTypedState({ key: questionKey, value: event.target.value }); setErrorState({ key: questionKey, value: "" }); }} /><button className="primary-button" type="submit" disabled={!active || !ready}>Submit Answer <ArrowRight aria-hidden="true" size={17} /></button></form>}
           <div aria-live="polite" aria-atomic="true">
             {feedback && (
-              <section className={`answer-feedback ${feedback.timedOut ? "feedback-timeout" : feedback.correct ? "feedback-correct" : "feedback-incorrect"}`}>
+              <section tabIndex={-1} className={`answer-feedback ${feedback.timedOut ? "feedback-timeout" : feedback.correct ? "feedback-correct" : "feedback-incorrect"}`}>
                 <h3>{feedback.timedOut ? "Time is up" : feedback.correct ? "Correct answer" : "Not quite"}</h3>
                 <p>You earned {feedback.pointsAwarded} points.</p>
                 {feedback.typedAnswer && <p>Your answer: {feedback.typedAnswer}</p>}
-                {showAnswer && <p className="canonical-answer">Correct answer: <strong>{feedback.canonicalAnswer}</strong></p>}
+                {showAnswer && <p className={answerFormat === "multiple-choice" ? "sr-only" : "canonical-answer"}>Correct answer: <strong>{feedback.canonicalAnswer}</strong></p>}
               </section>
             )}
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
         </article>
-        {feedback && <div className="play-footer-actions">{state.suggestionVisible && <ExpansionSuggestion bankIds={session.repeatTracking.responsibleSubcategoryIds} ready={ready} dismiss={() => void dismissSuggestion(session.id)} />}<button className="primary-button next-question-button" type="button" disabled={!ready} onClick={() => void next()}>{finalQuestion ? "See Results" : "Next Question"} <ArrowRight aria-hidden="true" size={18} /></button></div>}
-        <dialog className="confirmation-dialog" ref={quitDialog} aria-labelledby="quit-title">
+        {feedback && (
+          <div className="play-footer-actions">
+            {state.suggestionVisible && <ExpansionSuggestion bankIds={session.repeatTracking.responsibleSubcategoryIds} ready={ready} dismiss={() => void dismissSuggestion(session.id)} />}
+            {manual ? (
+              <button className="primary-button next-question-button" type="button" disabled={!ready} onClick={() => void next()}>
+                {finalQuestion ? "See Results" : "Next Question"} <ArrowRight aria-hidden="true" size={18} />
+              </button>
+            ) : status === "ready" && (
+              <AdvancementCountdown key={freshKey || questionKey + ":restored"} final={finalQuestion} ready={ready} dialogOpen={dialogOpen}
+                startPaused={freshKey !== questionKey || state.suggestionVisible} advance={next} />
+            )}
+          </div>
+        )}
+        <dialog className="confirmation-dialog" ref={quitDialog} onCancel={() => setDialogOpen(false)} aria-labelledby="quit-title">
           <h2 id="quit-title">Quit this game?</h2>
           <p>Your recorded answers and encounter history will remain saved in this browser. This game will be marked abandoned, not completed.</p>
           <div className="dialog-actions">
-            <button className="secondary-button" type="button" onClick={() => quitDialog.current?.close()}>Keep Playing</button>
+            <button className="secondary-button" type="button" onClick={keepPlaying}>Keep Playing</button>
             <button className="danger-button" type="button" disabled={!ready} onClick={() => void confirmQuit()}>Quit Game</button>
           </div>
         </dialog>

@@ -2,11 +2,21 @@
 
 ## Current milestone
 
-M10.3 is ready for local review. The [gameplay layout](docs/DESIGN_DECISIONS.md#gameplay-presentation) keeps score and progress above the prompt, adapts the answer grid to the content, and shows feedback after the answer commits. Time Crunch and Lightning Mix warn during the last five seconds. Advancement remains manual.
+M10.4 adds [automatic advancement](docs/DESIGN_DECISIONS.md#gameplay-presentation) after committed feedback. Settings → Gameplay offers manual advancement. The preference stays local and outside version-1 backups.
+
+After mobile review, answer hover styling requires a fine pointer with hover support. In the final five seconds a red glow follows the question card border. After an incorrect choice or timeout, the marked answer stays visible and the live region announces it. Personal bank prompts now introduce Mind Olympiad in one sentence. A touch regression simulates a lingering hover over D after automatic advancement and checks that all four new choices look neutral.
+
+The final local revisions passed lint, typecheck, 265 unit tests, five focused Chromium tests and two full Chromium runs (116/116 in 16.9 and 16.6 minutes with CI enabled, two workers, no retries or skips). Tests covered pending and aborted writes, interrupted advancement, stale revisions, final feedback, exact pause timing and separate answer deadlines. The build exported 20 pages. The development server still reports the literal `/categories/[mainSlug]` diagnostic.
+
+Chromium review covered 12 states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus browser zoom through 200%. Long feedback that cannot fit alongside Resume starts paused and receives keyboard focus. Owner review, native screen reader testing and physical Poco X6 responsiveness remain open.
+
+## M10.3 — Gameplay layout and HUD
+
+The owner accepted M10.3 and [hosted CI #38](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/52807816975) passed on `83428ea`. The [gameplay layout](docs/DESIGN_DECISIONS.md#gameplay-presentation) keeps score and progress above the prompt, adapts the answer grid to the content, and shows feedback after the answer commits. Time Crunch and Lightning Mix warn during the last five seconds. M10.3 used manual advancement.
 
 Local checks passed lint, typecheck, 265 unit tests, 15 focused Chromium tests and two full Chromium runs (105/105 each in 16.4 minutes, CI enabled, two workers, zero retries or skips). The production export generated 20 pages. Home and exact recovery requested none of the 18 native pack chunks. Science setup requested all 18. The development server still logs a diagnostic for the literal `/categories/[mainSlug]` path.
 
-Chromium checks covered 23 gameplay states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus browser zoom through 200%. Short choices used two columns at 406 pixels. A 500-character prompt and 200-character unbroken choices wrapped without horizontal overflow. Reserving space for desktop scrollbars eliminated a 7.5-pixel sideways shift when feedback made the page scroll. Owner visual and functional review remains open. No Poco X6 was connected, so physical touch, scrolling, timeout latency and sustained frame performance remain unverified.
+Chromium checks covered 23 gameplay states in Light and Dark at 320, 390, 406, 768, 1024 and 1440 CSS pixels, plus browser zoom through 200%. Short choices used two columns at 406 pixels. A 500-character prompt and 200-character unbroken choices wrapped without horizontal overflow. Reserving space for desktop scrollbars eliminated a 7.5-pixel sideways shift when feedback made the page scroll. No Poco X6 was connected, so physical touch, scrolling, timeout latency and sustained frame performance remain unverified.
 
 ## M10.2 — Visual foundation
 

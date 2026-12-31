@@ -139,6 +139,7 @@ test("local profile validation and greeting survive reload, while empty history 
 });
 
 test("exact progress, feedback, final feedback, history, anti-recycling and saved result replay persist", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mind-olympiad-advancement", "manual"));
   test.setTimeout(120_000);
   await setup(page);
   await begin(page);
@@ -215,6 +216,7 @@ test("exact progress, feedback, final feedback, history, anti-recycling and save
 });
 
 for (const lightning of [false, true]) test(`${lightning ? "Lightning Mix" : "Ordinary Time Crunch"} recovers exactly one expired deadline on reload`, async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mind-olympiad-advancement", "manual"));
   const start = new Date("2026-12-27T03:00:00Z");
   await page.clock.setFixedTime(start);
   await setup(page, "Time Crunch", lightning);
@@ -297,6 +299,7 @@ test("failed timeout write keeps the original deadline and refresh recovers it o
 });
 
 test("aborted gameplay transaction retains the committed question and can be retried safely", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mind-olympiad-advancement", "manual"));
   await setup(page);
   await begin(page);
   const before = await savedData(page);

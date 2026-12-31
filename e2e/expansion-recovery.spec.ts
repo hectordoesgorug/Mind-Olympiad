@@ -8,7 +8,7 @@ import { validateQuestionPack } from "@/lib/questions";
 import { personalQuestionPack } from "@/lib/questions/expansion";
 import { createBackup, validateBackup, type BackupV1 } from "@/lib/persistence/backup";
 import { emptyMetadata, savedSetup, type StorageSnapshot, type StoredSession } from "@/lib/persistence/model";
-import { installStorageTestModule, savedData } from "./persistence-helpers";
+import { holdSave, installStorageTestModule, savedData } from "./persistence-helpers";
 
 const at = "2026-12-26T12:00:00.000Z";
 const native = loadNativeQuestionBank().questions;
@@ -369,7 +369,10 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await useSparseSports(page);
   test.setTimeout(90_000);
   await readySettings(page);
+  const manual = page.getByRole("radio", { name: /Manual advancement/ });
+  await manual.check();
   await restore(page, backupFixture());
+  await expect(manual).toBeChecked();
   await page.evaluate(() => localStorage.setItem("unrelated-test-key", "preserve-me"));
   const original = await savedData(page);
   for (const [title, name] of [["Reset Progress", "07-reset-progress"], ["Reset Personal Bank", "08-reset-personal"], ["Reset All Data", "09-reset-all"]]) {
@@ -397,6 +400,7 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await settings(page).getByRole("button", { name: "Reset Personal Bank", exact: true }).click();
   await page.getByRole("button", { name: "Confirm Reset Personal Bank" }).click();
   await expect(page.getByText("Personal bank reset.")).toBeVisible();
+  await expect(manual).toBeChecked();
   const withoutPersonal = await savedData(page);
   expect(withoutPersonal).toEqual({ ...original, metadata: { ...original.metadata, revision: original.metadata.revision + 1 }, personalQuestions: [] });
   await page.goto("/result?session=game-completed");
@@ -408,6 +412,7 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();
   await page.getByRole("button", { name: "Confirm Reset Progress" }).click();
   await expect(page.getByText("Progress reset.")).toBeVisible();
+  await expect(manual).toBeChecked();
   const withoutProgress = await savedData(page);
   expect(withoutProgress.sessions).toEqual(original.sessions.filter(({ session }) => session.status !== "in-progress"));
   expect(withoutProgress.encounters).toEqual([]);
@@ -427,6 +432,7 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await settings(page).getByRole("button", { name: "Reset All Data", exact: true }).click();
   await page.getByRole("button", { name: "Confirm Reset All Data" }).click();
   await expect(page.getByText("All player data reset and System appearance saved.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Automatic advancement/ })).toBeChecked();
   const empty = await savedData(page);
   expect(empty).toMatchObject({ profile: null, sessions: [], encounters: [], personalQuestions: [], metadata: { currentSessionId: null, lastSetup: null } });
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "system");
@@ -498,6 +504,70 @@ test("restore rejects inconsistent payloads, stale revisions and aborted writes;
   await expect(page.getByText("All player data reset and System appearance saved.")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("mind-olympiad-appearance"))).toBe("system");
 });
+
+for (const final of [false, true]) {
+  test(`automatic ${final ? "Results waits for a successful write" : "fifth repeat pauses until explicit resume"}`, async ({ page }) => {
+    await page.clock.install({ time: new Date("2026-12-31T00:00:00Z") });
+    let history: readonly QuestionEncounter[] = final ? [] : personal.map(({ id }) => ({ questionId: id, encounterCount: 1, lastEncounterAt: at }));
+    let session = start("game-countdown", "standard", "sport-global", personal, [], history);
+    for (let i = 0; i < (final ? 29 : 4); i++) {
+      const outcome = answer(session, history);
+      history = outcome.history;
+      session = advance(outcome.session);
+    }
+    await readySettings(page);
+    await restore(page, createBackup({
+      metadata: { ...emptyMetadata, currentSessionId: session.id, lastSetup: savedSetup(session) },
+      sessions: [record(session)], encounters: history, personalQuestions: personal, profile: null,
+    }, "system", at));
+    await page.goto("/play?session=game-countdown");
+    const choice = page.locator(".answer-choice").first();
+    await expect(choice).toBeEnabled();
+    await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1000));
+    await choice.click();
+    const resume = page.getByRole("button", { name: "Resume", exact: true });
+    if (!final) {
+      const suggestion = page.locator(".expansion-suggestion");
+      await expect(suggestion).toBeVisible();
+      await page.clock.runFor(5000);
+      await expect(resume).toBeEnabled();
+      await expect(suggestion.getByRole("link")).toHaveAttribute("href", "/expand?bank=sport-global");
+      await suggestion.getByText("Dismiss").click();
+      await expect(suggestion).toHaveCount(0);
+      await page.clock.runFor(5000);
+      await resume.click();
+      await page.clock.runFor(3000);
+      await expect(page.getByText("Question 6 of 30")).toBeVisible();
+      await choice.click();
+      await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+      await expect(suggestion).toHaveCount(0);
+      return;
+    }
+    await expect(page.locator(".advance-countdown")).toContainText("Results in 3 sec");
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === "sessions") this.transaction.abort();
+        return put.apply(this, args);
+      };
+    });
+    await page.clock.runFor(3000);
+    await expect(page.locator(".storage-notice")).toContainText("save failed");
+    await expect(page.locator(".answer-feedback")).toBeVisible();
+    await page.clock.runFor(5000);
+    expect((await savedData(page)).sessions[0].session.phase).toBe("feedback");
+    await page.reload();
+    await expect(resume).toBeEnabled();
+    await resume.click();
+    const gate = await holdSave(page);
+    await page.clock.runFor(3000);
+    await expect(page.getByRole("button", { name: "Pause" })).toBeDisabled();
+    await expect(page).toHaveURL(/play\?session=game-countdown/);
+    await gate.evaluate((release) => release());
+    await expect(page).toHaveURL(/result\?session=game-countdown/);
+    expect((await savedData(page)).sessions[0].session.phase).toBe("results");
+  });
+}
 
 test("expired timed backup commits exactly one timeout and mixed tournament offers each recommended bank", async ({ page }) => {
   test.setTimeout(90_000);

@@ -54,3 +54,22 @@ export async function savedData(page: Page): Promise<StorageSnapshot> {
     } finally { db.close(); }
   });
 }
+
+// Hold the next open success callback. The real transaction runs only after layout assertions.
+export async function holdSave(page: Page) {
+  return page.evaluateHandle(() => {
+    const original = IDBFactory.prototype.open;
+    let resume!: () => void;
+    const gate = new Promise<void>((resolve) => { resume = resolve; });
+    IDBFactory.prototype.open = function (...args) {
+      IDBFactory.prototype.open = original;
+      const request = original.apply(this, args);
+      request.addEventListener("success", (event) => {
+        event.stopImmediatePropagation();
+        void gate.then(() => request.onsuccess?.(event));
+      }, { once: true });
+      return request;
+    };
+    return resume;
+  });
+}

@@ -13,7 +13,9 @@ export function generationPrompt(bankId: string, difficulty: QuestionDifficulty,
   if (!isOrdinaryQuestionBankId(bankId) || !questionDifficulties.includes(difficulty) || !Number.isInteger(quantity) || quantity < 1 || quantity > maximumGenerationQuantity) throw new Error("Choose an ordinary bank, difficulty and quantity from 1 to 100.");
   const bank = getCategoryById(bankId)!;
   const category = getCategoryById(bank.parentId!)!;
-  return `Independently author exactly ${quantity} English-language trivia questions for Mind Olympiad, subject ${category.name} / ${bank.name}, difficulty ${difficulty}.
+  return `Mind Olympiad is a single-player trivia game where players test their knowledge across subjects and difficulty levels.
+
+Independently author exactly ${quantity} English-language trivia questions for Mind Olympiad, subject ${category.name} / ${bank.name}, difficulty ${difficulty}.
 
 Create distinct, accurate, age-appropriate questions suitable for that difficulty. Avoid ambiguous, outdated, misleading, repetitive or copied questions. Each must have four distinct choices and exactly one correct answer. Check the facts carefully without claiming independent factual verification.
 

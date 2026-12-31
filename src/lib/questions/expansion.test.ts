@@ -9,6 +9,7 @@ describe("guided expansion and personal packs", () => {
   it("generates a repository-contract prompt for every ordinary bank only", () => {
     for (const bank of getOrdinaryQuestionBanks()) {
       const prompt = generationPrompt(bank.id, "hard", 12);
+      expect(prompt).toMatch(/^Mind Olympiad is a single-player trivia game/);
       expect(prompt).toContain(`subcategoryIds: ["${bank.id}"]`);
       expect(prompt).toContain("exactly 12 English-language");
       expect(prompt).toContain('difficulty: "hard"');

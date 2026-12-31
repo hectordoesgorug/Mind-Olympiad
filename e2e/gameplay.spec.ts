@@ -4,7 +4,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { getCategoryById, getOrdinaryQuestionBanks, getSubjectTournamentBanks } from "@/lib/catalog";
 import { loadNativeQuestionBank } from "@/lib/questions/native-bank";
 import { type QuestionRecord } from "@/lib/questions";
-import { savedData } from "./persistence-helpers";
+import { holdSave, savedData } from "./persistence-helpers";
+
+// These flows exercise explicit Next Question and See Results actions.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("mind-olympiad-advancement", "manual"));
+});
 
 const modeNames = ["Standard", "Time Crunch", "One Piece", "No Choice"] as const;
 const native = loadNativeQuestionBank().questions;
@@ -44,6 +49,12 @@ async function clickChoice(page: Page, correct: boolean) {
   const index = correct ? visibleIndex : (visibleIndex + 1) % 4;
   await page.locator(".answer-choice").nth(index).click();
   return { record, index, visibleIndex };
+}
+
+async function expectMarkedAnswer(page: Page) {
+  const { canonicalAnswer } = await currentRecord(page);
+  await expect(page.locator(".answer-choice.is-correct")).toContainText(canonicalAnswer);
+  await expect(page.locator(".answer-feedback .sr-only")).toHaveText(`Correct answer: ${canonicalAnswer}`);
 }
 
 async function answerCurrent(page: Page, correct = true) {
@@ -235,7 +246,7 @@ test("correct and incorrect choice feedback is immediate, clear, and manually ad
   await expect(page.locator(".answer-choice.is-incorrect")).toHaveCount(1);
   await expect(page.locator(".answer-choice.is-incorrect")).toContainText("" + String.fromCharCode(65 + wrongIndex));
   expect(wrongIndex).not.toBe(visibleIndex);
-  await expect(page.getByText(/^Correct answer:/)).toBeVisible();
+  await expectMarkedAnswer(page);
   await expect(page.locator('[aria-live="polite"] > .answer-feedback')).toBeVisible();
   await expect(page.locator(".is-incorrect").getByRole("img", { name: "Incorrect" })).toBeVisible();
   await expect(page.locator(".is-correct").getByRole("img", { name: "Correct" })).toBeVisible();
@@ -254,7 +265,12 @@ test("No Choice rejects blank input, accepts exact aliases, and submits with Ent
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
   await expect(page.locator(".answer-choice")).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();
-  await expect(page.getByLabel("Your answer")).toHaveValue("");
+  await expect(input).toHaveValue("");
+  const next = await currentRecord(page);
+  await input.fill("deliberately incorrect");
+  await input.press("Enter");
+  await expect(page.locator(".canonical-answer")).toBeVisible();
+  await expect(page.locator(".canonical-answer")).toHaveText(`Correct answer: ${next.canonicalAnswer}`);
 });
 
 // Capture the first DOM value before a later effect can correct it.
@@ -303,13 +319,17 @@ test("resume and reload first show the remaining time, including the warning int
   await expect(timer).toHaveAttribute("data-first-reading", "6 sec");
   const edge = page.locator(".timer-edge");
   await expect(edge).toHaveCount(0);
+  const panelBounds = await page.locator(".question-panel").boundingBox();
   await page.clock.setFixedTime(start + 5000);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(timer).toHaveText("5 sec");
   await expect(edge).toHaveCSS("animation-name", "urgency");
+  expect(await edge.boundingBox()).toEqual(panelBounds);
+  await expect(edge).toHaveCSS("box-shadow", /inset/);
   await expect(edge).toHaveCSS("pointer-events", "none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(edge).toHaveCSS("animation-name", "none");
+  await expect(edge).toHaveCSS("box-shadow", /inset/);
   await expect(edge).toHaveCSS("border-top-style", "solid");
   await page.clock.setFixedTime(start + 7500);
   await page.reload();
@@ -381,7 +401,8 @@ test("Time Crunch expires against its absolute deadline and handles elapsed back
   await page.clock.setFixedTime(new Date(time.getTime() + 10_500));
   await page.getByRole("link", { name: "Resume" }).click();
   await expect(page.getByRole("heading", { name: "Time is up" })).toBeVisible();
-  await expect(page.getByText("Correct answer:")).toBeVisible();
+  await expect(page.locator(".is-correct").getByRole("img", { name: "Correct" })).toBeVisible();
+  await expectMarkedAnswer(page);
   await expect(page.getByText("Question 1 of 30", { exact: true })).toBeVisible();
 });
 
@@ -594,25 +615,6 @@ async function preview(page: Page, name: string) {
   await mkdir("test-results/m6-previews", { recursive: true });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.screenshot({ path: `test-results/m6-previews/${name}.png`, fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
-}
-
-// Hold the next open success callback. The real transaction runs only after layout assertions.
-async function holdSave(page: Page) {
-  return page.evaluateHandle(() => {
-    const original = IDBFactory.prototype.open;
-    let resume!: () => void;
-    const gate = new Promise<void>((resolve) => { resume = resolve; });
-    IDBFactory.prototype.open = function (...args) {
-      IDBFactory.prototype.open = original;
-      const request = original.apply(this, args);
-      request.addEventListener("success", (event) => {
-        event.stopImmediatePropagation();
-        void gate.then(() => request.onsuccess?.(event));
-      }, { once: true });
-      return request;
-    };
-    return resume;
-  });
 }
 
 for (const [mode, theme, mobile] of [

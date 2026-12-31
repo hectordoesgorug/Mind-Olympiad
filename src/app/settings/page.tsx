@@ -3,6 +3,7 @@ import { AppShell } from "@/components/app-shell";
 import { ThemeSelector } from "@/components/theme-selector";
 import { ProfileSettings } from "@/components/profile-settings";
 import { QuestionBankSettings } from "@/components/question-bank-settings";
+import { AdvancementSettings } from "@/components/advancement-settings";
 import { DataManagement } from "@/components/data-management";
 
 export default function SettingsPage() {
@@ -22,6 +23,7 @@ export default function SettingsPage() {
         <ThemeSelector />
         <p className="settings-footnote">Your appearance choice is saved in this browser. It is separate from game and question data.</p>
       </section>
+      <AdvancementSettings />
       <QuestionBankSettings />
       <DataManagement />
     </AppShell>
