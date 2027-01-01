@@ -1,6 +1,6 @@
 import { requestNativeBank } from "@/lib/questions/native-loader";
 import { combineQuestionBanks, validateQuestionCollection, type QuestionRecord } from "@/lib/questions";
-import { advanceSession, setExpansionSuggestion, type QuestionEncounter } from "@/lib/game";
+import { abandonSession, advanceSession, resumeAbandoned, setExpansionSuggestion, type QuestionEncounter } from "@/lib/game";
 import { emptyMetadata, normalizeDisplayName, resumable, savedSetup, validEncounter, validMetadata, validProfile, validSnapshot, validStoredSession, type AppMetadata, type PlayerProfile, type StorageSnapshot, type StoredSession } from "./model";
 import { validateBackup } from "./backup";
 
@@ -144,6 +144,49 @@ export async function saveGame(expectedRevision: number, record: StoredSession, 
     const nextMetadata: AppMetadata = { ...metadata, revision: metadata.revision + 1, currentSessionId: record.session.status === "abandoned" ? null : record.id, lastSetup: savedSetup(record.session) };
     await value(tx.objectStore(stores.metadata).put(nextMetadata));
     return nextMetadata;
+  });
+}
+
+export type HistoryAction = "delete" | "resume" | "switch";
+
+export async function changeHistory(expectedRevision: number, id: string, action: HistoryAction, name = DATABASE_NAME): Promise<StorageSnapshot> {
+  return transaction(name, Object.values(stores), "readwrite", async (tx) => {
+    const snapshot = await readSnapshot(tx);
+    const { metadata, sessions } = snapshot;
+    if (metadata.revision !== expectedRevision) conflict();
+    const target = sessions.find((record) => record.id === id);
+    if (!target) conflict();
+    const store = tx.objectStore(stores.sessions);
+    const next = { ...metadata, revision: metadata.revision + 1 };
+    let records = sessions.filter((record) => record !== target);
+    if (action === "delete") {
+      await value(store.delete(id));
+      if (next.currentSessionId === id) next.currentSessionId = null;
+    } else {
+      const current = records.find((record) => record.id === metadata.currentSessionId);
+      const switching = current && resumable(current.session);
+      if (action !== (switching ? "switch" : "resume")) conflict();
+      const at = new Date().toISOString();
+      const resumed = resumeAbandoned(target.session, at);
+      if (!resumed.ok) conflict();
+      if (switching) {
+        const previous = current.session.status === "completed"
+          ? advanceSession(current.session, at) : abandonSession(current.session, at);
+        if (!previous.ok) inconsistent();
+        const saved = { ...current, session: previous.value, suggestionVisible: false };
+        await value(store.put(saved));
+        records = records.map((record) => record === current ? saved : record);
+      }
+      const restored = { ...target, session: resumed.value };
+      await value(store.put(restored));
+      records.push(restored);
+      next.currentSessionId = id;
+      next.lastSetup = savedSetup(restored.session);
+    }
+    const result = { ...snapshot, sessions: records, metadata: next };
+    if (!validSnapshot(result)) inconsistent();
+    await value(tx.objectStore(stores.metadata).put(next));
+    return result;
   });
 }
 

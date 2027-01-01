@@ -386,6 +386,14 @@ test("history displays the latest 50 without deleting older records", async ({ p
   const times = await page.locator(".history-card time").evaluateAll((elements) => elements.map((element) => element.getAttribute("datetime")));
   expect(times).toEqual(fixtures.slice(2).reverse().map(({ session }) => session.updatedAt));
   expect((await savedData(page)).sessions).toHaveLength(52);
+  await page.locator(".history-card").last().getByText("Delete").click();
+  await page.getByText("Delete Game", { exact: true }).click();
+  await expect(page.locator(".history-card time").last()).toHaveAttribute("datetime", fixtures[1].session.updatedAt);
+  await expect(page.locator(".history-card")).toHaveCount(50);
+  const remaining = await savedData(page);
+  expect(remaining.sessions).toHaveLength(51);
+  expect(remaining.sessions.some(record => record.id === fixtures[2].id)).toBe(false);
+  expect(remaining.metadata.currentSessionId).toBeNull();
 });
 
 test("unrecognized saved metadata is shown as a recoverable error without clearing data", async ({ page }) => {

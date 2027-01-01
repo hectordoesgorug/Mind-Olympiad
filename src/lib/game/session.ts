@@ -138,6 +138,22 @@ export function abandonSession(session: GameSession, at: string): SessionResult<
   return { ok: true, value: { ...session, status: "abandoned", phase: "abandoned", currentDeadlineAt: null, updatedAt: at } };
 }
 
+export function resumeAbandoned(session: GameSession, at: string): SessionResult<GameSession> {
+  if (!validTimestamp(at)) return { ok: false, error: "INVALID_TIMESTAMP" };
+  const index = session.currentQuestionIndex;
+  const question = session.questions[index];
+  const count = session.answers.length;
+  if (session.status !== "abandoned" || session.phase !== "abandoned" || !question ||
+      count >= session.questions.length || (count !== index && count !== index + 1)) {
+    return { ok: false, error: "SESSION_NOT_ABANDONED" };
+  }
+  const answered = count > index;
+  return { ok: true, value: {
+    ...session, status: "in-progress", updatedAt: at, phase: answered ? "feedback" : "question",
+    currentDeadlineAt: answered ? null : deadlineFor(question, session.categoryId, session.mode, at),
+  } };
+}
+
 export function setExpansionSuggestion(session: GameSession, action: "presented" | "dismissed", at: string): SessionResult<GameSession> {
   if (!validTimestamp(at)) return { ok: false, error: "INVALID_TIMESTAMP" };
   const statusAllowsAction = action === "presented"

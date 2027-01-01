@@ -8,7 +8,7 @@ import type { NativeQuestionBank } from "@/lib/questions/native-bank";
 import { combineQuestionBanks, type QuestionRecord } from "@/lib/questions";
 import { abandonSession, advanceSession, processTimeout, restoreFeedback, selectGameQuestions, setExpansionSuggestion, startSession, submitAnswer } from "@/lib/game";
 import type { GameMode, GameSession, QuestionEncounter, SubmittedAnswer } from "@/lib/game";
-import { addPersonalQuestions, readStorage, resetData, restoreBackup, saveGame, saveProfile, StorageError, type ResetScope } from "@/lib/persistence/database";
+import { changeHistory, type HistoryAction, addPersonalQuestions, readStorage, resetData, restoreBackup, saveGame, saveProfile, StorageError, type ResetScope } from "@/lib/persistence/database";
 import type { BackupV1 } from "@/lib/persistence/backup";
 import { emptyMetadata, normalizeDisplayName, resumable, type StorageSnapshot, type StoredSession } from "@/lib/persistence/model";
 
@@ -30,7 +30,8 @@ interface GameContextValue {
   abandon(sessionId: string): Promise<boolean>;
   dismissSuggestion(sessionId: string): Promise<boolean>;
   takeCelebration(session: GameSession): boolean;
-  enterResults(sessionId: string): Promise<boolean>;
+  updateHistory(id: string, action: HistoryAction, revision: number): Promise<boolean>;
+  enterResults(sessionId: string, celebrate?: boolean): Promise<boolean>;
   updateProfile(name: string): Promise<boolean>;
   importQuestions(records: readonly QuestionRecord[], expectedRevision: number): Promise<boolean>;
   exportSnapshot(): Promise<StorageSnapshot | null>;
@@ -221,14 +222,17 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
       return result.ok && await commit({ id, session: result.value, suggestionVisible: false });
     },
     takeCelebration,
-    async enterResults(id) {
+    updateHistory(id, action, revision) {
+      return changeData(revision, () => changeHistory(revision, id, action));
+    },
+    async enterResults(id, celebrate = true) {
       const current = active(id)?.session;
       if (!current || !canWrite() || current.status !== "completed" || current.phase !== "feedback") return false;
       const result = advanceSession(current, now());
       if (!result.ok) return false;
       const record = feedbackRecord(result.value);
       if (!await commit(record)) return false;
-      celebration.current = record.session;
+      celebration.current = celebrate ? record.session : null;
       return true;
     },
     async updateProfile(name) {
