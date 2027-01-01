@@ -35,6 +35,14 @@ Only fresh committed outcomes, successful question advances, active countdown bo
 
 Accuracy divides correct answers by all questions. Weighted mastery divides earned points by maximum points, so two games with the same number correct can have different mastery. Incorrect answers exclude timeouts. Best streak counts the longest uninterrupted run of correct answers, even if the game ended on a miss. The saved session supplies all values. Awards and statistics require no additional storage or backup fields.
 
+## Selection flow
+
+The main category page retains the ten ordered categories. A category opens a subject selection page. Each subject page shows its five ordered child choices and coverage. Selecting an ordinary bank, subject tournament or Grand Tournament format opens that game's mode page. Players start only from the mode page. Lightning Mix forces Time Crunch. Expert Mix uses 30 Hard questions and a 900-point maximum.
+
+Custom Mix keeps its picker on the Grand Tournament subject page. It accepts two to four distinct ordinary banks and continues to the mode page only with a covered selection. The selected banks remain in the URL while moving through that flow. A completed game reopens its matching mode page for replay with its previous game selection and requested mode. Existing coverage validation, game rules and persistence version 1 continue to govern game creation.
+
+The selection pages use original category, subject, tournament and mode medallions with visible text labels. Artwork is decorative to assistive technology. Narrow screens use a single-column mode grid, and missing artwork leaves readable labels. Selection screens preserve category accents and both themes.
+
 ## Catalog
 
 The approved catalog has 10 main categories, 36 ordinary question banks, 9 subject tournaments, and 5 Grand Tournament variants. Preserve this order and these labels:

@@ -34,7 +34,7 @@ git diff --check
 - `src/lib/game/` owns ordinary and tournament setup/allocation, answer evaluation, scoring, serializable sessions, absolute deadline transitions, encounter history updates, and repeat tracking.
 - `src/components/app-shell.tsx` owns shared route chrome. The theme provider and selector in `src/components/` handle appearance only.
 - `src/lib/category-presentation.ts` maps canonical main-category IDs to visual metadata; keep category identifiers and labels in `src/lib/catalog/`.
-- `src/app/categories/[mainSlug]/page.tsx` statically generates one setup route for each main category in the registry. Playability follows validated pooled coverage and format-specific quotas.
+- `src/app/categories/[mainSlug]/page.tsx` renders each subject selection page. `src/app/categories/[mainSlug]/[childSlug]/page.tsx` statically generates the 50 mode pages from registry entries with validated parent-child membership. Playability follows validated pooled coverage and format-specific quotas.
 - `src/lib/questions/fixtures/` contains synthetic test data only. Do not bundle it with native questions.
 - Game tests use deterministic random sources and explicit timestamps. `GameProvider` bridges the pure engine to the IndexedDB persistence module, then publishes committed state to the UI. Time Crunch recovers elapsed absolute deadlines on initialization and on resuming a question.
 - `src/data/question-packs/native/` contains 36 version-1 packs covering all nine subjects. Each has 150 records. Native loading and cross-pack structural tests are in `src/lib/questions/native*.ts`.
@@ -55,11 +55,11 @@ Question records require a bank `origin` (`native` or `personal`) matching a nam
 
 `npm test` runs catalog, record/pack, combination, Unicode, coverage, and game-domain tests. Native coverage reports each ordinary bank/difficulty bucket against the 10-question minimum and 50-question native target. Game allocation reports available and required distinct prompts for each format-specific bucket, including both Science vs Humanities groups. Synthetic full-catalog fixtures exercise all formats, including four-bank Custom Mix.
 
-`npm run test:e2e` checks shell navigation, category setup, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus, and responsive gameplay using isolated Chromium contexts. It also exercises real tournament gameplay, forced mode and timers, Expert Mix scoring, Custom Mix limits and replay, and mixed-bank repeat suggestions. Representative M6 previews are captured under ignored `test-results/m6-previews/`.
+`npm run test:e2e` checks shell navigation, category-to-subject-to-mode selection, all four modes, feedback, typed answers, absolute-deadline expiry, duplicate submissions, results, resume/abandon, repeat suggestions, themes, keyboard focus and responsive gameplay using isolated Chromium contexts. It also exercises real tournament gameplay, forced mode and timers, Expert Mix scoring, Custom Mix limits and replay, and mixed-bank repeat suggestions. Representative M6 previews are captured under ignored `test-results/m6-previews/`.
 
 M7 adds real-browser persistence module tests using unique test database names and isolated Chromium contexts, plus reload, timer recovery, history, profiles, interrupted writes, unavailable storage, stale-tab conflict and personal-data protection checks. Synthetic fixtures are confined to tests. M7 previews are captured under `test-results/m7-previews/`.
 
-For M10.8P.1, use focused domain, persistence, backup and Chromium checks. Reserve the full local regression suite for integration of all five M10.8P changes.
+For M10.8P.2, check affected route navigation, mode selection and launch, Custom Mix validation and replay, artwork paths, static export and focused Chromium regressions. Reserve the full local regression suite for integration of all five M10.8P changes.
 
 History regression coverage includes resuming abandoned sessions, switching from an active or completed final-feedback game, viewing results from final feedback without replaying its ceremony, keeping suggestions hidden after resuming an abandoned session when previously presented or dismissed, and deleting individual entries while preserving unrelated session and encounter data. Ordinary active-session reload preserves saved suggestion visibility. The IndexedDB schema and backup format remain version 1.
 

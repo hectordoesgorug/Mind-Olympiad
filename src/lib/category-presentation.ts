@@ -15,6 +15,6 @@ export function categoryStyle(id: string): React.CSSProperties {
   const { lightAccent, darkAccent } = accents[id];
   return {
     "--subject": `light-dark(${lightAccent}, ${darkAccent})`,
-    "--medallion": `url("/art/${id}.webp")`,
+    "--medallion": `url("/art/categories/${id}.webp")`,
   } as React.CSSProperties;
 }

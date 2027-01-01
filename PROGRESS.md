@@ -2,15 +2,21 @@
 
 ## Current milestone
 
-M10.8P.1 adds resumption for abandoned games and individual History actions. The owner accepted M10.8, and hosted [CI #43](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/53043121196) passed all 15 steps on `d02fb28370ca60155992e3ebfb8c807fe1c86bd1`. Manual acceptance of M10.8P.1 remains pending. M10.9 physical performance and regression audit is deferred until the current polishing work is complete.
+M10.8P.2 separates category, subject and mode selection and integrates the supplied medallions. M10.8P.1 was manually accepted, and hosted [CI #44](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/53094033411) passed all 15 steps on `1f4a467eb447e3c124b5cf14eb80ff860ef12819`. The owner accepted the M10.8P.2 visuals. Hosted CI for M10.8P.2 remains pending. M10.9 physical performance and regression audit is deferred until the polishing work is complete.
+
+## M10.8P.2 — Selection flow and medallions
+
+Category selection opens a subject page. Each subject choice opens its statically generated mode page, where a player can start after choosing a mode. Custom Mix keeps its two-to-four-bank picker on the subject page. Completed-game replay opens the matching mode page with the saved selection. The 54 supplied subject, tournament and mode medallions are integrated under `public/art/`. The existing 20 artwork files are organized into `lobby/`, `backgrounds/`, `categories/` and `awards/`. Source artwork remains unchanged.
+
+Lint, typecheck and 290 unit tests passed. The production build generated 70 pages, including 10 subject and 50 mode pages. All 74 exported WebPs matched the sources. The first focused Chromium run passed 21 of 25 tests. Three assertions missed the new navigation sound and one exposed a delayed Custom Mix checkbox update. The picker now updates immediately. The affected checks and related regressions passed 10 of 10 with two workers and no retries. Desktop and mobile Chromium previews cover both themes. The full local regression is reserved for integrated M10.8P validation.
 
 ## M10.8P.1 — Resume and delete saved games
 
-History can resume an abandoned game from its exact saved session. An unanswered timed question receives a fresh full deadline. Saved questions, answers, scoring, and repeat tracking remain intact. A switch abandons the unfinished current session or finalizes completed final-question feedback. View Results from final feedback finalizes the result without replaying the ceremony. Suggestions presented or dismissed before abandonment stay hidden when the game is resumed. History also supports viewing completed results and confirming deletion of an individual session. IndexedDB schema version 1 and backup format version 1 remain unchanged. Manual acceptance is pending.
+History can resume an abandoned game from its exact saved session. An unanswered timed question receives a fresh full deadline. Saved questions, answers, scoring, and repeat tracking remain intact. A switch abandons the unfinished current session or finalizes completed final-question feedback. View Results from final feedback finalizes the result without replaying the ceremony. Suggestions presented or dismissed before abandonment stay hidden when the game is resumed. History also supports viewing completed results and confirming deletion of an individual session. IndexedDB schema version 1 and backup format version 1 remain unchanged. The owner accepted the compact History layout.
 
 Lint, typecheck and all 290 unit tests passed. The build exported 20 pages. Two early focused browser runs exposed ambiguous test selectors. The initial full Chromium run recorded a pass, but its printed summary was lost. The second passed 139 of 140 and exposed a focus race after an interrupted switch. Recovery now focuses the refresh button after rendering the error. Three switch cases passed ten repetitions each.
 
-The next full run passed 139 of 140, including all History cases. Expert Mix timed out waiting for the replay page. The unchanged test passed separately in 7.1 minutes with one worker. The cause remains open. The final focused Chromium run passed all 12 History, storage, backup and reset checks in 41.1 seconds with two workers, no retries and no skips. The next complete local regression run is reserved for integration of all five M10.8P changes. Hosted CI for this change remains pending.
+The next full run passed 139 of 140, including all History cases. Expert Mix timed out waiting for the replay page. The unchanged test passed separately in 7.1 minutes with one worker. The cause remains open. The final focused Chromium run passed all 12 History, storage, backup and reset checks in 41.1 seconds with two workers, no retries and no skips. The next complete local regression run is reserved for integration of all five M10.8P changes. Hosted CI #44 passed.
 
 ## M10.8 — Gameplay sound effects
 

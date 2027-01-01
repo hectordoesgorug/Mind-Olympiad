@@ -70,7 +70,7 @@ function AwardStage({ session, award, perfect }: { session: GameSession; award: 
         } as CSSProperties} />;
       })}
     </div>}
-    <div className="award-art" aria-hidden="true" style={{ backgroundImage: 'url("/art/' + (award === "subdued" ? "laurel" : award) + '.webp")' }} />
+    <div className="award-art" aria-hidden="true" style={{ backgroundImage: 'url("/art/awards/' + (award === "subdued" ? "laurel" : award) + '.webp")' }} />
     <p className="award-caption"><span aria-hidden="true">&#10022;</span> {awards[tier].label} <span aria-hidden="true">&#10022;</span></p>
   </div>;
 }
@@ -116,7 +116,7 @@ export function ResultScreen() {
       </div>
       {record?.suggestionVisible && <ExpansionSuggestion bankIds={session.repeatTracking.responsibleSubcategoryIds} result ready={ready} dismiss={() => void dismissSuggestion(session.id)} />}
       <div className="result-actions">
-        <button className="primary-button" type="button" onClick={() => router.push(mainCategory ? `/categories/${mainCategory.slug}?replay=${encodeURIComponent(session.id)}` : "/categories")}>Play Again <ArrowRight aria-hidden="true" size={18} /></button>
+        <button className="primary-button" type="button" onClick={() => router.push(mainCategory && category ? `/categories/${mainCategory.slug}/${category.slug}?replay=${encodeURIComponent(session.id)}` : "/categories")}>Play Again <ArrowRight aria-hidden="true" size={18} /></button>
         <Link className="secondary-button" href="/">Main Menu</Link>
         <Link className="secondary-button" href={expansionHref(category?.type === "ordinary-bank" ? [category.id] : session.repeatTracking.responsibleSubcategoryIds)}>Generate Question Pack</Link>
       </div>

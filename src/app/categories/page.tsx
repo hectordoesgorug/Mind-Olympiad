@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getOrderedMainCategories } from "@/lib/catalog";
 import { categoryStyle } from "@/lib/category-presentation";
@@ -14,7 +13,6 @@ export default function CategoriesPage() {
             href={`/categories/${category.slug}`} key={category.id} style={categoryStyle(category.id)}>
             <span className="medallion" aria-hidden="true" />
             <strong>{category.name}</strong>
-            <ArrowRight aria-hidden="true" size={17} />
           </Link>
         ))}
       </nav>

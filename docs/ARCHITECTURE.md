@@ -18,8 +18,8 @@ The app includes local question-bank management, guided expansion, backup and re
 - `src/app/layout.tsx` supplies metadata, a pre-hydration appearance bootstrap, and the client `ThemeProvider`.
 - `src/components/app-shell.tsx` owns the responsive header, original laurel wordmark treatment, skip link, centered content widths, back link, and footer. `src/components/theme-provider.tsx` and `theme-selector.tsx` provide Light, Dark, and System appearance choices.
 - Appearance is stored under the single `mind-olympiad-appearance` localStorage key. System mode follows `prefers-color-scheme`; if storage is blocked, the choice continues to work for the current page. This preference is independent of IndexedDB game/profile data.
-- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/play`, `/result`, `/history`, `/settings`, `/expand`, and `/about`. The ten category slugs are generated from the canonical catalog at build time; unknown routes use the shared not-found page. `/expand?bank=<id>` accepts repeated validated ordinary-bank query parameters as recommendations.
-- Category detail pages show ordered banks, tournament variants, combined-bank coverage diagnostics, mode choices, and the Custom Mix picker. `GameProvider` loads persisted sessions, profile, and encounter records before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the category setup route to restore saved selections. Static routes are retained.
+- Routes are `/`, `/categories`, `/categories/[mainSlug]`, `/categories/[mainSlug]/[childSlug]`, `/play`, `/result`, `/history`, `/settings`, `/expand`, and `/about`. Category and child route parameters are generated from the canonical catalog at build time, with parent-child membership checked on the mode route. Unknown routes use the shared not-found page. `/expand?bank=<id>` accepts repeated validated ordinary-bank query parameters as recommendations.
+- Each category links to a subject page with five ordered choices, coverage diagnostics and relevant format descriptions. A selected child opens its mode page. Custom Mix exposes its validated two-to-four ordinary-bank picker on the subject page and carries those IDs in repeated `bank` query parameters. The mode page offers applicable modes and is the only selection page with Begin Game. Category, subject and mode pages map medallions from canonical IDs. `GameProvider` loads persisted sessions, profile, encounter records and native questions before enabling gameplay mutations. React state reflects the last committed snapshot. `/play?session=<id>` and `/result?session=<id>` select validated saved identifiers. `Play Again` uses `?replay=<id>` on the matching mode route to restore a completed game's validated setup. Legacy category replay links resolve to the matching mode page. Invalid replay links return to game selection.
 - `/play` submits displayed choice indices or typed strings to the engine, uses engine feedback, derives Time Crunch display and expiry from the current absolute deadline, and uses the same committed transition for manual and automatic advancement. `/result` uses engine result classification and score. On the fifth repeated outcome, the coordinator records suggestion presentation and publishes the suggestion together with answer or timeout feedback in one state update. Advance or dismissal hides it for the rest of the session.
 - `QuestionTimer` in `src/components/play-screen.tsx` initializes each countdown from the question's deadline. It schedules one callback for the next change in displayed seconds, recalculates from the same deadline after delayed callbacks or visibility changes, and cancels the callback on unmount. At expiry the timer shows zero while the provider commits the outcome. The engine checks submission timestamps independently of the display.
 - Category setup and Settings request a shared dynamic import of `src/lib/questions/native-bank.ts`. The 36 bundled packs contain 5,400 questions. Each of the nine subjects contributes four ordinary banks of 150 records each, with 50 per difficulty. Tournaments draw from those banks without separate packs. Each pack validates its envelope and records before collection-wide duplicate checks and coverage. The default result is cached per module. Explicit inputs are checked each time. The provider reuses the playable pool by personal array and setup reuses allocations. Settings reuses native coverage when there are no personal records.
@@ -41,17 +41,17 @@ The app includes local question-bank management, guided expansion, backup and re
 
 The Hall of Knowledge hero places the greeting and New Game over the illustration. Resume appears directly below it when a game is recoverable, followed by History, Settings and About. The category grid uses two columns below 940 CSS pixels and five from 940 pixels onward. Setup uses the chosen main category. Gameplay follows the current question’s parent subject, including when a tournament changes subjects.
 
-The static export copies 20 original WebP derivatives from `public/art/` (1,028,790 bytes total). The 16 lobby and theme assets account for 863,164 bytes. CSS selects the smaller variant up to 640 CSS pixels and loads only the active theme’s backdrop. The frame uses square corners and repeating vertical edges. The existing theme colors remain underneath. Decorative medallion spans are hidden from assistive technology.
+The static export includes 74 original WebP assets under `public/art/`. Twenty existing assets are organized in `lobby/` (2), `backgrounds/` (4), `categories/` (10) and `awards/` (4). Fifty-four new 256 × 256 RGBA medallions are organized in `subjects/` (36), `tournaments/` (14) and `modes/` (4). The existing files retain their original 1,028,790 bytes. The new medallions add 1,144,370 bytes for a total of 2,173,160 bytes. CSS selects the smaller background variant up to 640 CSS pixels and loads only the active theme's backdrop. Decorative medallions are hidden from assistive technology.
 
 | Artwork | 1536 × 1024 | 960 × 640 |
 |---|---|---|
-| Twilight Hall of Knowledge | `hall.webp` (208,148 B) | `hall-small.webp` (101,734 B) |
-| Ivory Marble Olympiad Backdrop | `ivory.webp` (110,864 B) | `ivory-small.webp` (48,126 B) |
-| Midnight Navy Neoclassical Laurel Backdrop | `navy.webp` (103,830 B) | `navy-small.webp` (44,598 B) |
+| Twilight Hall of Knowledge | `lobby/hall.webp` (208,148 B) | `lobby/hall-small.webp` (101,734 B) |
+| Ivory Marble Olympiad Backdrop | `backgrounds/ivory.webp` (110,864 B) | `backgrounds/ivory-small.webp` (48,126 B) |
+| Midnight Navy Neoclassical Laurel Backdrop | `backgrounds/navy.webp` (103,830 B) | `backgrounds/navy-small.webp` (44,598 B) |
 
-The Ten Golden Trivia Medallions sheet supplies ten transparent 240 × 240 icons. `src/lib/category-presentation.ts` maps each main ID to `/art/<id>.webp` and its theme accents. Source PNGs and reference mockups stay outside the export.
+The Ten Golden Trivia Medallions sheet supplies ten transparent 240 × 240 category icons. `src/lib/category-presentation.ts` maps each main ID to `/art/categories/<id>.webp` and its theme accents. Subject and tournament medallions map from canonical child IDs, and mode medallions map from the four mode IDs. Source PNGs and reference mockups stay outside the export.
 
-| Main category | WebP file | Bytes |
+| Main category | File in `public/art/categories/` | Bytes |
 |---|---|---:|
 | Science | `science.webp` | 25,128 |
 | History | `history.webp` | 24,078 |
@@ -81,7 +81,7 @@ Results use the unrounded earned-points ratio from `src/lib/game/scoring.ts`. Th
 
 The four transparent 384 × 384 WebP files add 165,626 bytes to the export. Results request only the applicable award. Both laurel tiers share the same asset.
 
-| File in `public/art/` | File bytes | Local Chromium transfer bytes |
+| File in `public/art/awards/` | File bytes | Local Chromium transfer bytes |
 |---|---:|---:|
 | `trophy.webp` | 42,918 | 43,218 |
 | `silver.webp` | 32,594 | 32,894 |

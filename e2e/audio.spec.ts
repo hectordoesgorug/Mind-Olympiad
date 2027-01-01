@@ -69,7 +69,7 @@ test("audio works temporarily when local storage fails", async ({ page }) => {
 
 async function manual(page: Page, mode: string) {
   await page.addInitScript(() => localStorage.setItem("mind-olympiad-advancement", "manual"));
-  await page.goto("/categories/science");
+  await page.goto("/categories/science/sci-general");
   await page.getByRole("radio", { name: new RegExp(mode) }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page.locator("#question-prompt")).toBeVisible();
@@ -122,8 +122,8 @@ for (const failure of ["blocked", "missing", "decode"] as const) {
 test("audio ticks skip hidden seconds and stay quiet during pause in Lightning Mix", async ({ page }) => {
   await observeSounds(page);
   await page.clock.install();
-  await page.goto("/categories/grand-tournament");
-  await page.getByRole("radio", { name: /Lightning Mix/ }).click();
+  await page.goto("/categories/grand-tournament/grand-lightning");
+  await expect(page.getByRole("radio", { name: /Time Crunch/ })).toBeChecked();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page.getByRole("timer")).toBeVisible();
   const deadline = Date.parse((await savedData(page)).sessions[0].session.currentDeadlineAt!);

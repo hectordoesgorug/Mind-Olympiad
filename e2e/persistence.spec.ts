@@ -17,8 +17,7 @@ async function preview(page: Page, name: string) {
 
 async function setup(page: Page, mode = "Standard", lightning = false) {
   await page.goto(lightning ? "/categories/grand-tournament" : "/categories/science");
-  await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
-  await page.getByRole("radiogroup", { name: "Game selection" }).getByRole("radio", { name: lightning ? /Lightning Mix/ : /General Science/ }).click();
+  await page.getByRole("link", { name: lightning ? /Lightning Mix/ : /General Science/ }).click();
   if (!lightning) await page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio", { name: new RegExp(mode) }).click();
 }
 
@@ -84,7 +83,7 @@ test("failed native download offers retry without false readiness", async ({ pag
     if (fail && (await response.text()).includes(records[0].id)) return route.abort();
     await route.fulfill({ response });
   });
-  await page.goto("/categories/science", { waitUntil: "domcontentloaded" });
+  await page.goto("/categories/science/sci-general", { waitUntil: "domcontentloaded" });
   await expect(page.getByText(/Native questions could not be loaded/)).toBeVisible();
   await expect(page.getByText(/Not ready|Ready to play/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
@@ -184,8 +183,8 @@ test("exact progress, feedback, final feedback, history, anti-recycling and save
   await expect(page.getByRole("heading", { name: "There are no results to show" })).toBeVisible();
   await page.goto(resultUrl);
   await page.getByRole("button", { name: "Play Again" }).click();
-  await expect(page.getByRole("radio", { name: /General Science/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/categories\/science\/sci-general\?replay=game-/);
+  await expect(page.getByRole("radio", { name: /Standard/ })).toBeChecked();
   await begin(page);
   const unseen = await answer(page);
   expect(priorIds.has(unseen)).toBe(false);
@@ -256,12 +255,14 @@ test("storage unavailable blocks gameplay but keeps browsing and appearance usab
     window.__restoreStorageTest = () => { IDBFactory.prototype.open = original; };
   });
   await page.goto("/categories/science");
+  await page.getByRole("link", { name: /General Science/ }).click();
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("Browser storage is unavailable");
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
   await page.goto("/settings");
   await page.getByRole("button", { name: /Dark/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.goto("/categories/science");
+  await page.getByRole("link", { name: /General Science/ }).click();
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("Browser storage is unavailable");
   await page.evaluate(() => window.__restoreStorageTest?.());
   await page.getByRole("button", { name: "Refresh saved state" }).click();

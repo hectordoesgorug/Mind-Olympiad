@@ -250,6 +250,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   await useSparseSports(page);
   test.setTimeout(90_000);
   await page.goto("/categories/science");
+  await page.getByRole("link", { name: /General Science/ }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page.locator("#question-prompt")).toBeVisible();
   const original = await savedData(page);
@@ -300,7 +301,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
     await second.getByRole("button", { name: "Confirm Import" }).click();
     await expect(second.getByText("Imported 31 personal questions.")).toBeVisible();
     await second.goto("/categories/sports-games");
-    await second.getByRole("radio", { name: /Global Sports/ }).click();
+    await second.getByRole("link", { name: /Global Sports/ }).click();
     await second.getByRole("button", { name: "Begin Game" }).click();
     await expect(second.locator("#question-prompt")).toBeVisible();
     const started = (await savedData(second)).sessions[0].session;
@@ -406,7 +407,7 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await page.goto("/result?session=game-completed");
   await expect(page.getByText("100% mastery")).toBeVisible();
   await page.goto("/categories/sports-games");
-  await page.getByRole("radio", { name: /Global Sports/ }).click();
+  await page.getByRole("link", { name: /Global Sports/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
   await readySettings(page);
   await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();

@@ -4,7 +4,7 @@ import { holdSave, savedData } from "./persistence-helpers";
 
 async function begin(page: Page, mode = "Standard") {
   await page.clock.install();
-  await page.goto("/categories/science");
+  await page.goto("/categories/science/sci-general");
   await page.getByRole("radio", { name: new RegExp(mode) }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page.locator("#question-prompt")).toBeVisible();

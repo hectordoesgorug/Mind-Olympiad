@@ -45,22 +45,26 @@ test("ten canonical categories and all ordered child collections are directly na
   await page.goto("/categories");
   const links = page.getByRole("navigation", { name: "Main categories" }).getByRole("link");
   await expect(links).toHaveCount(10);
+  await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
   const labels = await links.locator("strong").allTextContents();
   expect(labels).toEqual(mainCategories);
 
   for (const [index, [slug]] of categoryRoutes.entries()) {
     const medal = links.nth(index).locator(".medallion");
     await expect(medal).toHaveAttribute("aria-hidden", "true");
-    await expect(medal).toHaveCSS("background-image", new RegExp("/art/" + slug + "\\.webp"));
+    await expect(medal).toHaveCSS("background-image", new RegExp("/art/categories/" + slug + "\\.webp"));
   }
 
   for (const [slug, children] of categoryRoutes) {
     await page.goto(`/categories/${slug}`);
-    const childCards = page.getByRole("radiogroup", { name: "Game selection" });
-    await expect(childCards.getByRole("radio")).toHaveCount(5);
-    await expect(page.locator(".lobby-title .medallion")).toHaveCSS("background-image", new RegExp("/art/" + slug + "\\.webp"));
+    const childCards = page.getByRole("region", { name: "Game selection" });
+    await expect(childCards.locator(".subcategory-card")).toHaveCount(5);
+    await expect(page.locator(".lobby-title .medallion")).toHaveCSS("background-image", new RegExp("/art/categories/" + slug + "\\.webp"));
     const childLabels = await childCards.locator(".subcategory-copy strong").allTextContents();
     expect(childLabels).toEqual(children);
+    await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
+    await expect(childCards.locator(".medallion[aria-hidden=true]")).toHaveCount(5);
+    await childCards.getByRole("link").first().click();
     await expect(page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio")).toHaveCount(4);
     await expect(page.getByRole("button", { name: "Begin Game" })).toBeVisible();
   }
@@ -161,12 +165,13 @@ test("skip navigation and main controls have visible keyboard focus", async ({ p
 
 test("artwork failure preserves mobile navigation, play and exact recovery", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.route("**/art/*.webp", (route) => route.abort());
+  await page.route("**/art/**/*.webp", (route) => route.abort());
   await page.goto("/");
   const start = page.getByRole("link", { name: "New Game" });
   await expect(start).toBeInViewport({ ratio: 1 });
   await start.click();
   await page.getByRole("link", { name: "Science", exact: true }).click();
+  await page.getByRole("link", { name: /General Science/ }).click();
   await page.getByRole("button", { name: "Begin Game" }).click();
   const prompt = await page.locator("#question-prompt").innerText();
   await expect(page.locator(".play-context .medallion")).toHaveCSS("background-image", /science\.webp/);

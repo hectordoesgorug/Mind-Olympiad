@@ -34,7 +34,7 @@ for (const [correct, tier, count] of [
     if (tier === "perfect") {
       await expect(page.getByText(/Perfect Game/)).toBeVisible();
       await page.getByRole("button", { name: "Play Again" }).press("Enter");
-      await expect(page).toHaveURL(/sports-games\?replay=game-award/);
+      await expect(page).toHaveURL(/categories\/sports-games\/sport-global\?replay=game-award/);
     } else {
       await expect(effect).toHaveCount(0);
     }
@@ -78,7 +78,7 @@ test("motion changes, dismissal, history and browser navigation never replay the
 test("reduced motion and blocked artwork preserve readable results at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.route("**/art/trophy.webp", (route) => route.abort());
+  await page.route("**/art/awards/trophy.webp", (route) => route.abort());
   await finish(page, 30);
   await expect(page.locator(".award-caption")).toContainText("Perfect Game");
   await expect.poll(() => cues(page)).toEqual(["perfect"]);

@@ -19,7 +19,7 @@ async function setup(page: Page, mode = "Standard", bankName = "General Science"
   const bank = getOrdinaryQuestionBanks().find(({ name }) => name === bankName);
   if (!bank) throw new Error("Unknown ordinary bank " + bankName);
   await page.goto("/categories/" + bank.parentId);
-  await page.getByRole("radio", { name: new RegExp(bankName) }).click();
+  await page.getByRole("link", { name: new RegExp(bankName) }).click();
   await page.getByRole("radio", { name: new RegExp(mode) }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled({ timeout: 5000 });
 }
@@ -137,21 +137,23 @@ async function answerUntilFifthRepeat(page: Page, priorIds: ReadonlySet<string>,
 
 test("setup lists ordered banks and four modes, starts the pilot, and blocks incomplete banks", async ({ page }) => {
   await useSparseSports(page);
-  await setup(page);
-  const banks = page.getByRole("radiogroup", { name: "Game selection" }).getByRole("radio");
+  await page.goto("/categories/science");
+  const banks = page.getByRole("region", { name: "Game selection" }).getByRole("link");
   await expect(banks).toHaveCount(5);
-  await expect(banks.nth(0)).toHaveAttribute("aria-checked", "true");
+  await expect(banks.first()).toContainText("General Science");
+  await expect(banks.first()).toContainText("Ready to play · Easy 50/10 · Medium 50/10 · Hard 50/10");
+  await banks.first().click();
+  await expect(page.getByRole("heading", { name: "General Science" })).toBeVisible();
   await expect(page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio")).toHaveCount(4);
-  await expect(page.getByRole("radio", { name: /Standard/ })).toHaveAttribute("aria-checked", "true");
-  await expect(banks.nth(0)).toContainText("Ready to play · Easy 50/10 · Medium 50/10 · Hard 50/10");
+  await expect(page.getByRole("radio", { name: /Standard/ })).toBeChecked();
   await page.getByRole("button", { name: "Begin Game" }).click();
   await expect(page).toHaveURL(/\/play\?session=game-[a-zA-Z0-9-]+$/);
   await expect(page.getByRole("heading", { name: "Question 1 of 30" })).toHaveCount(0);
   await expect(page.getByText("Question 1 of 30", { exact: true })).toBeVisible();
   await page.goto("/categories/sports-games");
-  await page.getByRole("radio", { name: /Global Sports/ }).click();
+  await page.getByRole("link", { name: /Global Sports/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
-  await expect(page.getByRole("radiogroup", { name: "Game selection" }).getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
+  await expect(page.getByText(/Not ready · Easy 0\/10 · Medium 0\/10 · Hard 0\/10/).first()).toBeVisible();
 });
 
 for (const [bankName, bankId] of [["General Science", "sci-general"], ["Chemistry", "sci-chemistry"], ["Physics", "sci-physics"]] as const) for (const name of modeNames) {
@@ -415,7 +417,7 @@ test("a complete game produces actual results and Play Again retains the previou
   await observeSounds(page);
   await begin(page, "One Piece");
   await finishGame(page);
-  const expected = ["button-press"];
+  const expected = ["button-press", "button-press"]; // Subject link, then Begin Game.
   for (let i = 1; i <= 30; i++) {
     expected.push([3, 5, 10, 15, 20, 25, 30].includes(i) ? "streak" : "correct");
     expected.push(i === 30 ? "perfect" : "next-question");
@@ -426,9 +428,9 @@ test("a complete game produces actual results and Play Again retains the previou
   await expect(page.getByText("out of 600 points")).toBeVisible();
   await expect(page.getByText("100% mastery")).toBeVisible();
   await page.getByRole("button", { name: "Play Again" }).click();
-  await expect(page).toHaveURL(/\/categories\/science\?replay=game-[a-zA-Z0-9-]+$/);
-  await expect(page.getByRole("radio", { name: /General Science/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: /One Piece/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/\/categories\/science\/sci-general\?replay=game-[a-zA-Z0-9-]+$/);
+  await expect(page.getByRole("heading", { name: "General Science" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /One Piece/ })).toBeChecked();
 });
 
 test("unfinished sessions resume, quit can be cancelled or confirmed, and missing state recovers safely", async ({ page }) => {
@@ -559,6 +561,7 @@ test("gameplay stays keyboard accessible and fits mobile Light and Dark layouts"
   await page.getByRole("button", { name: /Dark/ }).click();
   await page.goto("/categories/science");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("link", { name: /General Science/ }).click();
   await startSelected(page);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -766,7 +769,7 @@ test("a tall next question starts with its heading in view and permits natural s
 
 async function selectTournament(page: Page, route: string, selection: RegExp, mode = "Standard") {
   await page.goto(`/categories/${route}`);
-  await page.getByRole("radiogroup", { name: "Game selection" }).getByRole("radio", { name: selection }).click();
+  await page.getByRole("region", { name: "Game selection" }).getByRole("link", { name: selection }).click();
   if (mode) await page.getByRole("radiogroup", { name: "Game mode" }).getByRole("radio", { name: new RegExp(mode) }).click();
 }
 
@@ -805,7 +808,7 @@ test("Science Subject Tournament uses sibling questions and incomplete tournamen
   await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
   await selectTournament(page, "sports-games", /Subject tournament/);
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
-  await expect(page.getByRole("radio", { name: /Subject tournament/ })).toContainText("Not ready · Easy 1/10 · Medium 0/10 · Hard 0/10");
+  await expect(page.locator(".bank-status").first()).toContainText("Not ready · Easy 1/10 · Medium 0/10 · Hard 0/10");
 });
 
 test("All Categories and Science vs Humanities use real mixed-bank questions", async ({ page }) => {
@@ -842,8 +845,8 @@ test("Lightning Mix forces its timer without changing ordinary Time Crunch", asy
   await page.clock.setFixedTime(time);
   await selectTournament(page, "grand-tournament", /Lightning Mix/, "");
   const modeGroup = page.getByRole("radiogroup", { name: "Game mode" });
-  await expect(modeGroup.getByRole("radio", { name: /Time Crunch/ })).toHaveAttribute("aria-checked", "true");
-  for (const mode of ["Standard", "One Piece", "No Choice"]) await expect(modeGroup.getByRole("radio", { name: new RegExp(mode) })).toBeDisabled();
+  await expect(modeGroup.getByRole("radio", { name: /Time Crunch/ })).toBeChecked();
+  await expect(modeGroup.getByRole("radio")).toHaveCount(1);
   await startSelected(page);
   await expect(page.getByRole("heading", { name: "Lightning Mix" })).toBeVisible();
   await expect(page.getByRole("timer")).toContainText("7 sec");
@@ -853,6 +856,60 @@ test("Lightning Mix forces its timer without changing ordinary Time Crunch", asy
   await expect(page.getByRole("timer")).toHaveCount(0);
   await page.getByRole("button", { name: "Next Question" }).click();
   await expect(page.getByRole("timer")).toContainText("7 sec");
+});
+
+test("mode navigation preserves keyboard choices and confirms replacement before starting Expert Mix", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/categories/science");
+  const link = page.getByRole("link", { name: /General Science/ });
+  await link.press("Enter");
+  const standard = page.getByRole("radio", { name: /Standard/ });
+  await standard.press("ArrowRight");
+  const timed = page.getByRole("radio", { name: /Time Crunch/ });
+  await expect(timed).toBeFocused();
+  await expect(timed).toBeChecked();
+  await page.goBack();
+  await link.click();
+  await expect(timed).toBeChecked();
+  await page.goBack();
+  await page.goForward();
+  await expect(timed).toBeChecked();
+  await standard.check();
+  expect((await savedData(page)).sessions).toHaveLength(0);
+  await startSelected(page);
+  const first = page.url();
+  await page.goto("/categories/grand-tournament/grand-expert");
+  await expect(page.getByText("Maximum 900 points")).toBeVisible();
+  await expect(page.getByText("20 seconds per Hard question.")).toBeVisible();
+  await expect(page.locator(".format-detail")).toContainText("30 Hard questions");
+  await expect(page.getByRole("radio")).toHaveCount(4);
+  await page.getByRole("button", { name: "Begin Game" }).click();
+  await page.getByRole("button", { name: "Resume Game" }).click();
+  await expect(page).toHaveURL(first);
+  await selectTournament(page, "grand-tournament", /Expert Mix/, "One Piece");
+  await startSelected(page);
+  await expect(page.locator(".difficulty-badge")).toHaveText("hard");
+  await finishGame(page);
+  await page.getByRole("button", { name: "Play Again" }).click();
+  await expect(page.getByRole("heading", { name: "Expert Mix" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /One Piece/ })).toBeChecked();
+  const id = new URL(page.url()).searchParams.get("replay");
+  await page.goto("/categories/grand-tournament?replay=" + id);
+  await expect(page).toHaveURL(/grand-expert[?]replay=game-/);
+  await expect(page.getByRole("radio", { name: /One Piece/ })).toBeChecked();
+});
+
+test("invalid setup links recover without starting a game", async ({ page }) => {
+  await page.goto("/categories/science/grand-expert");
+  await expect(page.getByRole("heading", { name: /find that page/ })).toBeVisible();
+  await page.goto("/categories/science/sci-general?replay=game-missing");
+  await expect(page).toHaveURL(/categories\/science$/);
+  for (const query of ["", "bank=sci-general", "bank=sci-general&bank=sci-general", "bank=sci-general&bank=grand-all", "bank=sci-general&bank=bad", "bank=sci-general&bank=sci-biology&bank=sci-physics&bank=sci-chemistry&bank=hist-ancient"]) {
+    await page.goto("/categories/grand-tournament/grand-custom?" + query);
+    await expect(page.getByRole("button", { name: "Continue to Mode" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
+  }
+  expect((await savedData(page)).sessions).toHaveLength(0);
 });
 
 test("Expert Mix scores 900 and replay presents repeats atomically across mixed banks", async ({ page }) => {
@@ -868,7 +925,7 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
   await expect(page.getByText("out of 900 points")).toBeVisible();
   await preview(page, "06-expert-result");
   await page.getByRole("button", { name: "Play Again" }).click();
-  await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("heading", { name: "Expert Mix" })).toBeVisible();
   await startSelected(page);
   // The full hard pool lasts exactly 60 games. Every question in game 61 must repeat.
   for (let game = 2; game <= 60; game++) {
@@ -876,7 +933,7 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
     expect([...ids].every((id) => !priorIds.has(id))).toBe(true);
     for (const id of ids) priorIds.add(id);
     await page.getByRole("button", { name: "Play Again" }).click();
-    await expect(page.getByRole("radio", { name: /Expert Mix/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("heading", { name: "Expert Mix" })).toBeVisible();
     await startSelected(page);
   }
   expect(priorIds.size).toBe(1800);
@@ -896,7 +953,9 @@ test("Expert Mix scores 900 and replay presents repeats atomically across mixed 
 test("Custom Mix enforces the picker limits, supports resume, and restores bank selection on replay", async ({ page }) => {
   await useSparseSports(page);
   test.setTimeout(120_000);
-  await selectTournament(page, "grand-tournament", /Custom Mix/, "One Piece");
+  await page.goto("/categories/grand-tournament");
+  await page.getByRole("button", { name: /Custom Mix/ }).click();
+  await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
   const picker = page.getByRole("group", { name: "Custom Mix banks" });
   const general = picker.getByRole("checkbox", { name: /General Science/ });
   const bio = picker.getByRole("checkbox", { name: /Biology/ });
@@ -906,25 +965,33 @@ test("Custom Mix enforces the picker limits, supports resume, and restores bank 
   const globalSports = picker.getByRole("checkbox", { name: /Global Sports/ });
   const olympics = picker.getByRole("checkbox", { name: /Olympics/ });
   await expect(picker.getByRole("checkbox")).toHaveCount(36);
-  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continue to Mode" })).toBeDisabled();
   await globalSports.check();
   await olympics.check();
-  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continue to Mode" })).toBeDisabled();
   await globalSports.uncheck();
   await olympics.uncheck();
   await chemistry.check();
   await physics.check();
-  await expect(page.getByRole("button", { name: "Begin Game" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Continue to Mode" })).toBeEnabled();
   await chemistry.uncheck();
   await physics.uncheck();
   await general.check();
-  await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Continue to Mode" })).toBeDisabled();
   await bio.check();
   await history.check();
   await physics.check();
   await expect(picker.getByRole("checkbox", { name: /Chemistry/ })).toBeDisabled();
   await physics.uncheck();
   await preview(page, "07-custom-picker");
+  await page.getByRole("button", { name: "Continue to Mode" }).click();
+  await page.getByRole("radio", { name: /One Piece/ }).check();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: /One Piece/ })).toBeChecked();
+  await page.goBack();
+  await expect(history).toBeChecked();
+  await page.getByRole("button", { name: "Continue to Mode" }).click();
+  await page.getByRole("radio", { name: /One Piece/ }).check();
   await startSelected(page);
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Resume Custom Mix" })).toBeVisible();
@@ -939,8 +1006,9 @@ test("Custom Mix enforces the picker limits, supports resume, and restores bank 
   await page.reload();
   await expect(page.getByText("out of 600 points")).toBeVisible();
   await page.getByRole("button", { name: "Play Again" }).click();
-  await expect(page.getByRole("radio", { name: /Custom Mix/ })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("radio", { name: /One Piece/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("heading", { name: "Custom Mix" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /One Piece/ })).toBeChecked();
+  await page.getByRole("link", { name: "Edit banks" }).click();
   await expect(general).toBeChecked();
   await expect(bio).toBeChecked();
   await expect(history).toBeChecked();
