@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { FastForward } from "lucide-react";
 
 const key = "mind-olympiad-advancement";
 type Mode = "automatic" | "manual";
@@ -39,22 +38,19 @@ export function useAdvancement() {
 export function AdvancementSettings() {
   const { manual, temporary } = useAdvancement();
   return (
-    <section className="settings-panel data-panel" aria-labelledby="gameplay-title">
-      <div className="settings-panel-heading">
-        <span className="settings-icon"><FastForward aria-hidden="true" size={22} /></span>
-        <div><h2 id="gameplay-title">Gameplay</h2><p>Choose how to continue after an answer.</p></div>
-      </div>
-      <div className="appearance-options">
-        <label className="custom-bank-option">
-          <input type="radio" name="advancement" checked={!manual} onChange={() => setAdvancement("automatic")} />
-          <span>Automatic advancement<small>Continue after three seconds. Pause to review your answer.</small></span>
+    <section className="settings-panel data-panel compact-gameplay" aria-labelledby="gameplay-title">
+      <h2 id="gameplay-title">Gameplay</h2>
+      <div className="settings-segments" role="radiogroup" aria-label="Advancement">
+        <label className="advancement-option">
+          <input type="radio" name="advancement" aria-label="Automatic advancement" checked={!manual} onChange={() => setAdvancement("automatic")} />
+          Automatic
         </label>
-        <label className="custom-bank-option">
-          <input type="radio" name="advancement" checked={manual} onChange={() => setAdvancement("manual")} />
-          <span>Manual advancement<small>Use Next Question or See Results when ready.</small></span>
+        <label className="advancement-option">
+          <input type="radio" name="advancement" aria-label="Manual advancement" checked={manual} onChange={() => setAdvancement("manual")} />
+          Manual
         </label>
       </div>
-      <p className="settings-footnote">{temporary ? "This preference is temporary." : "Saved in this browser."} Backups do not include or replace this preference.</p>
+      <p className="settings-footnote">{manual ? "Select Next Question or See Results when ready." : "Continue after 3 seconds, with the option to pause and review."}</p>
       {temporary && <p role="alert" className="form-error">Advancement preference could not be saved. This choice lasts until reload. <button type="button" className="secondary-button" onClick={() => setAdvancement(manual ? "manual" : "automatic")}>Retry saving</button></p>}
     </section>
   );

@@ -8,15 +8,24 @@ import { validateQuestionPack } from "@/lib/questions";
 import { personalQuestionPack } from "@/lib/questions/expansion";
 import { createBackup, validateBackup, type BackupV1 } from "@/lib/persistence/backup";
 import { emptyMetadata, savedSetup, type StorageSnapshot, type StoredSession } from "@/lib/persistence/model";
-import { holdSave, installStorageTestModule, savedData } from "./persistence-helpers";
+import { holdReset, holdSave, installStorageTestModule, savedData } from "./persistence-helpers";
 
 const at = "2026-12-26T12:00:00.000Z";
 const native = loadNativeQuestionBank().questions;
 const personal = makeCoverageFixture("personal", 10).filter((q) => q.subcategoryId === "sport-global");
 const settings = (page: Page) => page.getByRole("region", { name: "Data Management" });
 
+async function openSettingsSection(page: Page, id: "data-management" | "question-bank") {
+  const section = page.locator("#" + id);
+  const disclosure = section.locator(":scope > details");
+  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) await disclosure.locator(":scope > summary").click();
+  return page.getByRole("region", { name: id === "data-management" ? "Data Management" : "Question Bank" });
+}
+
 async function readySettings(page: Page) {
   await page.goto("/settings");
+  await openSettingsSection(page, "data-management");
+  await openSettingsSection(page, "question-bank");
   await expect(settings(page).getByRole("button", { name: "Export Backup" })).toBeEnabled();
 }
 
@@ -133,16 +142,12 @@ test("native corpus expansion preserves previously imported records and reports 
   }, { priorBackup, pool });
   const original = await savedData(page);
   await page.goto("/settings");
-  const bank = page.getByRole("region", { name: "Question Bank" });
+  const bank = await openSettingsSection(page, "question-bank");
   await expect(bank.getByRole("button", { name: "Export Personal Bank" })).toBeEnabled();
   await expect(bank.getByText("1 personal question duplicates a native question and is excluded from gameplay. It remains saved in your personal bank.")).toBeVisible();
   expect(await savedData(page)).toEqual(original);
   await expect(bank.locator(".data-counts dd")).toHaveText([String(native.length), String(pool.length), String(native.length + pool.length - 1)]);
-  await bank.getByText("Coverage by ordinary bank and difficulty").click();
-  for (const name of [/^General Science/, /^Biology/, /^Chemistry/, /^Physics/, /^Ancient/, /^Medieval/, /^Modern World/, /^Philippine & Asian/, /^Logic & Critical Thinking/, /^Ethics & Political Philosophy/, /^Sociology & Anthropology/, /^Psychology & Culture/, /^World Trivia/, /^Geography & Places/, /^Arts & Literature/, /^Pop Culture & Media/, /^Arithmetic & Algebra/, /^Geometry/, /^Statistics & Probability/, /^Problem Solving/, /^Computing/, /^Internet & Cybersecurity/, /^Engineering/, /^Space & Emerging Tech/, /^English Usage/, /^World Literature/, /^Mythology/, /^Rhetoric & Writing/, /^Visual Arts/, /^Music/, /^Film & Theater/, /^Food & Traditions/, /^Global Sports/, /^Olympics/, /^Board & Card Games/, /^Esports & Video Games/]) {
-    await expect(bank.getByRole("row", { name }).getByText(/Ready · Target met/)).toHaveCount(3);
-  }
-  await expect(bank.getByRole("row", { name: /^Physics/ })).toContainText("50 + 9 = 59");
+  await expect(bank.locator(".coverage-table-wrap")).toHaveCount(0);
   await expect(bank).not.toContainText(collision.prompt.trim());
   await expect(bank).not.toContainText(collision.canonicalAnswer);
   await mkdir("test-results/m9.0-previews", { recursive: true });
@@ -154,16 +159,12 @@ test("native corpus expansion preserves previously imported records and reports 
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await bank.evaluate((element) => element.scrollIntoView({ block: "start", behavior: "instant" }));
       if (width !== 320) await page.screenshot({ path: `test-results/m9.0-previews/after-${theme.toLowerCase()}-${width}.png`, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
-      if (width < 768) {
-        const table = bank.locator(".coverage-table-wrap").first();
-        expect(await table.evaluate((element) => { element.scrollLeft = element.scrollWidth; return element.scrollLeft; })).toBeGreaterThan(0);
-        await table.evaluate((element) => { element.scrollLeft = 0; });
-      }
     }
   }
   const exported = await download(page, "Export Personal Bank");
   expect(exported.value).toEqual(personalQuestionPack(original.personalQuestions));
   expect(validateQuestionPack(exported.value, native).summary.duplicate).toBe(1);
+  await openSettingsSection(page, "data-management");
   const savedBackup = await download(page, "Export Backup");
   const validated = validateBackup(savedBackup.value);
   expect(validated.valid).toBe(true);
@@ -184,7 +185,7 @@ test("native corpus expansion preserves previously imported records and reports 
     await second.goto(`/result?session=${finished.session.id}`);
     await expect(second.getByText("100% mastery")).toBeVisible();
     await readySettings(second);
-    const secondBank = second.getByRole("region", { name: "Question Bank" });
+    const secondBank = await openSettingsSection(second, "question-bank");
     const unrelated = makeSyntheticQuestion("personal", "upgrade-unrelated", addedNative.subcategoryId, "easy");
     await upload(second, "Import Question Pack", personalQuestionPack([{ ...collision, prompt: "A new prompt with an existing ID?" }, unrelated]));
     const review = secondBank.getByRole("region", { name: "Import review" });
@@ -199,21 +200,18 @@ test("native corpus expansion preserves previously imported records and reports 
     await restore(second, pluralBackup);
     await expect(secondBank.getByText("2 personal questions duplicate native questions and are excluded from gameplay. They remain saved in your personal bank.")).toBeVisible();
     const beforeReset = await savedData(second);
-    await settings(second).getByRole("button", { name: "Reset Progress", exact: true }).click();
-    await second.getByRole("button", { name: "Confirm Reset Progress" }).click();
+    await holdReset(second, "Reset Progress");
     await expect(second.getByText("Progress reset.")).toBeVisible();
     const progress = await savedData(second);
     expect(progress.personalQuestions).toEqual(beforeReset.personalQuestions);
     expect(progress.sessions).toEqual(beforeReset.sessions.filter(({ session }) => session.status !== "in-progress"));
     expect(progress.encounters).toEqual([]);
-    await settings(second).getByRole("button", { name: "Reset Personal Bank", exact: true }).click();
-    await second.getByRole("button", { name: "Confirm Reset Personal Bank" }).click();
+    await holdReset(second, "Reset Bank");
     await expect(second.getByText("Personal bank reset.")).toBeVisible();
     expect((await savedData(second)).sessions).toEqual(progress.sessions);
     expect((await savedData(second)).personalQuestions).toEqual([]);
     await restore(second, pluralBackup);
-    await settings(second).getByRole("button", { name: "Reset All Data", exact: true }).click();
-    await second.getByRole("button", { name: "Confirm Reset All Data" }).click();
+    await holdReset(second, "Reset All Data", "pointer");
     await expect(second.getByText("All player data reset and System appearance saved.")).toBeVisible();
     expect(await savedData(second)).toMatchObject({ personalQuestions: [], sessions: [], encounters: [], profile: null });
   } finally { await other.close(); }
@@ -255,7 +253,7 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   await expect(page.locator("#question-prompt")).toBeVisible();
   const original = await savedData(page);
   await readySettings(page);
-  const section = page.getByRole("region", { name: "Question Bank" });
+  const section = await openSettingsSection(page, "question-bank");
   await expect(section.getByText("Your personal bank is empty.")).toBeVisible();
   await upload(page, "Import Question Pack", "{ malformed");
   await expect(section.getByRole("alert")).toContainText("valid JSON");
@@ -271,16 +269,17 @@ test("partially valid import is spoiler-free, idempotent, preserves active snaps
   await expect(review.locator("dd")).toHaveText(["31", "1", "1", "1"]);
   await expect(review).not.toContainText(personal[0].prompt);
   await expect(review).not.toContainText(personal[0].canonicalAnswer);
+  await expect(page.locator("#question-bank > details > summary")).toHaveAttribute("aria-disabled", "true");
+  await page.locator("#question-bank > details > summary").press("Enter");
+  await expect(review).toBeVisible();
   await preview(page, "03-import-review", ".data-review");
   await review.getByRole("button", { name: "Confirm Import" }).click();
   await expect(section.getByRole("status")).toContainText("Imported 31 personal questions");
   const saved = await savedData(page);
   expect(saved.sessions).toEqual(original.sessions);
   expect(saved.personalQuestions).toHaveLength(31);
-  await section.getByText("Coverage by ordinary bank and difficulty").click();
-  await expect(section.getByRole("row", { name: /Global Sports/ })).toContainText("0 + 11 = 11");
+  await expect(section.locator(".coverage-table-wrap")).toHaveCount(0);
   await preview(page, "04-question-bank-settings", "#question-bank");
-  await section.getByText("Coverage by ordinary bank and difficulty").click();
   await preview(page, "05-import-success", "#question-bank");
   await upload(page, "Import Question Pack", pack);
   await expect(review.locator("dd")).toHaveText(["0", "32", "1", "0"]);
@@ -333,8 +332,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   const saved = await savedData(page);
   expect(saved.sessions).toHaveLength(54);
-  await page.getByText("Coverage by ordinary bank and difficulty").click();
-  await expect(page.getByRole("row", { name: /^Global Sports/ }).getByText(/Ready · Below native target/)).toHaveCount(3);
+  await expect(page.locator("#question-bank .coverage-table-wrap")).toHaveCount(0);
   const exported = await download(page, "Export Backup");
   expect(exported.filename).toMatch(/^mind-olympiad-backup-/);
   const validation = validateBackup(exported.value);
@@ -366,7 +364,7 @@ test("backup round trip restores all 54 sessions, exact feedback, profile, appea
   } finally { await other.close(); }
 });
 
-test("scoped resets require confirmation, preserve snapshots and unrelated browser data, and restore default identity", async ({ page }) => {
+test("scoped resets require a deliberate hold, preserve snapshots and unrelated browser data, and restore default identity", async ({ page }) => {
   await useSparseSports(page);
   test.setTimeout(90_000);
   await readySettings(page);
@@ -376,13 +374,9 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await expect(manual).toBeChecked();
   await page.evaluate(() => localStorage.setItem("unrelated-test-key", "preserve-me"));
   const original = await savedData(page);
-  for (const [title, name] of [["Reset Progress", "07-reset-progress"], ["Reset Personal Bank", "08-reset-personal"], ["Reset All Data", "09-reset-all"]]) {
+  for (const title of ["Reset Progress", "Reset Bank", "Reset All Data"] as const) {
     await settings(page).getByRole("button", { name: title, exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: title });
-    await expect(dialog).toBeVisible();
-    await preview(page, name, "dialog");
-    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(await savedData(page)).toEqual(original);
     await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   }
@@ -392,14 +386,12 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
     IDBObjectStore.prototype.clear = function () { if (this.name === "question-encounters") this.transaction.abort(); return clear.call(this); };
     window.__restoreStorageTest = () => { IDBObjectStore.prototype.clear = clear; };
   });
-  await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset Progress" }).click();
+  await holdReset(page, "Reset Progress");
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("save failed");
   expect(await savedData(page)).toEqual(original);
   await page.evaluate(() => window.__restoreStorageTest?.());
   await page.getByRole("button", { name: "Refresh saved state" }).click();
-  await settings(page).getByRole("button", { name: "Reset Personal Bank", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset Personal Bank" }).click();
+  await holdReset(page, "Reset Bank");
   await expect(page.getByText("Personal bank reset.")).toBeVisible();
   await expect(manual).toBeChecked();
   const withoutPersonal = await savedData(page);
@@ -410,8 +402,7 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await page.getByRole("link", { name: /Global Sports/ }).click();
   await expect(page.getByRole("button", { name: "Begin Game" })).toBeDisabled();
   await readySettings(page);
-  await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset Progress" }).click();
+  await holdReset(page, "Reset Progress", "pointer");
   await expect(page.getByText("Progress reset.")).toBeVisible();
   await expect(manual).toBeChecked();
   const withoutProgress = await savedData(page);
@@ -426,12 +417,10 @@ test("scoped resets require confirmation, preserve snapshots and unrelated brows
   await page.getByRole("link", { name: "Resume", exact: true }).click();
   await expect(page.getByRole("button", { name: "See Results" })).toBeVisible();
   await readySettings(page);
-  await settings(page).getByRole("button", { name: "Reset Progress", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset Progress" }).click();
+  await holdReset(page, "Reset Progress");
   await expect(page.getByText("Progress reset.")).toBeVisible();
   expect((await savedData(page)).sessions.find(({ id }) => id === "game-completed")!.session.phase).toBe("results");
-  await settings(page).getByRole("button", { name: "Reset All Data", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset All Data" }).click();
+  await holdReset(page, "Reset All Data");
   await expect(page.getByText("All player data reset and System appearance saved.")).toBeVisible();
   await expect(page.getByRole("radio", { name: /Automatic advancement/ })).toBeChecked();
   const empty = await savedData(page);
@@ -496,14 +485,40 @@ test("restore rejects inconsistent payloads, stale revisions and aborted writes;
     Storage.prototype.setItem = function (key, value) { if (key === "mind-olympiad-appearance") throw new DOMException("denied", "SecurityError"); return setItem.call(this, key, value); };
     window.__restoreStorageTest = () => { Storage.prototype.setItem = setItem; };
   });
-  await settings(page).getByRole("button", { name: "Reset All Data", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset All Data" }).click();
+  await holdReset(page, "Reset All Data");
   await expect(settings(page).getByRole("alert")).toContainText("appearance preference could not be persisted");
   expect(await savedData(page)).toMatchObject({ profile: null, sessions: [], encounters: [], personalQuestions: [] });
   await page.evaluate(() => window.__restoreStorageTest?.());
   await page.getByRole("button", { name: "Retry Appearance" }).click();
   await expect(page.getByText("All player data reset and System appearance saved.")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("mind-olympiad-appearance"))).toBe("system");
+});
+
+test("a reset hold uses the revision captured at hold start", async ({ page, context }) => {
+  await readySettings(page);
+  const before = await savedData(page);
+  const second = await context.newPage();
+  await second.goto("/about");
+  await installStorageTestModule(second);
+  const button = settings(page).getByRole("button", { name: "Reset Progress", exact: true });
+  await page.bringToFront();
+  await button.scrollIntoViewIfNeeded();
+  const bounds = await button.boundingBox();
+  if (!bounds) throw new Error("Reset Progress button is not visible");
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  await second.evaluate(async (revision) => { await window.__storageTest.saveProfile(revision, "Concurrent Player", new Date().toISOString()); }, before.metadata.revision);
+  await page.waitForTimeout(1600);
+  await page.mouse.up();
+  await expect(page.locator(".storage-notice[role=alert]")).toContainText("changed in another tab");
+  const concurrent = await savedData(page);
+  expect(concurrent.metadata.revision).toBe(before.metadata.revision + 1);
+  expect(concurrent.sessions).toEqual(before.sessions);
+  expect(concurrent.encounters).toEqual(before.encounters);
+  expect(concurrent.personalQuestions).toEqual(before.personalQuestions);
+  expect(concurrent.profile?.displayName).toBe("Concurrent Player");
+  await second.close();
 });
 
 for (const final of [false, true]) {
@@ -627,10 +642,8 @@ test("mobile Light and Dark bank and recovery settings stay readable without pag
     await page.emulateMedia({ colorScheme: theme as "light" | "dark" });
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByText("Coverage by ordinary bank and difficulty").click();
-    await expect(page.getByRole("row", { name: /Physics/ })).toBeVisible();
+    await expect(page.locator("#question-bank .coverage-table-wrap")).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByText("Coverage by ordinary bank and difficulty").click();
     await preview(page, `11-mobile-${theme}`);
   }
 });

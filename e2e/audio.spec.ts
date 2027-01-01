@@ -1,15 +1,21 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { cues, observeSounds } from "./audio-probe";
-import { savedData } from "./persistence-helpers";
+import { holdReset, savedData } from "./persistence-helpers";
 
 const volume = (page: Page) => page.getByRole("slider", { name: "Sound volume" });
 const toggle = (page: Page) => page.getByRole("checkbox", { name: "Sound effects" });
 const sample = (page: Page) => page.getByRole("button", { name: "Test Sound" });
 
+async function openDataManagement(page: Page) {
+  const disclosure = page.locator("#data-management details");
+  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) await disclosure.locator("summary").click();
+}
+
 test("audio controls persist, mute instantly and reset only with full reset", async ({ page }) => {
   await observeSounds(page);
   await page.goto("/settings");
+  await openDataManagement(page);
   await expect(page.getByRole("button", { name: "Export Backup" })).toBeEnabled();
   await expect(toggle(page)).toBeChecked();
   await expect(volume(page)).toHaveValue("50");
@@ -32,6 +38,7 @@ test("audio controls persist, mute instantly and reset only with full reset", as
   await sample(page).click();
   await expect.poll(() => cues(page)).toEqual(["correct"]);
   expect(await page.evaluate(() => window.soundProbe.gain)).toBe(1);
+  await openDataManagement(page);
   const backup = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export Backup" }).click();
   const path = await (await backup).path();
@@ -41,8 +48,8 @@ test("audio controls persist, mute instantly and reset only with full reset", as
   await expect(page.getByText(/Backup restored/)).toBeVisible();
   await expect(volume(page)).toHaveValue("99");
   await toggle(page).uncheck();
-  await page.getByRole("button", { name: "Reset All Data", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm Reset All Data" }).click();
+  await openDataManagement(page);
+  await holdReset(page, "Reset All Data");
   await expect(volume(page)).toHaveValue("50");
   await expect(toggle(page)).toBeChecked();
 });

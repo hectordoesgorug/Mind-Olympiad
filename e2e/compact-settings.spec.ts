@@ -1,0 +1,146 @@
+import { expect, test } from "@playwright/test";
+import { makeSyntheticQuestion } from "@/lib/questions/fixtures/synthetic";
+import { personalQuestionPack } from "@/lib/questions/expansion";
+import { holdReset, savedData } from "./persistence-helpers";
+
+test("compact settings disclosures open independently and follow hash navigation", async ({ page }) => {
+  const hydrationErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /hydrat/i.test(message.text())) hydrationErrors.push(message.text());
+  });
+  await page.goto("/settings");
+  const bank = page.locator("#question-bank > details");
+  const data = page.locator("#data-management > details");
+  await expect(bank).not.toHaveAttribute("open", "");
+  await expect(data).not.toHaveAttribute("open", "");
+  await expect(page.getByRole("button", { name: "Export Backup" })).toBeHidden();
+  await bank.locator("summary").press("Enter");
+  await expect(bank).toHaveAttribute("open", "");
+  await expect(data).not.toHaveAttribute("open", "");
+  const bankResetLink = page.getByRole("link", { name: "Reset Personal Bank" });
+  const bankResetButton = page.getByRole("button", { name: "Reset Bank", exact: true });
+  await expect(bankResetLink).toBeDisabled();
+  await expect(bankResetLink).not.toHaveAttribute("href", "#personal-reset");
+  await data.locator("summary").click();
+  await expect(bankResetButton).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Reset Progress", exact: true })).toBeEnabled();
+  await data.locator("summary").click();
+  const pack = personalQuestionPack([makeSyntheticQuestion("personal", "settings-bank-reset", "sci-general", "easy")]);
+  const input = page.getByLabel("Import Question Pack");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({ name: "settings-test.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pack)) });
+  await page.getByRole("button", { name: "Confirm Import" }).click();
+  await expect(bankResetLink).toBeEnabled();
+  await bankResetLink.click();
+  await expect(page).toHaveURL(/#personal-reset$/);
+  await expect(data).toHaveAttribute("open", "");
+  await expect(bank).toHaveAttribute("open", "");
+  await expect(page.locator("#personal-reset")).toBeFocused();
+  await expect(bankResetButton).toBeEnabled();
+  await page.goBack();
+  await page.goForward();
+  await expect(page.locator("#personal-reset")).toBeVisible();
+  await page.reload();
+  await expect(data).toHaveAttribute("open", "");
+  await expect(bank).not.toHaveAttribute("open", "");
+  await page.goto("/settings#question-bank");
+  await expect(bank).toHaveAttribute("open", "");
+  await expect(bank.locator("summary")).toBeFocused();
+  await page.goto("/settings#data-management");
+  await expect(data).toHaveAttribute("open", "");
+  await page.goto("/expand");
+  await page.getByRole("link", { name: "Import Question Pack" }).click();
+  await expect(bank).toHaveAttribute("open", "");
+  await expect(page.getByLabel("Import Question Pack")).toBeVisible();
+  await data.locator("summary").click();
+  await holdReset(page, "Reset Bank");
+  await expect(page.getByText("Personal bank reset.")).toBeVisible();
+  await expect(bankResetButton).toBeDisabled();
+  await expect(bankResetLink).toBeDisabled();
+  expect(hydrationErrors).toEqual([]);
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test("compact settings layout and controls in " + theme, async ({ browser }, info) => {
+    for (const width of [320, 390, 1280]) {
+      const context = await browser.newContext({ viewport: { width, height: 850 }, colorScheme: theme, hasTouch: width < 500, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await page.goto("/settings");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.getByRole("button", { name: "Save profile" })).toBeEnabled();
+      await expect(page.getByRole("heading", { name: "Theme", exact: true })).toBeVisible();
+      await expect(page.getByText(/Your appearance choice is saved/)).toHaveCount(0);
+      const appearance = page.getByRole("group", { name: "Appearance preference" });
+      const options = appearance.getByRole("button");
+      await expect(options).toHaveCount(3);
+      await expect(appearance.locator("svg[aria-hidden='true']")).toHaveCount(3);
+      const rows = await options.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+      expect(new Set(rows).size).toBe(1);
+      if (width < 500) await appearance.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).tap();
+      else await appearance.getByRole("button", { name: theme === "light" ? "Light" : "Dark" }).press("Enter");
+      await expect(appearance.getByRole("button", { name: theme === "light" ? "Light" : "Dark" })).toHaveAttribute("aria-pressed", "true");
+      const gameplayTitle = await page.getByRole("heading", { name: "Gameplay" }).boundingBox();
+      const advancement = await page.getByRole("radiogroup", { name: "Advancement" }).boundingBox();
+      expect(gameplayTitle).not.toBeNull();
+      expect(advancement).not.toBeNull();
+      expect(advancement!.x).toBeGreaterThanOrEqual(gameplayTitle!.x + gameplayTitle!.width);
+      expect(Math.abs(gameplayTitle!.y + gameplayTitle!.height / 2 - advancement!.y - advancement!.height / 2)).toBeLessThan(2);
+      await expect(page.getByText(/Saved in this browser\. Backups do not/)).toHaveCount(0);
+      await expect(page.getByText("Backups leave your sound settings unchanged.")).toHaveCount(0);
+      await expect(page.getByRole("slider", { name: "Sound volume" })).toHaveValue("50");
+      await expect(page.getByText("50%", { exact: true })).toBeVisible();
+      await expect(page.getByText("Background Music", { exact: true })).toHaveCount(0);
+      await expect(page.getByText("Continue after 3 seconds, with the option to pause and review.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Select Next Question or See Results when ready.", { exact: true })).toHaveCount(0);
+      await page.getByRole("radio", { name: /Manual advancement/ }).check();
+      await expect(page.getByText("Select Next Question or See Results when ready.", { exact: true })).toBeVisible();
+      await expect(page.getByText("Continue after 3 seconds, with the option to pause and review.", { exact: true })).toHaveCount(0);
+      await page.getByRole("radio", { name: /Automatic advancement/ }).check();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath("collapsed-" + theme + "-" + width + ".png"), fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
+      await page.locator("#question-bank > details > summary").click();
+      await page.locator("#data-management > details > summary").click();
+      await expect(page.getByRole("button", { name: "Export Backup" })).toBeEnabled();
+      const resetWidths = await page.locator(".reset-row > button").evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().width));
+      expect(new Set(resetWidths).size).toBe(1);
+      for (const id of ["backup-file", "pack-file"]) {
+        const label = await page.locator('label[for="' + id + '"]').boundingBox();
+        const input = await page.locator("#" + id).boundingBox();
+        expect(label).not.toBeNull();
+        expect(input).not.toBeNull();
+        expect(input!.x).toBeGreaterThanOrEqual(label!.x + label!.width);
+        expect(Math.abs(label!.y + label!.height / 2 - input!.y - input!.height / 2)).toBeLessThan(2);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.screenshot({ path: info.outputPath("expanded-" + theme + "-" + width + ".png"), fullPage: true, animations: "disabled", style: "nextjs-portal { visibility: hidden !important; }" });
+      await context.close();
+    }
+  });
+}
+
+test("reset requires a sustained keyboard hold and commits only after release", async ({ page }) => {
+  await page.goto("/settings");
+  const details = page.locator("#data-management > details");
+  await details.locator("summary").click();
+  const before = await savedData(page);
+  const button = page.getByRole("button", { name: "Reset All Data", exact: true });
+  await button.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await savedData(page)).toEqual(before);
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  await page.mouse.move(2, 2);
+  await page.mouse.up();
+  expect(await savedData(page)).toEqual(before);
+  await button.focus();
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(200);
+  await page.keyboard.up("Space");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await savedData(page)).toEqual(before);
+  await holdReset(page, "Reset All Data");
+  await expect(page.getByText("All player data reset and System appearance saved.")).toBeVisible();
+  expect((await savedData(page)).metadata.revision).toBe(before.metadata.revision + 1);
+});

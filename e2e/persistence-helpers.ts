@@ -55,6 +55,19 @@ export async function savedData(page: Page): Promise<StorageSnapshot> {
   });
 }
 
+export async function holdReset(page: Page, name: "Reset Progress" | "Reset Bank" | "Reset All Data", input: "keyboard" | "pointer" = "keyboard") {
+  const button = page.getByRole("button", { name, exact: true });
+  if (input === "keyboard") {
+    await button.focus();
+    await button.press("Space", { delay: 1600 });
+    return;
+  }
+  await button.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1600);
+  await page.mouse.up();
+}
+
 // Hold the next open success callback. The real transaction runs only after layout assertions.
 export async function holdSave(page: Page) {
   return page.evaluateHandle(() => {

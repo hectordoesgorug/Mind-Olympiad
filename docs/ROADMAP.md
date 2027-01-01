@@ -114,7 +114,8 @@ M10.2 established the shared visual identity and design foundation. The owner ac
 | M10.7B | Derived awards, results statistics and completion celebrations — owner accepted, hosted CI #42 passed |
 | M10.8 | Original gameplay sound effects and browser-local audio preferences — owner accepted, hosted CI #43 passed |
 | M10.8P.1 | Resume abandoned games and delete individual History entries — owner accepted, hosted CI #44 passed |
-| M10.8P.2 | Separate category, subject and mode pages with medallions — owner accepted, hosted CI pending |
+| M10.8P.2 | Separate category, subject and mode pages with medallions — owner accepted, hosted CI #45 passed |
+| M10.8P.3 | Compact Settings refinements: Theme icons, selected-mode explanation, aggregate Question Bank counts, aligned file controls, and hold-to-confirm resets — owner acceptance and hosted CI pending |
 | M10.9 | Physical performance and regression audit — deferred until the current polishing work is complete |
 | M11 | Hosting and offline-capable PWA |
 | M12 | Persistent progression, achievements and mastery |
@@ -132,7 +133,8 @@ Daily challenges, challenge codes, unlockable cosmetics and other longer-term me
 - M10.6B — owner acceptance and hosted CI #41 are recorded above. Physical Poco X6 checks remain open.
 - M10.7B — owner acceptance and hosted CI #42 are recorded above. See [Results verification](../PROGRESS.md) for local Chromium evidence and production measurements. Physical Poco X6 checks remain open.
 - M10.8 — the owner accepted gameplay and sound. [Hosted CI #43](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/53043121196) passed all 15 steps on `d02fb28370ca60155992e3ebfb8c807fe1c86bd1`. See [Gameplay sound effects](../PROGRESS.md) for preference behavior, cue mapping, provenance and asset sizes. Physical Poco X6 sound and performance checks and native accessibility acceptance remain open.
-- M10.8P.1 — restores abandoned games and adds individual History deletion and result navigation without changing IndexedDB or backup version 1. The owner accepted this change and hosted CI #44 passed. M10.9 physical performance and regression audit is deferred until polishing is complete.
+- M10.8P.1 — restores abandoned games and adds individual History deletion and result navigation without changing IndexedDB or backup version 1. The owner accepted this change and hosted CI #44 passed.
+- M10.8P.2 — separates category, subject and mode selection and integrates medallions. The owner accepted the work. Hosted CI #45 passed all 12 workflow steps on the final push, including 290 unit tests, 142 Chromium tests and the 70-page production export.
 - M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.

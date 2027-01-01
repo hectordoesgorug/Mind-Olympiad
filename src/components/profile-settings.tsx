@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { UserRound } from "lucide-react";
 import { useGame } from "@/components/game-provider";
 import { StorageNotice } from "@/components/storage-notice";
 import { displayNameLimit, normalizeDisplayName } from "@/lib/persistence/model";
@@ -20,7 +19,7 @@ export function ProfileSettings() {
   }
 
   return <section className="settings-panel profile-panel" aria-labelledby="profile-title">
-    <div className="settings-panel-heading"><span className="settings-icon"><UserRound aria-hidden="true" size={22} /></span><span><h2 id="profile-title">Player profile</h2><p>Choose how the main menu greets you.</p></span></div>
+    <h2 id="profile-title">Player profile</h2>
     <StorageNotice />
     {status !== "loading" && <form className="profile-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <label htmlFor="display-name">Display name</label>

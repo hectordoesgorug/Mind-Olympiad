@@ -58,6 +58,7 @@ test("native loading gates setup and imports, while home and saved play need no 
     await expect(page.getByRole("heading", { name: "Welcome, Champion!" })).toBeVisible();
     expect(requests).toBe(0);
     await page.goto("/settings", { waitUntil: "domcontentloaded" });
+    await page.locator("#question-bank > details > summary").click();
     await expect.poll(() => requests).toBeGreaterThan(0);
     await expect(page.getByText("Loading native questions…")).toBeVisible();
     await expect(page.locator("#pack-file")).toBeDisabled();
