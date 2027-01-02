@@ -116,9 +116,9 @@ M10.2 established the shared visual identity and design foundation. The owner ac
 | M10.8P.1 | Resume abandoned games and delete individual History entries — owner accepted, hosted CI #44 passed |
 | M10.8P.2 | Separate category, subject and mode pages with medallions — owner accepted, hosted CI #45 passed |
 | M10.8P.3 | Compact Settings refinements: Theme icons, selected-mode explanation, aggregate Question Bank counts, aligned file controls, and hold-to-confirm resets — owner accepted, hosted CI #46 passed |
-| M10.8P.4 | Configurable background music and difficulty-based tracks — owner accepted, integrated verification and hosted CI pending |
-| M10.8P.5 | Decorative Home motion with reduced-motion support — owner accepted, integrated verification and hosted CI pending |
-| M10.9 | Physical performance and regression audit — deferred until the current polishing work is complete |
+| M10.8P.4 | Configurable background music and difficulty-based tracks — owner accepted; hosted CI #48 passed on the accepted revision |
+| M10.8P.5 | Decorative Home motion with reduced-motion support — owner accepted; hosted CI #48 passed on the accepted revision |
+| M10.9 | Physical performance and regression audit — owner accepted with conditional performance disposition B; see [audit limits](../PROGRESS.md#m109-physical-performance-and-regression-audit) |
 | M11 | Hosting and offline-capable PWA |
 | M12 | Persistent progression, achievements and mastery |
 
@@ -138,6 +138,8 @@ Daily challenges, challenge codes, unlockable cosmetics and other longer-term me
 - M10.8P.1 — restores abandoned games and adds individual History deletion and result navigation without changing IndexedDB or backup version 1. The owner accepted this change and hosted CI #44 passed.
 - M10.8P.2 — separates category, subject and mode selection and integrates medallions. The owner accepted the work. Hosted CI #45 passed all 12 workflow steps on the final push, including 290 unit tests, 142 Chromium tests and the 70-page production export.
 - M10.8P.3 — compacts Settings while preserving the profile, appearance, gameplay, sound, question bank and data management controls. Hosted CI #46 passed all 12 steps on the accepted commit, including 290 unit tests, 147 Chromium tests and the 70-page export.
+- M10.8P.4–P.5 — adds local background music and Home motion with reduced-motion support, followed by accepted UI refinements. The owner accepted the audiovisual presentation. Hosted [CI #48](https://github.com/hectordoesgorug/Mind-Olympiad/actions/runs/53246907369) passed all 12 steps on `090aa22a4b1f8ae0f0505edcaaa7c6f7810ed3fb`, including 304 unit tests, 157 Chromium tests and a 70-page export. A new local full Chromium run after final refinements was deferred by the owner.
+- M10.9 — owner accepted conditional physical/performance disposition B. The POCO X6 audit observed Home and gameplay behavior, but active-play frame sampling included idle time and did not complete matched journey or precise timer-latency measurements. Hardware metrics, direct speaker latency, some physical recovery/mode/theme paths, native accessibility and non-Chromium checks remain open. See the [audit summary](../PROGRESS.md#m109-physical-performance-and-regression-audit).
 - M11 — verify compressed static delivery on the selected production host before release.
 
 Each milestone should be scoped and verified before its behavior is described as implemented. No backend, account service, external AI, analytics, ads, or hosting is part of the approved foundation.
