@@ -388,8 +388,11 @@ test("history displays the latest 50 without deleting older records", async ({ p
   const times = await page.locator(".history-card time").evaluateAll((elements) => elements.map((element) => element.getAttribute("datetime")));
   expect(times).toEqual(fixtures.slice(2).reverse().map(({ session }) => session.updatedAt));
   expect((await savedData(page)).sessions).toHaveLength(52);
-  await page.locator(".history-card").last().getByText("Delete").click();
-  await page.getByText("Delete Game", { exact: true }).click();
+  const remove = page.locator(".history-card").last().getByRole("button", { name: "Delete" });
+  await remove.focus();
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(1600);
+  await page.keyboard.up("Space");
   await expect(page.locator(".history-card time").last()).toHaveAttribute("datetime", fixtures[1].session.updatedAt);
   await expect(page.locator(".history-card")).toHaveCount(50);
   const remaining = await savedData(page);

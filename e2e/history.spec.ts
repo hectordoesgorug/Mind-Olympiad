@@ -114,13 +114,14 @@ test("timed resume starts once, expires after reload and deletion invalidates pl
   expect(before.sessions[0].session.questions).toEqual(backup.sessions[0].session.questions);
   await page.goto("/history");
   const remove = page.getByRole("button", { name: "Delete", exact: true });
-  await remove.click();
-  await expect(page.getByRole("dialog")).toContainText("Time Crunch");
-  await page.getByText("Cancel").click();
-  await expect(remove).toBeFocused();
+  await remove.press("Enter");
   expect(await savedData(page)).toEqual(before);
-  await remove.click();
-  await page.getByText("Delete Game", { exact: true }).click();
+  await remove.focus();
+  await page.keyboard.down("Space");
+  await page.waitForTimeout(500);
+  await page.keyboard.up("Space");
+  expect(await savedData(page)).toEqual(before);
+  await remove.press("Space", { delay: 1600 });
   await expect(page.getByText("No saved games yet")).toBeVisible();
   await expect(page.locator("#history-title")).toBeFocused();
   const after = await savedData(page);
@@ -153,8 +154,7 @@ for (const switchGame of [true, false]) test("final feedback preserves results o
   const after = await savedData(page);
   expect(after.sessions.find(r => r.id === "game-current")?.session).toEqual({ ...backup.sessions[1].session, phase: "results", updatedAt: expect.any(String) });
   await page.goto("/history");
-  await page.locator(".history-card").filter({ hasText: "Completed" }).getByText("Delete").click();
-  await page.getByText("Delete Game", { exact: true }).click();
+  await page.locator(".history-card").filter({ hasText: "Completed" }).getByRole("button", { name: "Delete" }).press("Space", { delay: 1600 });
   await expect(page.locator(".history-card")).toHaveCount(1);
   const remaining = await savedData(page);
   expect(remaining.metadata.currentSessionId).toBe(switchGame ? "game-old" : null);
@@ -169,15 +169,20 @@ test("stale confirmation, interrupted deletion and competing requests keep one c
   await other.goto("/history");
   await expect(other.locator(".history-card")).toHaveCount(2);
   await installStorageTestModule(other);
-  const remove = page.locator(".history-card").filter({ hasText: "Abandoned" }).getByText("Delete");
-  await remove.click();
+  const remove = page.locator(".history-card").filter({ hasText: "Abandoned" }).getByRole("button", { name: "Delete" });
+  await page.bringToFront();
+  await remove.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1600);
   await other.evaluate(() => window.__storageTest.saveProfile(1, "Other player", new Date().toISOString()));
   const original = await savedData(page);
-  await page.getByText("Delete Game", { exact: true }).click();
+  await page.mouse.up();
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("changed");
   expect(await savedData(page)).toEqual(original);
   await page.getByRole("button", { name: "Refresh saved state" }).click();
-  await remove.click();
+  await remove.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(1600);
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...args) {
@@ -185,7 +190,7 @@ test("stale confirmation, interrupted deletion and competing requests keep one c
       return put.apply(this, args);
     };
   });
-  await page.getByText("Delete Game", { exact: true }).click();
+  await page.mouse.up();
   await expect(page.locator(".storage-notice[role=alert]")).toContainText("save failed");
   expect(await savedData(page)).toEqual(original);
   const outcomes = await other.evaluate(async () => {

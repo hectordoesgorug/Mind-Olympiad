@@ -206,6 +206,7 @@ for (const [bankName, bankId] of [["General Science", "sci-general"], ["Chemistr
     }
     await expect(page.getByRole("heading", { name: "Correct answer" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Next Question" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next Question" })).toHaveCSS("justify-self", "center");
     await page.getByRole("button", { name: "Quit Game" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Quit Game" }).click();
     await expect(page).toHaveURL(/\/$/);

@@ -7,6 +7,11 @@ const volume = (page: Page) => page.getByRole("slider", { name: "Sound volume" }
 const toggle = (page: Page) => page.getByRole("checkbox", { name: "Sound effects" });
 const sample = (page: Page) => page.getByRole("button", { name: "Test Sound" });
 
+async function openAudio(page: Page) {
+  const disclosure = page.locator("#audio-settings details");
+  if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) await disclosure.locator("summary").click();
+}
+
 async function openDataManagement(page: Page) {
   const disclosure = page.locator("#data-management details");
   if (!(await disclosure.evaluate((element) => (element as HTMLDetailsElement).open))) await disclosure.locator("summary").click();
@@ -15,6 +20,8 @@ async function openDataManagement(page: Page) {
 test("audio controls persist, mute instantly and reset only with full reset", async ({ page }) => {
   await observeSounds(page);
   await page.goto("/settings");
+  await openAudio(page);
+  await expect(toggle(page)).toBeChecked();
   await openDataManagement(page);
   await expect(page.getByRole("button", { name: "Export Backup" })).toBeEnabled();
   await expect(toggle(page)).toBeChecked();
@@ -29,6 +36,7 @@ test("audio controls persist, mute instantly and reset only with full reset", as
   await expect(sample(page)).toBeDisabled();
   expect(await page.evaluate(() => window.soundProbe.gain)).toBe(0);
   await page.reload();
+  await openAudio(page);
   await expect(toggle(page)).not.toBeChecked();
   await expect(volume(page)).toHaveValue("49");
   await toggle(page).check();
@@ -65,11 +73,13 @@ test("audio works temporarily when local storage fails", async ({ page }) => {
     }
   });
   await page.goto("/settings");
+  await openAudio(page);
   await expect(page.getByText(/Sound settings are temporary/)).toBeVisible();
   await volume(page).press("End");
   await toggle(page).uncheck();
   await page.getByRole("link", { name: "Main menu", exact: true }).click();
   await page.getByRole("link", { name: /Settings/ }).click();
+  await openAudio(page);
   await expect(volume(page)).toHaveValue("100");
   await expect(toggle(page)).not.toBeChecked();
 });

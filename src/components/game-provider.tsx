@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { installAudio } from "@/lib/audio";
+import { installMusic, setMusicTrack } from "@/lib/music";
 import { usePathname } from "next/navigation";
 import { requestNativeBank } from "@/lib/questions/native-loader";
 import type { NativeQuestionBank } from "@/lib/questions/native-bank";
@@ -86,9 +87,11 @@ export function GameProvider({ children }: { readonly children: ReactNode }) {
     return fresh;
   }, []);
   useEffect(installAudio, []);
+  useEffect(installMusic, []);
   const path = usePathname();
   useEffect(() => {
     if (path !== "/result") celebration.current = null;
+    if (path !== "/play") setMusicTrack("lobby");
   }, [path]);
   const [nativeBank, setNativeBank] = useState<NativeQuestionBank | null>();
   useEffect(() => {

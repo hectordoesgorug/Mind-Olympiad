@@ -7,6 +7,7 @@ import { ArrowRight, Check, Clock3, Flame, LogOut, Sparkles, X } from "lucide-re
 import { AdvancementCountdown } from "./advancement-countdown";
 import { useAdvancement } from "./advancement-settings";
 import { playSound, stopGameSound } from "@/lib/audio";
+import { musicTrackForSession, setMusicTrack } from "@/lib/music";
 import { appInfo } from "@/lib/app-info";
 import { categoryStyle } from "@/lib/category-presentation";
 import { AppShell, LaurelMark } from "@/components/app-shell";
@@ -65,6 +66,8 @@ export function PlayScreen() {
   const requested = params.getAll("session");
   const matches = requested.length === 0 || (requested.length === 1 && validSessionId(requested[0]) && requested[0] === state.session?.id);
   const session = matches && state.session && resumable(state.session) ? state.session : null;
+  const musicTrack = musicTrackForSession(session);
+  useEffect(() => { setMusicTrack(musicTrack); }, [musicTrack]);
   const [typedState, setTypedState] = useState({ key: "", value: "" });
   const quitDialog = useRef<HTMLDialogElement>(null);
   const [errorState, setErrorState] = useState({ key: "", value: "" });
@@ -257,7 +260,7 @@ export function PlayScreen() {
             {state.suggestionVisible && <ExpansionSuggestion bankIds={session.repeatTracking.responsibleSubcategoryIds} ready={ready} dismiss={() => void dismissSuggestion(session.id)} />}
             {manual ? (
               <button className="primary-button next-question-button" type="button" disabled={!ready} onClick={() => void next()}>
-                {finalQuestion ? "See Results" : "Next Question"} <ArrowRight aria-hidden="true" size={18} />
+                {finalQuestion ? "See Results" : "Next Question"}
               </button>
             ) : status === "ready" && (
               <AdvancementCountdown key={freshKey || questionKey + ":restored"} final={finalQuestion} ready={ready} dialogOpen={dialogOpen}

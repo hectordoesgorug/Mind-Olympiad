@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Database } from "lucide-react";
+import { musicDefaults, setMusic } from "@/lib/music";
 import { audioDefaults, setAudio } from "@/lib/audio";
 import { setAdvancement } from "./advancement-settings";
 import { createBackup, validateBackup, type AppearancePreference, type BackupV1 } from "@/lib/persistence/backup";
@@ -15,7 +16,7 @@ import { useThemePreference } from "./theme-provider";
 const resetOptions: Readonly<Record<ResetScope, { title: string; description: string }>> = {
   progress: { title: "Reset Progress", description: "Remove encounter history, in-progress sessions and the current session and setup. Completed results (including final feedback) and abandoned games, profile, appearance and personal questions are preserved." },
   personal: { title: "Reset Bank", description: "Remove all personal questions. Native questions, all saved game snapshots and history, encounters, profile and appearance are preserved." },
-  all: { title: "Reset All Data", description: "Remove the profile, all sessions and history, encounter history, personal questions, current session and last setup. Return to Champion, System appearance, automatic advancement and sound effects on at 50%. Bundled native questions and unrelated browser storage are preserved." },
+  all: { title: "Reset All Data", description: "Remove the profile, all sessions and history, encounter history, personal questions, current session and last setup. Return to Champion, System appearance, automatic advancement, sound effects on at 50%, and background music on at 20%. Bundled native questions and unrelated browser storage are preserved." },
 };
 
 type Confirmation = { backup: BackupV1; revision: number };
@@ -75,7 +76,8 @@ export function DataManagement() {
     if (scope === "all") {
       const saved = setAdvancement("automatic");
       const audioSaved = setAudio(audioDefaults);
-      const temporary = [!saved && "Gameplay", !audioSaved && "Audio"].filter(Boolean).join(" and ");
+      const musicSaved = setMusic(musicDefaults);
+      const temporary = [!saved && "Gameplay", (!audioSaved || !musicSaved) && "Audio"].filter(Boolean).join(" and ");
       finishAppearance("system", temporary
         ? "Player data reset. Some defaults apply until reload. Retry saving in " + temporary + "."
         : "All player data reset and System appearance saved.");

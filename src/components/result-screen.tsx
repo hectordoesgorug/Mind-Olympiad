@@ -116,11 +116,10 @@ export function ResultScreen() {
       </div>
       {record?.suggestionVisible && <ExpansionSuggestion bankIds={session.repeatTracking.responsibleSubcategoryIds} result ready={ready} dismiss={() => void dismissSuggestion(session.id)} />}
       <div className="result-actions">
-        <button className="primary-button" type="button" onClick={() => router.push(mainCategory && category ? `/categories/${mainCategory.slug}/${category.slug}?replay=${encodeURIComponent(session.id)}` : "/categories")}>Play Again <ArrowRight aria-hidden="true" size={18} /></button>
+        <button className="primary-button" type="button" onClick={() => router.push(mainCategory && category ? `/categories/${mainCategory.slug}/${category.slug}?replay=${encodeURIComponent(session.id)}` : "/categories")}>Play Again</button>
         <Link className="secondary-button" href="/">Main Menu</Link>
         <Link className="secondary-button" href={expansionHref(category?.type === "ordinary-bank" ? [category.id] : session.repeatTracking.responsibleSubcategoryIds)}>Generate Question Pack</Link>
       </div>
-      <p className="memory-note">This result is saved in this browser. Deleting browser data can remove saved games.</p>
     </section>
   </AppShell>;
 }

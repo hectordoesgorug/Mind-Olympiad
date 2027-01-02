@@ -67,6 +67,9 @@ for (const theme of ["light", "dark"] as const) {
       const page = await context.newPage();
       await page.goto("/settings");
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator(".site-header")).toHaveCSS("position", "sticky");
+      const header = await page.locator(".site-header").boundingBox();
+      expect(header?.y).toBe(0);
       await expect(page.getByRole("button", { name: "Save profile" })).toBeEnabled();
       await expect(page.getByRole("heading", { name: "Theme", exact: true })).toBeVisible();
       await expect(page.getByText(/Your appearance choice is saved/)).toHaveCount(0);
@@ -87,9 +90,12 @@ for (const theme of ["light", "dark"] as const) {
       expect(Math.abs(gameplayTitle!.y + gameplayTitle!.height / 2 - advancement!.y - advancement!.height / 2)).toBeLessThan(2);
       await expect(page.getByText(/Saved in this browser\. Backups do not/)).toHaveCount(0);
       await expect(page.getByText("Backups leave your sound settings unchanged.")).toHaveCount(0);
+      await expect(page.locator("#audio-settings > details")).not.toHaveAttribute("open", "");
+      await page.locator("#audio-settings > details > summary").click();
       await expect(page.getByRole("slider", { name: "Sound volume" })).toHaveValue("50");
-      await expect(page.getByText("50%", { exact: true })).toBeVisible();
-      await expect(page.getByText("Background Music", { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("checkbox", { name: "Sound effects" })).toBeChecked();
+      await expect(page.getByRole("slider", { name: "Background Music" })).toHaveValue("20");
+      await expect(page.getByRole("checkbox", { name: "Enable background music" })).toBeChecked();
       await expect(page.getByText("Continue after 3 seconds, with the option to pause and review.", { exact: true })).toBeVisible();
       await expect(page.getByText("Select Next Question or See Results when ready.", { exact: true })).toHaveCount(0);
       await page.getByRole("radio", { name: /Manual advancement/ }).check();

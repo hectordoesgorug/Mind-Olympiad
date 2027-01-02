@@ -45,6 +45,7 @@ test("ten canonical categories and all ordered child collections are directly na
   await page.goto("/categories");
   const links = page.getByRole("navigation", { name: "Main categories" }).getByRole("link");
   await expect(links).toHaveCount(10);
+  await expect(page.locator(".category-card svg")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Begin Game" })).toHaveCount(0);
   const labels = await links.locator("strong").allTextContents();
   expect(labels).toEqual(mainCategories);

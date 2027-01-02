@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, History, Info, Settings, Trophy } from "lucide-react";
+import { History, Info, Settings, Trophy } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { ResumeCard } from "@/components/resume-card";
+import { HomeHero } from "@/components/home-hero";
 import { PlayerGreeting } from "@/components/player-greeting";
 
 const menuItems = [
@@ -13,12 +14,12 @@ const menuItems = [
 export default function HomePage() {
   return (
     <AppShell width="menu">
-      <section className="welcome-section" aria-labelledby="welcome-title">
+      <HomeHero>
         <PlayerGreeting />
         <Link className="primary-button new-game" href="/categories">
-          <Trophy aria-hidden="true" size={21} /> New Game <ArrowRight aria-hidden="true" size={19} />
+          <Trophy aria-hidden="true" size={21} /> New Game
         </Link>
-      </section>
+      </HomeHero>
       <ResumeCard />
       <nav className="menu-grid" aria-label="Main menu">
         {menuItems.map(({ href, label, icon: Icon }) => (

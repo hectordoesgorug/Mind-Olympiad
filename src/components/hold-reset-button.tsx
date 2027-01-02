@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const holdDuration = 1500;
 
-export function HoldResetButton({ title, disabled, onHolding, onConfirm }: {
+export function HoldResetButton({ title, disabled, onHolding, onConfirm, descriptionId = "reset-instructions", icon }: {
   title: string;
   disabled: boolean;
-  onHolding: (holding: boolean) => void;
+  onHolding?: (holding: boolean) => void;
+  descriptionId?: string;
+  icon?: ReactNode;
   onConfirm: () => void;
 }) {
   const [holding, setHolding] = useState(false);
@@ -17,14 +19,14 @@ export function HoldResetButton({ title, disabled, onHolding, onConfirm }: {
     if (!press.current) return;
     press.current = null;
     setHolding(false);
-    onHolding(false);
+    onHolding?.(false);
   }
 
   function start(input: string) {
     if (disabled || press.current) return;
     press.current = { at: performance.now(), confirm: onConfirm, input };
     setHolding(true);
-    onHolding(true);
+    onHolding?.(true);
   }
 
   function release(input: string, inside = true) {
@@ -39,7 +41,7 @@ export function HoldResetButton({ title, disabled, onHolding, onConfirm }: {
       if (!press.current) return;
       press.current = null;
       setHolding(false);
-      onHolding(false);
+      onHolding?.(false);
     };
     window.addEventListener("blur", interrupted);
     document.addEventListener("visibilitychange", interrupted);
@@ -50,7 +52,7 @@ export function HoldResetButton({ title, disabled, onHolding, onConfirm }: {
   }, [onHolding]);
 
   return <button type="button" className="danger-button hold-reset" data-holding={holding || undefined}
-    aria-label={title} aria-describedby="reset-instructions" disabled={disabled}
+    aria-label={title} aria-describedby={descriptionId} disabled={disabled}
     onPointerDown={(event) => {
       if (!event.isPrimary || event.button !== 0) return;
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -78,6 +80,6 @@ export function HoldResetButton({ title, disabled, onHolding, onConfirm }: {
       event.preventDefault();
       release(event.key);
     }}>
-    <span>{title}</span>
+    {icon}<span>{title}</span>
   </button>;
 }

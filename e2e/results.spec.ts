@@ -33,7 +33,9 @@ for (const [correct, tier, count] of [
     ]);
     if (tier === "perfect") {
       await expect(page.getByText(/Perfect Game/)).toBeVisible();
-      await page.getByRole("button", { name: "Play Again" }).press("Enter");
+      const playAgain = page.getByRole("button", { name: "Play Again" });
+      await expect(playAgain.locator("svg")).toHaveCount(0);
+      await playAgain.press("Enter");
       await expect(page).toHaveURL(/categories\/sports-games\/sport-global\?replay=game-award/);
     } else {
       await expect(effect).toHaveCount(0);
