@@ -103,9 +103,11 @@ test("music respects trusted activation, independent preferences, visibility and
   await expect(slider(page)).toHaveValue("37");
   await expect.poll(async () => (await probe(page)).volume).toBe(0.37);
   await page.reload();
+  await expect(page.getByRole("button", { name: "Save profile" })).toBeEnabled();
+  expect((await probe(page)).created).toBe(0);
   await openAudio(page);
   await expect(slider(page)).toHaveValue("37");
-  expect((await probe(page)).created).toBe(0);
+  await expect.poll(async () => (await probe(page)).created).toBe(1);
   await page.locator("#data-management > details > summary").click();
   await holdReset(page, "Reset All Data");
   await expect(slider(page)).toHaveValue("20");
@@ -124,11 +126,13 @@ test("music storage failure stays usable and a later trusted gesture retries aut
     window.__restoreStorageTest = () => { Storage.prototype.setItem = original; };
   });
   await page.goto("/settings");
-  await openAudio(page);
   await expect(page.getByRole("button", { name: "Save profile" })).toBeEnabled();
+  await openAudio(page);
+  await expect.poll(async () => (await probe(page)).starts.length).toBe(1);
+  expect((await probe(page)).paused).toBe(true);
   await slider(page).press("ArrowRight");
   await expect(page.getByText(/Music settings are temporary/)).toBeVisible();
-  await expect.poll(async () => (await probe(page)).starts.length).toBe(1);
+  await expect.poll(async () => (await probe(page)).starts.length).toBe(2);
   expect((await probe(page)).paused).toBe(true);
   await page.evaluate(() => { window.musicProbe.allow = true; window.__restoreStorageTest?.(); });
   await page.getByRole("button", { name: "Retry saving music" }).click();
@@ -204,6 +208,7 @@ test("native music loads only lobby after a trusted keyboard action", async ({ p
   await expect.poll(() => [...requests]).toEqual(["/audio/music/lobby.mp3"]);
   await expect.poll(() => page.evaluate(() => !!window.nativeMusic && !window.nativeMusic.paused && window.nativeMusic.currentTime > 0)).toBe(true);
   await expect.poll(() => page.evaluate(() => window.nativeMusic?.volume)).toBe(0.2);
+  await openAudio(page);
   await slider(page).press("Home");
   await expect.poll(() => page.evaluate(() => window.nativeMusic?.paused)).toBe(true);
   requests.clear();

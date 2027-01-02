@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve, extname } from "node:path";
 import ts from "typescript";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { StorageSnapshot } from "@/lib/persistence/model";
 import type * as Database from "@/lib/persistence/database";
 
@@ -57,8 +57,10 @@ export async function savedData(page: Page): Promise<StorageSnapshot> {
 
 export async function holdReset(page: Page, name: "Reset Progress" | "Reset Bank" | "Reset All Data", input: "keyboard" | "pointer" = "keyboard") {
   const button = page.getByRole("button", { name, exact: true });
+  await expect(button).toBeEnabled();
   if (input === "keyboard") {
     await button.focus();
+    await expect(button).toBeFocused();
     await button.press("Space", { delay: 1600 });
     return;
   }
